@@ -14,7 +14,8 @@ This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed v
 - Should I Use AI? decision tool (should-i-use-ai.html) — interactive flowchart
 - Brick Breaker game (games/brick-breaker.html) — canvas-based breakout clone
 - Solitaire game (games/solitaire.html) — classic Klondike solitaire
-- Klotski sliding puzzle (games/klotski.html) — block sliding puzzle game
+- Klotski sliding puzzle (games/klotski.html) — block sliding puzzle game with 10 solver-verified puzzles, par/star ratings and a BFS-powered Hint button
+- JezzBall (games/jezzball.html) — wall-building ball-trapping game (swipe to pick wall direction on touch)
 - Gravity Run (games/gravity-run.html) — Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
 - MCP Server Setup (mcp-server-setup.html) — setup instructions for the About Me MCP server
 - Agent Workflow Visualizer (agent-workflow-visualizer.html) — interactive agent pipeline diagram
@@ -46,7 +47,10 @@ roodmp.github.io/
 │   ├── solitaire.html          # Klondike solitaire game
 │   ├── red-panda-flappy.html   # Easter egg Flappy Bird clone
 │   ├── klotski.html            # Klotski sliding puzzle
-│   └── gravity-run.html        # Gravity Run — Three.js 3D endless runner
+│   ├── jezzball.html           # JezzBall wall-building game
+│   ├── gravity-run.html        # Gravity Run — Three.js 3D endless runner
+│   ├── game-kit.js             # Shared game helpers: Web Audio sfx + mute, haptics, viewport/fold detection
+│   └── game-kit.css            # Shared canvas-game layout: dvh, safe areas, short-landscape compact mode
 ├── gravity-run.md              # Gravity Run PRD/dev handoff doc
 ├── main.js                     # Shared JS: nav, mobile menu, easter egg
 ├── design-system.css           # CSS custom properties (design tokens)
@@ -205,3 +209,16 @@ Consider moving to a component-based navigation when:
 3. **Update navigation on the 4 main pages** if adding the page to the top nav bar (see Navigation Update Checklist above). Most tool/game pages do NOT go in the top nav.
 4. **Add an entry to the `projects` array** in `about.html` so it appears in the workspace browser. Use the next sequential `MR-###` ID and follow the schema above.
 5. **Push to `main`** — GitHub Actions auto-deploys to roodmp.github.io.
+## Games: Screen Sizes & Foldables
+
+All games must work on the iPhone foldable's two displays as well as ordinary phones/desktops. Test at these CSS viewports (estimated from leaked panel specs at 3x scale — adjust once real device numbers are known):
+- Outer (cover) screen: ~474x696 portrait, ~696x474 landscape
+- Inner screen: ~640x904 portrait, ~904x640 landscape
+
+Rules the games follow:
+- Size boards from BOTH available width and height (never width breakpoints alone); canvases back-buffer at devicePixelRatio for sharpness.
+- Canvas games pick the field shape from the screen: portrait screens get a portrait field (Brick Breaker grows taller, JezzBall swaps to 24x32, Gravity Run widens its FOV) instead of a letterboxed landscape strip.
+- Use `GameKit.onViewportChange` (games/game-kit.js) for re-layout; it reports `major` for fold/unfold/rotation, which auto-pauses action games.
+- Short landscape (`orientation: landscape and max-height: 540px`) hides the floating header and bottom tab bar; a `.game-back` link replaces them.
+- Pages use `viewport-fit=cover`, so pad with `env(safe-area-inset-*)`.
+- Sound goes through `GameKit.sfx` (synthesized, no audio files); `M` or the speaker button mutes, persisted in localStorage.

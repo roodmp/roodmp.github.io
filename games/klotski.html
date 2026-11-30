@@ -5,18 +5,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Klotski Puzzle - Mark Rood</title>
     <link rel="icon" type="image/x-icon" href="../favicon.png" />
-    
-    <!-- Critical CSS and page transitions - loaded first to prevent flash -->
-    <script src="../scripts/critical-styles.js"></script>
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="../scripts/shared-config.js"></script>
+    <script src="game-kit.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -87,69 +84,190 @@
             animation: single-pulse-glow 2.5s ease-in-out;
         }
 
-        /* Game board grid - responsive to viewport */
+        /* Game board grid. Sized by BOTH width and height so it fits any
+           screen shape — tall phones, a foldable's cover screen held either
+           way, or its near-square inner screen. --board-reserve is the
+           vertical space the rest of the layout needs around the board. */
         .game-grid {
+            --board-reserve: 320px;
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             grid-template-rows: repeat(5, 1fr);
-            gap: 4px;
-            width: 100%;
-            max-width: min(400px, 85vw);
+            gap: clamp(1px, 0.8vmin, 4px);
+            width: min(400px, 92vw, calc((100vh - var(--board-reserve)) * 0.8));
+            width: min(400px, 92vw, calc((100dvh - var(--board-reserve)) * 0.8));
+            min-width: 180px;
             aspect-ratio: 4/5;
             background-color: rgb(38 38 38); /* surface-tertiary */
-            border-radius: 16px;
-            padding: 16px;
+            border-radius: clamp(8px, 2vmin, 16px);
+            padding: clamp(4px, 1.6vmin, 16px);
             border: 2px solid rgb(64 64 64); /* surface-border */
         }
 
-        @media (max-width: 768px) {
-            .game-grid {
-                max-width: min(320px, 90vw);
-                padding: 12px;
-                gap: 3px;
-                border-radius: 12px;
+        /* Desktop / wide layout: board sits beside the stats sidebar. */
+        #layoutDesktop .game-grid {
+            --board-reserve: 250px;
+        }
+
+        /* Wide but not very tall (a foldable's inner screen held sideways,
+           small laptops): tighten the sidebar so it fits beside the board. */
+        @media (min-width: 768px) and (max-height: 820px) {
+            #layoutDesktop .stats-sidebar {
+                padding-top: 0;
+                gap: 0.75rem;
+            }
+            #layoutDesktop .stats-sidebar > div {
+                padding: 0.75rem 1.25rem;
+            }
+            #instrDesktop {
+                margin-bottom: 0.75rem;
             }
         }
 
-        @media (max-width: 480px) {
-            .game-grid {
-                max-width: min(300px, 98vw);
-                padding: 6px;
-                gap: 1px;
-                border-radius: 8px;
+        /* Short landscape (phone sideways, foldable cover screen sideways):
+           switch to the side-by-side layout and drop the site nav so the
+           board gets the full height. */
+        @media (orientation: landscape) and (max-height: 540px) {
+            #siteHeader, #headerSpacer, .bottom-tab-bar,
+            #layoutMobile, #statsMobile, #instrMobile, #instrDesktop,
+            .game-controls {
+                display: none !important;
+            }
+            #layoutDesktop {
+                display: flex !important;
+                gap: 1.5rem;
+            }
+            #controlsDesktop {
+                display: flex !important;
+            }
+            #layoutDesktop .game-grid {
+                --board-reserve: 76px;
+            }
+            #layoutDesktop .stats-sidebar {
+                padding-top: 0;
+                gap: 0.5rem;
+            }
+            #layoutDesktop .stats-sidebar > div {
+                padding: 0.6rem 1rem;
+            }
+            #layoutDesktop .stats-sidebar .text-3xl {
+                font-size: 1.4rem;
+                line-height: 1.6rem;
+            }
+            body {
+                padding-bottom: 0 !important;
+            }
+            main {
+                padding-left: env(safe-area-inset-left, 0px);
+                padding-right: env(safe-area-inset-right, 0px);
+            }
+            .page-title {
+                font-size: 1.25rem !important;
             }
         }
 
-        @media (max-width: 360px) {
-            .game-grid {
-                max-width: min(280px, 98vw);
-                padding: 4px;
-                gap: 1px;
-                border-radius: 6px;
+        /* Portrait phones: keep the title off the screen edge and clear of
+           the status bar (viewport-fit=cover). */
+        @media (max-width: 639.98px) {
+            main {
+                padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+            }
+            main > div {
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
             }
         }
 
-        @media (max-height: 700px) {
-            .game-grid {
-                max-width: min(280px, 90vw);
-                padding: 8px;
-            }
+        .mute-btn {
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 1px solid #404040;
+            background: #1A1A1A;
+            color: #CBD5E1;
+            cursor: pointer;
         }
 
-        @media (max-height: 600px) {
-            .game-grid {
-                max-width: min(240px, 92vw);
-                padding: 6px;
-                gap: 1px;
-            }
+        .mute-btn svg {
+            width: 15px;
+            height: 15px;
         }
 
-        @media (max-height: 550px) {
-            .game-grid {
-                max-width: min(220px, 95vw);
-                padding: 4px;
-                gap: 1px;
-            }
+        /* Par / best / hint row */
+        .par-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.75rem;
+            color: #CBD5E1;
+            margin-top: 0.5rem;
+        }
+
+        .hint-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+            border: 1px solid #404040;
+            background: #1A1A1A;
+            color: #FDE68A;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .hint-btn:hover {
+            background: #262626;
+        }
+
+        .hint-btn:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        /* Hint highlight: pulsing ring + direction arrow on the block. */
+        .block.hint {
+            outline: 3px solid #FDE68A;
+            outline-offset: 2px;
+            animation: hint-pulse 0.9s ease-in-out infinite alternate;
+            z-index: 2;
+        }
+
+        @keyframes hint-pulse {
+            from { outline-color: rgba(253, 230, 138, 1); }
+            to { outline-color: rgba(253, 230, 138, 0.25); }
+        }
+
+        .hint-arrow {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #1C1917;
+            text-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+            pointer-events: none;
+        }
+
+        .stars {
+            font-size: 2rem;
+            letter-spacing: 0.25rem;
+            color: #FBBF24;
+        }
+
+        .stars .off {
+            color: #4B5563;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .block.hint { animation: none; }
         }
 
         /* Block styles */
@@ -540,7 +658,7 @@
         <div class="floating-particle" style="left: 70%; top: 40%; animation-delay: -18s;"></div>
     </div>
 
-    <header class="hidden sm:block fixed top-4 sm:top-6 left-0 right-0 z-50 px-2 sm:px-4" role="banner">
+    <header id="siteHeader" class="hidden sm:block fixed top-4 sm:top-6 left-0 right-0 z-50 px-2 sm:px-4" role="banner">
         <nav class="bg-surface-secondary/95 backdrop-blur-md rounded-full shadow-lg hover:shadow-xl transition-all duration-300 max-w-fit mx-auto border border-surface-border/50" role="navigation" aria-label="Main navigation">
             <div class="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-2">
                 <!-- Logo -->
@@ -575,15 +693,18 @@
         </a>
     </nav>
 
-    <div class="hidden sm:block sm:h-20 md:h-24"></div>
+    <div id="headerSpacer" class="hidden sm:block sm:h-20 md:h-24"></div>
     <main class="py-1 sm:py-2 md:py-4" role="main">
         <div class="max-w-7xl mx-auto px-1 sm:px-2 md:px-4">
             <!-- Header -->
             <div class="flex justify-between items-center mb-2 sm:mb-4 md:mb-6 gap-2 sm:gap-3">
-                <h1 class="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-text-primary">Klotski Puzzle</h1>
+                <div class="flex items-center gap-2">
+                    <h1 class="page-title text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-text-primary">Klotski Puzzle</h1>
+                    <button id="muteBtn" type="button" class="mute-btn" aria-label="Mute sound"></button>
+                </div>
                 
                 <!-- Desktop controls -->
-                <div class="hidden md:flex gap-2 sm:gap-3" role="group" aria-label="Game controls">
+                <div id="controlsDesktop" class="hidden md:flex gap-2 sm:gap-3" role="group" aria-label="Game controls">
                     <button id="undoBtnDesktop" class="hidden p-3 text-gray-600 dark:text-gray-400 rounded-xl font-medium transition-colors hover:text-gray-900 dark:hover:text-white" title="Undo last move" aria-label="Undo last move">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
@@ -614,7 +735,7 @@
             </div>
 
             <!-- Game stats - Mobile only -->
-            <div class="md:hidden flex justify-center gap-4 mb-2 sm:mb-3">
+            <div id="statsMobile" class="md:hidden flex justify-center gap-4 mb-2 sm:mb-3">
                 <div class="text-center">
                     <div class="text-lg font-bold text-text-primary" id="moveCounterMobile">0</div>
                     <div class="text-xs text-text-secondary">Moves</div>
@@ -636,20 +757,20 @@
             <!-- Game board -->
             <div id="gameBoard" class="hidden" role="application" aria-label="Klotski sliding block puzzle">
                 <!-- Instructions -->
-                <div class="text-center mb-2 sm:mb-3 max-w-md px-2 md:hidden">
+                <div id="instrMobile" class="text-center mb-2 sm:mb-3 max-w-md mx-auto px-2 md:hidden">
                     <p class="text-text-secondary text-xs">
-                        Get the <span class="text-red-400 font-semibold">red</span> block out through the bottom opening.
+                        Slide the <span class="text-amber-400 font-semibold">orange</span> block out through the bottom opening.
                     </p>
                 </div>
                 
                 <!-- Desktop layout: Game + Stats side by side -->
-                <div class="hidden md:flex items-start justify-center gap-8 lg:gap-12">
+                <div id="layoutDesktop" class="hidden md:flex items-start justify-center gap-8 lg:gap-12">
                     <!-- Game area -->
                     <div class="flex flex-col items-center">
                         <!-- Desktop Instructions -->
-                        <div class="text-center mb-6 max-w-md">
+                        <div id="instrDesktop" class="text-center mb-6 max-w-md">
                             <p class="text-text-secondary text-sm">
-                                Get the <span class="text-yellow-400 font-semibold">GOAL</span> block out through the bottom opening.
+                                Slide the <span class="text-amber-400 font-semibold">orange</span> block out through the bottom opening.
                                 Drag blocks to slide them.
                             </p>
                         </div>
@@ -662,7 +783,7 @@
                     </div>
                     
                     <!-- Stats sidebar for desktop -->
-                    <div class="flex flex-col gap-6 pt-12">
+                    <div class="stats-sidebar flex flex-col gap-6 pt-12">
                         <div class="bg-surface-secondary rounded-xl p-6 border border-surface-border">
                             <div class="text-center">
                                 <div class="text-3xl font-bold text-text-primary" id="moveCounter">0</div>
@@ -677,32 +798,40 @@
                             </div>
                         </div>
                         
+                        <!-- Par / best / hint -->
+                        <div class="bg-surface-secondary rounded-xl p-6 border border-surface-border text-center">
+                            <div class="text-sm text-text-secondary"><span class="par-text">Par &mdash;</span> &middot; <span class="best-text">Best &mdash;</span></div>
+                            <button type="button" class="hint-btn mt-3" data-hint aria-label="Show a hint">&#128161; Hint</button>
+                        </div>
+
                         <!-- Difficulty selector for desktop -->
                         <div class="bg-surface-secondary rounded-xl p-6 border border-surface-border">
-                            <h3 class="text-sm font-semibold text-text-primary mb-3">Difficulty</h3>
+                            <h3 class="text-sm font-semibold text-text-primary mb-3">Puzzle</h3>
                             <select id="puzzleSelectDesktop" class="w-full bg-surface-secondary border border-surface-border text-text-primary rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent">
-                                <option value="beginner">Beginner</option>
-                                <option value="classic">Classic Klotski</option>
-                                <option value="expert">Expert</option>
+
                             </select>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Mobile layout: Stacked vertically -->
-                <div class="md:hidden flex flex-col items-center">
+                <div id="layoutMobile" class="md:hidden flex flex-col items-center">
                     <!-- Game grid -->
                     <div id="gameGridMobile" class="game-grid" role="grid" aria-label="Klotski 4x5 puzzle grid">
                         <!-- Grid cells will be generated here -->
                     </div>
                     
+                    <div class="par-row">
+                        <span class="par-text">Par &mdash;</span>
+                        <span class="best-text">Best &mdash;</span>
+                        <button type="button" class="hint-btn" data-hint aria-label="Show a hint">&#128161; Hint</button>
+                    </div>
+
                     <!-- Puzzle selector -->
-                    <div class="mt-2 sm:mt-3">
-                        <label for="puzzleSelectMobile" class="block text-text-secondary text-xs mb-1">Difficulty:</label>
+                    <div class="mt-2 sm:mt-3 text-center">
+                        <label for="puzzleSelectMobile" class="inline-block text-text-secondary text-xs mb-1">Puzzle</label>
                         <select id="puzzleSelectMobile" class="w-full bg-surface-secondary border border-surface-border text-text-primary rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent max-w-48 mx-auto">
-                            <option value="beginner">Beginner</option>
-                            <option value="classic">Classic Klotski</option>
-                            <option value="expert">Expert</option>
+
                         </select>
                     </div>
                 </div>
@@ -716,7 +845,7 @@
             <div id="modalContent" class="text-center">
                 <div id="modalIcon" class="text-4xl mb-4"></div>
                 <h3 id="modalTitle" class="text-lg font-semibold text-gray-900 dark:text-white mb-3"></h3>
-                <p id="modalMessage" class="text-gray-600 dark:text-gray-300 mb-6"></p>
+                <p id="modalMessage" class="whitespace-pre-line text-gray-600 dark:text-gray-300 mb-6"></p>
                 <div id="modalButtons" class="flex gap-3 justify-center">
                     <!-- Buttons will be added dynamically -->
                 </div>
@@ -787,9 +916,149 @@
         // replacement layouts with lighter, more soldier-heavy piece mixes,
         // each independently verified solvable under the axis lock - Classic
         // in 29 moves, Expert in 25. Beginner was already compatible as-is.
+        //
+        // `par` is the optimal (minimum) move count, computed by the same
+        // breadth-first solver that powers the Hint button (see
+        // solvePuzzle below) — 3 stars for matching it. The puzzles beyond
+        // the original three were generated by searching random layouts with
+        // that solver and keeping ones at a spread of optimal lengths.
         const puzzleConfigs = {
+            shuffle: {
+                name: "Shuffle",
+                par: 14,
+                hero: { x: 1, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 1, y: 0 },
+                    { id: 'gen2', type: 'v', x: 3, y: 3 },
+                    { id: 'gen3', type: 'v', x: 0, y: 0 },
+                    { id: 'gen4', type: 'v', x: 0, y: 2 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 2, y: 4 },
+                    { id: 'sol2', x: 0, y: 4 },
+                    { id: 'sol3', x: 3, y: 2 },
+                    { id: 'sol4', x: 3, y: 1 },
+                    { id: 'sol5', x: 3, y: 0 },
+                    { id: 'sol6', x: 1, y: 4 }
+                ]
+            },
+            sidestep: {
+                name: "Side Step",
+                par: 20,
+                hero: { x: 1, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 2, y: 0 },
+                    { id: 'gen2', type: 'h', x: 0, y: 0 },
+                    { id: 'gen3', type: 'v', x: 3, y: 3 },
+                    { id: 'gen4', type: 'v', x: 0, y: 3 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 1, y: 3 },
+                    { id: 'sol2', x: 2, y: 3 },
+                    { id: 'sol3', x: 2, y: 4 },
+                    { id: 'sol4', x: 3, y: 1 },
+                    { id: 'sol5', x: 3, y: 2 },
+                    { id: 'sol6', x: 1, y: 4 }
+                ]
+            },
+            gridlock: {
+                name: "Gridlock",
+                par: 35,
+                hero: { x: 1, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 0, y: 0 },
+                    { id: 'gen2', type: 'h', x: 2, y: 0 },
+                    { id: 'gen3', type: 'v', x: 0, y: 1 },
+                    { id: 'gen4', type: 'v', x: 3, y: 1 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 0, y: 4 },
+                    { id: 'sol2', x: 1, y: 3 },
+                    { id: 'sol3', x: 0, y: 3 },
+                    { id: 'sol4', x: 3, y: 4 },
+                    { id: 'sol5', x: 1, y: 4 },
+                    { id: 'sol6', x: 2, y: 3 }
+                ]
+            },
+            bottleneck: {
+                name: "Bottleneck",
+                par: 45,
+                hero: { x: 0, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 0, y: 0 },
+                    { id: 'gen2', type: 'v', x: 3, y: 3 },
+                    { id: 'gen3', type: 'v', x: 3, y: 1 },
+                    { id: 'gen4', type: 'v', x: 2, y: 0 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 2, y: 3 },
+                    { id: 'sol2', x: 1, y: 4 },
+                    { id: 'sol3', x: 3, y: 0 },
+                    { id: 'sol4', x: 0, y: 4 },
+                    { id: 'sol5', x: 2, y: 4 },
+                    { id: 'sol6', x: 1, y: 3 }
+                ]
+            },
+            labyrinth: {
+                name: "Labyrinth",
+                par: 55,
+                hero: { x: 1, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 2, y: 0 },
+                    { id: 'gen2', type: 'v', x: 0, y: 0 },
+                    { id: 'gen3', type: 'v', x: 1, y: 3 },
+                    { id: 'gen4', type: 'v', x: 0, y: 2 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 0, y: 4 },
+                    { id: 'sol2', x: 3, y: 2 },
+                    { id: 'sol3', x: 2, y: 4 },
+                    { id: 'sol4', x: 2, y: 3 },
+                    { id: 'sol5', x: 3, y: 3 },
+                    { id: 'sol6', x: 3, y: 4 }
+                ]
+            },
+            deadlock: {
+                name: "Deadlock",
+                par: 64,
+                hero: { x: 1, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 1, y: 0 },
+                    { id: 'gen2', type: 'v', x: 0, y: 1 },
+                    { id: 'gen3', type: 'v', x: 3, y: 2 },
+                    { id: 'gen4', type: 'v', x: 3, y: 0 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 0, y: 4 },
+                    { id: 'sol2', x: 2, y: 4 },
+                    { id: 'sol3', x: 1, y: 4 },
+                    { id: 'sol4', x: 1, y: 3 },
+                    { id: 'sol5', x: 0, y: 0 },
+                    { id: 'sol6', x: 3, y: 4 }
+                ]
+            },
+            grandmaster: {
+                name: "Grandmaster",
+                par: 79,
+                hero: { x: 0, y: 1 },
+                generals: [
+                    { id: 'gen1', type: 'h', x: 1, y: 0 },
+                    { id: 'gen2', type: 'v', x: 3, y: 0 },
+                    { id: 'gen3', type: 'v', x: 3, y: 3 },
+                    { id: 'gen4', type: 'v', x: 0, y: 3 }
+                ],
+                soldiers: [
+                    { id: 'sol1', x: 1, y: 3 },
+                    { id: 'sol2', x: 2, y: 3 },
+                    { id: 'sol3', x: 2, y: 1 },
+                    { id: 'sol4', x: 3, y: 2 },
+                    { id: 'sol5', x: 0, y: 0 },
+                    { id: 'sol6', x: 2, y: 2 }
+                ]
+            },
             classic: {
-                name: "Classic Klotski",
+                name: "Classic",
+                par: 29,
                 hero: { x: 1, y: 0 }, // 2x2 Cao Cao block at top center
                 generals: [
                     { id: 'zhangfei', type: 'v', x: 1, y: 3 },
@@ -805,7 +1074,8 @@
                 ]
             },
             beginner: {
-                name: "Beginner",
+                name: "Warm-up",
+                par: 4,
                 // Simpler version with fewer pieces
                 hero: { x: 1, y: 1 },
                 generals: [
@@ -820,7 +1090,8 @@
                 ]
             },
             expert: {
-                name: "Expert",
+                name: "Detour",
+                par: 25,
                 hero: { x: 0, y: 1 }, // Hero starts at left
                 generals: [
                     { id: 'gen1', type: 'v', x: 2, y: 1 },
@@ -837,8 +1108,177 @@
             }
         };
 
+        // Selector order: easiest → hardest by optimal move count.
+        const PUZZLE_ORDER = Object.keys(puzzleConfigs).sort((a, b) => puzzleConfigs[a].par - puzzleConfigs[b].par);
+
+        // ---- Solver (powers Hint) ----
+        // Breadth-first search over board states using exactly the game's
+        // rules: one-cell steps, generals locked to their long axis, the
+        // orange block leaves through the 2-wide bottom opening. Identical
+        // pieces are interchangeable, so states are keyed by piece *shape*
+        // positions, which keeps even the hardest puzzle to a few thousand
+        // states (well under 100ms).
+        const SHAPE = { hero: 'H', 'general-h': 'h', 'general-v': 'v', soldier: 's' };
+        const SHAPE_DIMS = { H: [2, 2], h: [2, 1], v: [1, 2], s: [1, 1] };
+        const SOLVER_DIRS = [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]];
+
+        function solverKey(bs) {
+            const g = { H: [], h: [], v: [], s: [] };
+            for (const b of bs) g[b.t].push(b.y * 4 + b.x);
+            return g.H.join(',') + '|' + g.h.sort((a, b) => a - b).join(',') + '|' +
+                g.v.sort((a, b) => a - b).join(',') + '|' + g.s.sort((a, b) => a - b).join(',');
+        }
+
+        function solverMoves(bs) {
+            const occ = new Int8Array(20).fill(-1);
+            bs.forEach((b, i) => {
+                const [w, h] = SHAPE_DIMS[b.t];
+                for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) occ[(b.y + dy) * 4 + b.x + dx] = i;
+            });
+            const out = [];
+            bs.forEach((b, i) => {
+                const [w, h] = SHAPE_DIMS[b.t];
+                for (const [dir, dx, dy] of SOLVER_DIRS) {
+                    if (b.t === 'h' && dy) continue;
+                    if (b.t === 'v' && dx) continue;
+                    const nx = b.x + dx, ny = b.y + dy;
+                    if (nx < 0 || ny < 0 || nx + w > 4 || ny + h > 5) continue;
+                    let ok = true;
+                    for (let yy = 0; yy < h && ok; yy++) {
+                        for (let xx = 0; xx < w; xx++) {
+                            const c = occ[(ny + yy) * 4 + nx + xx];
+                            if (c !== -1 && c !== i) { ok = false; break; }
+                        }
+                    }
+                    if (ok) out.push({ i, dir, nx, ny });
+                }
+            });
+            return out;
+        }
+
+        // Returns { moves, first: { x, y, dir } } for the current board,
+        // where `first` identifies the piece (by position) to move next.
+        function solvePuzzle(blocks) {
+            const hero = blocks.find(b => b.id === 'hero');
+            if (hero && hero.y >= 3 && hero.x === 1) {
+                return { moves: 5 - hero.y, first: { x: hero.x, y: hero.y, dir: 'down' } };
+            }
+            const start = blocks.map(b => ({ t: SHAPE[b.type], x: b.x, y: b.y }));
+            const isGoal = bs => bs.some(b => b.t === 'H' && b.x === 1 && b.y === 3);
+            const seen = new Set([solverKey(start)]);
+            let frontier = [{ bs: start, first: null }];
+            let depth = 0;
+            while (frontier.length && seen.size < 300000) {
+                depth++;
+                const next = [];
+                for (const node of frontier) {
+                    for (const m of solverMoves(node.bs)) {
+                        const nb = node.bs.map((b, j) => j === m.i ? { t: b.t, x: m.nx, y: m.ny } : b);
+                        const k = solverKey(nb);
+                        if (seen.has(k)) continue;
+                        seen.add(k);
+                        const first = node.first || { x: node.bs[m.i].x, y: node.bs[m.i].y, dir: m.dir };
+                        if (isGoal(nb)) return { moves: depth + 2, first };
+                        next.push({ bs: nb, first });
+                    }
+                }
+                frontier = next;
+            }
+            return null;
+        }
+
+        // ---- Par, best, stars ----
+        const BEST_KEY = 'klotski_best_moves';
+        function loadBests() {
+            try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; }
+        }
+        function saveBest(key, moves) {
+            const bests = loadBests();
+            if (!bests[key] || moves < bests[key]) {
+                bests[key] = moves;
+                try { localStorage.setItem(BEST_KEY, JSON.stringify(bests)); } catch (e) { /* ignore */ }
+                return true;
+            }
+            return false;
+        }
+        function starsFor(moves, par) {
+            if (moves <= par) return 3;
+            if (moves <= Math.ceil(par * 1.5)) return 2;
+            return 1;
+        }
+        function starText(n) {
+            return '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
+        }
+
+        function updateParDisplay() {
+            if (!gameState) return;
+            const cfg = puzzleConfigs[gameState.configKey];
+            const best = loadBests()[gameState.configKey];
+            const stars = best ? ' ' + starText(starsFor(best, cfg.par)) : '';
+            document.querySelectorAll('.par-text').forEach(el => { el.textContent = 'Par ' + cfg.par; });
+            document.querySelectorAll('.best-text').forEach(el => { el.textContent = best ? 'Best ' + best + stars : 'Best \u2014'; });
+        }
+
+        function setMoveCounter(n) {
+            document.getElementById('moveCounter').textContent = n;
+            document.getElementById('moveCounterMobile').textContent = n;
+        }
+
+        // ---- Hint ----
+        let hintsUsed = 0;
+        let lastHintBoard = null;
+        const ARROWS = { left: '\u2190', right: '\u2192', up: '\u2191', down: '\u2193' };
+
+        function clearHint() {
+            document.querySelectorAll('.block.hint').forEach(el => el.classList.remove('hint'));
+            document.querySelectorAll('.hint-arrow').forEach(el => el.remove());
+        }
+
+        function showHint() {
+            if (!gameState || isPuzzleSolved) return;
+            clearHint();
+            const result = solvePuzzle(gameState.blocks);
+            if (!result || !result.first) return;
+            const block = gameState.blocks.find(b => b.x === result.first.x && b.y === result.first.y);
+            if (!block) return;
+            // Re-asking on the same board doesn't count as another hint.
+            const boardKey = solverKey(gameState.blocks.map(b => ({ t: SHAPE[b.type], x: b.x, y: b.y })));
+            if (boardKey !== lastHintBoard) hintsUsed++;
+            lastHintBoard = boardKey;
+            document.querySelectorAll(`[data-block-id="${block.id}"]`).forEach(el => {
+                el.classList.add('hint');
+                const arrow = document.createElement('span');
+                arrow.className = 'hint-arrow';
+                arrow.textContent = ARROWS[result.first.dir];
+                el.appendChild(arrow);
+            });
+            document.querySelectorAll('[data-hint]').forEach(btn => {
+                btn.textContent = '\ud83d\udca1 ' + result.moves + ' to go';
+            });
+            GameKit.sfx.play('click');
+        }
+
+        function resetHintLabel() {
+            document.querySelectorAll('[data-hint]').forEach(btn => { btn.textContent = '\ud83d\udca1 Hint'; });
+        }
+
+        function populatePuzzleSelects() {
+            ['puzzleSelectDesktop', 'puzzleSelectMobile'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                sel.innerHTML = '';
+                PUZZLE_ORDER.forEach((key, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = `${i + 1}. ${puzzleConfigs[key].name} (par ${puzzleConfigs[key].par})`;
+                    sel.appendChild(opt);
+                });
+            });
+        }
+
         // Utility functions
         function triggerHapticFeedback(type = 'light') {
+            if (type === 'error') GameKit.sfx.play('bump');
             if ('vibrate' in navigator) {
                 switch (type) {
                     case 'light':
@@ -917,6 +1357,7 @@
             const modalIcon = document.getElementById('modalIcon');
             const modalButtons = document.getElementById('modalButtons');
 
+            modalIcon.className = 'text-4xl mb-4';
             modalTitle.textContent = title;
             modalMessage.textContent = message;
             modalIcon.textContent = icon;
@@ -1148,16 +1589,29 @@
                 const seconds = elapsed % 60;
                 const timeText = `${minutes}:${seconds.toString().padStart(2, '0')}`;
                 
+                const cfg = puzzleConfigs[gameState.configKey];
+                const stars = starsFor(gameState.moves, cfg.par);
+                const newBest = saveBest(gameState.configKey, gameState.moves);
+                updateParDisplay();
+                GameKit.sfx.play('win');
+                const nextIdx = PUZZLE_ORDER.indexOf(gameState.configKey) + 1;
+                const nextKey = PUZZLE_ORDER[nextIdx];
+                const hintNote = hintsUsed ? ` \u00b7 ${hintsUsed} hint${hintsUsed > 1 ? 's' : ''}` : '';
+
                 setTimeout(() => {
                     showModal({
-                        title: 'Puzzle Solved! 🎉',
-                        message: `Congratulations!\n\nMoves: ${gameState.moves}\nTime: ${timeText}`,
-                        icon: '🎉',
+                        title: stars === 3 ? 'Perfect solve!' : 'Puzzle solved!',
+                        message: `${gameState.moves} moves (par ${cfg.par}) \u00b7 ${timeText}${hintNote}` +
+                            (newBest ? '\nNew personal best!' : ''),
+                        icon: starText(stars),
                         buttons: [
-                            { text: 'New Puzzle', primary: true, action: () => loadNewPuzzle() },
-                            { text: 'Reset Same', primary: false, action: () => resetPuzzle() }
+                            nextKey
+                                ? { text: `Next: ${puzzleConfigs[nextKey].name}`, primary: true, action: () => selectPuzzle(nextKey) }
+                                : { text: 'Play again', primary: true, action: () => resetPuzzle() },
+                            { text: stars < 3 ? 'Retry for 3\u2605' : 'Replay', primary: false, action: () => resetPuzzle() }
                         ]
                     });
+                    document.getElementById('modalIcon').className = 'stars mb-4';
                 }, 500);
             }
         }
@@ -1389,9 +1843,9 @@
             }
             
             gameState.moves++;
-            // Update both desktop and mobile move counters
-            document.getElementById('moveCounter').textContent = gameState.moves;
-            document.getElementById('moveCounterMobile').textContent = gameState.moves;
+            setMoveCounter(gameState.moves);
+            GameKit.sfx.play('slide');
+            resetHintLabel();
             updateUndoButton();
             
             // Start timer on first move
@@ -1620,7 +2074,8 @@
             if (gameHistory.length === 0) return;
             
             gameState = gameHistory.pop();
-            document.getElementById('moveCounter').textContent = gameState.moves;
+            setMoveCounter(gameState.moves);
+            resetHintLabel();
             updateUndoButton();
             saveGameState();
             renderGame();
@@ -1633,10 +2088,20 @@
             gameHistory = [];
             isPuzzleSolved = false;
             resetTimer();
-            document.getElementById('moveCounter').textContent = '0';
+            hintsUsed = 0;
+            setMoveCounter(0);
+            resetHintLabel();
             updateUndoButton();
             clearSavedGame();
             renderGame();
+            updateParDisplay();
+        }
+
+        // Jump straight to a puzzle (used by the "Next" button on win).
+        function selectPuzzle(key) {
+            document.getElementById('puzzleSelectDesktop').value = key;
+            document.getElementById('puzzleSelectMobile').value = key;
+            loadNewPuzzle();
         }
 
         function loadNewPuzzle(e) {
@@ -1665,10 +2130,13 @@
             gameHistory = [];
             isPuzzleSolved = false;
             resetTimer();
-            document.getElementById('moveCounter').textContent = '0';
+            hintsUsed = 0;
+            setMoveCounter(0);
+            resetHintLabel();
             updateUndoButton();
             clearSavedGame();
             renderGame();
+            updateParDisplay();
         }
 
         // Initialize game when page loads
@@ -1682,11 +2150,21 @@
             document.getElementById('newPuzzleBtnDesktop').addEventListener('click', loadNewPuzzle);
             document.getElementById('puzzleSelectMobile').addEventListener('change', loadNewPuzzle);
             document.getElementById('puzzleSelectDesktop').addEventListener('change', loadNewPuzzle);
+            document.querySelectorAll('[data-hint]').forEach(btn => btn.addEventListener('click', showHint));
+            // H for hint, U / Ctrl+Z for undo.
+            document.addEventListener('keydown', (ev) => {
+                const tag = (ev.target && ev.target.tagName) || '';
+                if (tag === 'SELECT' || tag === 'INPUT') return;
+                if (ev.key === 'h' || ev.key === 'H') showHint();
+                if (ev.key === 'u' || ev.key === 'U' || ((ev.ctrlKey || ev.metaKey) && ev.key === 'z')) undoMove();
+            });
+            populatePuzzleSelects();
+            GameKit.sfx.bindToggle(document.getElementById('muteBtn'));
             
             setTimeout(() => {
                 const savedGame = loadGameState();
                 
-                if (savedGame && savedGame.state) {
+                if (savedGame && savedGame.state && puzzleConfigs[savedGame.state.configKey]) {
                     gameState = savedGame.state;
                     gameHistory = savedGame.history || [];
                     startTime = savedGame.startTime;
@@ -1726,7 +2204,8 @@
                 document.getElementById('loading').classList.add('hidden');
                 document.getElementById('gameBoard').classList.remove('hidden');
                 renderGame();
-            }, 1000);
+                updateParDisplay();
+            }, 0);
         });
     </script>
 </body>

@@ -4,7 +4,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>JezzBall - Mark Rood</title>
     <link rel="icon" type="image/x-icon" href="../favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -175,6 +175,21 @@
 
         .touch-btn svg.is-vertical {
             transform: rotate(90deg);
+        }
+
+        /* Short landscape (phone sideways / foldable cover screen sideways):
+           the controls move to a column beside the board so the board gets
+           the full height. */
+        @media (orientation: landscape) and (max-height: 540px) and (hover: none), (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+            .touch-controls {
+                position: fixed;
+                right: max(8px, env(safe-area-inset-right, 0px));
+                top: 50%;
+                transform: translateY(-50%);
+                flex-direction: column;
+                margin-top: 0;
+                z-index: 20;
+            }
         }
 
         .rotate-hint {
@@ -369,6 +384,8 @@
             color: var(--text-secondary);
         }
     </style>
+    <link rel="stylesheet" href="game-kit.css" />
+    <script src="game-kit.js"></script>
     <script src="../main.js" defer></script>
 </head>
 
@@ -387,6 +404,11 @@
                 </div>
             </nav>
         </header>
+
+        <!-- Short-landscape back link (header + tab bar are hidden there) -->
+        <a href="../about.html" class="game-back" aria-label="Back to projects">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
 
         <!-- Mobile bottom tab bar (same pattern as the main pages; inline SVGs
              because this page doesn't load the Feather icons script) -->
@@ -418,10 +440,10 @@
                 </div>
                 <div class="hud-right">
                     <span class="hud-lives" id="hudLives">❤ ❤</span>
+                    <button class="hud-icon-btn" id="muteBtn" type="button" aria-label="Mute sound"></button>
                 </div>
             </div>
 
-            <div class="rotate-hint" id="rotateHint">Tip: rotate your device for a bigger board</div>
 
             <div class="canvas-stage">
                 <canvas id="gameCanvas"></canvas>
@@ -453,10 +475,10 @@
                 <div class="overlay-controls">
                     <div class="desktop-only"><kbd>Click</kbd> to build a wall</div>
                     <div class="desktop-only"><kbd>Right-click</kbd> or <kbd>X</kbd> to toggle direction</div>
-                    <div class="desktop-only"><kbd>Space</kbd> to pause</div>
-                    <div class="touch-only">Tap to build a wall</div>
-                    <div class="touch-only">Use the direction button below the board to toggle</div>
-                    <div class="touch-only">Use the pause button below the board to pause</div>
+                    <div class="desktop-only"><kbd>Space</kbd> to pause &middot; <kbd>M</kbd> sound</div>
+                    <div class="touch-only">Swipe &uarr;&darr; for a vertical wall, &larr;&rarr; for a horizontal one</div>
+                    <div class="touch-only">Or tap to build in the direction shown on the button</div>
+                    <div class="touch-only">Bigger captures in one wall earn bigger bonuses</div>
                 </div>
             </div>
         </div>
@@ -505,47 +527,64 @@
         const hudLevel = document.getElementById('hudLevel');
         const hudPercent = document.getElementById('hudPercent');
         const hudLives = document.getElementById('hudLives');
-        const rotateHint = document.getElementById('rotateHint');
         const touchControls = document.querySelector('.touch-controls');
 
-        const BASE_W = 800;
-        const BASE_H = 600;
-        let scale = 1;
+        // The board is a grid of 25px logical cells. Landscape screens get
+        // the classic 32x24 board; portrait screens (phones held upright, a
+        // foldable's outer display) get the same 768 cells as a 24x32 board
+        // instead of a squashed landscape strip — so there's no more
+        // "rotate your device" tip. The shape is picked at the start of each
+        // level; a mid-level fold/unfold keeps the board and just rescales.
+        const CELL = 25;
+        let GRID_COLS = 32;
+        let GRID_ROWS = 24;
+        let TOTAL_CELLS = GRID_COLS * GRID_ROWS;
+        let BASE_W = GRID_COLS * CELL;
+        let BASE_H = GRID_ROWS * CELL;
+        let scale = 1;       // CSS px per logical unit (input mapping)
+        let renderScale = 1; // device px per logical unit (drawing)
 
-        function resize() {
+        function availableArea() {
             const container = canvas.closest('.canvas-container');
             const style = getComputedStyle(container);
             const padTop = parseFloat(style.paddingTop);
             const padBot = parseFloat(style.paddingBottom);
             const maxW = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-            // offsetHeight is naturally 0 for either element when hidden via CSS
-            const hintH = rotateHint.offsetHeight;
-            const controlsH = touchControls.offsetHeight;
-            const hudH = hudTop.offsetHeight + 4 + hintH + controlsH;
+            // Controls only take vertical room when they sit below the
+            // board (they move beside it in short landscape).
+            const controlsBelow = getComputedStyle(touchControls).position !== 'fixed';
+            const controlsH = controlsBelow ? touchControls.offsetHeight + 10 : 0;
+            const hudH = hudTop.offsetHeight + 4 + controlsH;
             const maxH = container.clientHeight - padTop - padBot - hudH;
+            return { maxW, maxH };
+        }
+
+        function chooseBoardShape() {
+            const { maxW, maxH } = availableArea();
+            const portrait = maxH > maxW * 1.05;
+            GRID_COLS = portrait ? 24 : 32;
+            GRID_ROWS = portrait ? 32 : 24;
+            TOTAL_CELLS = GRID_COLS * GRID_ROWS;
+            BASE_W = GRID_COLS * CELL;
+            BASE_H = GRID_ROWS * CELL;
+        }
+
+        function resize() {
+            const { maxW, maxH } = availableArea();
             const ratio = Math.min(maxW / BASE_W, maxH / BASE_H, 1.5);
             scale = ratio;
-            canvas.width = Math.floor(BASE_W * ratio);
-            canvas.height = Math.floor(BASE_H * ratio);
-            hudTop.style.width = canvas.width + 'px';
+            const cssW = Math.floor(BASE_W * ratio);
+            const cssH = Math.floor(BASE_H * ratio);
+            const dpr = GameKit.pixelRatio(2.5);
+            canvas.width = Math.floor(cssW * dpr);
+            canvas.height = Math.floor(cssH * dpr);
+            canvas.style.width = cssW + 'px';
+            canvas.style.height = cssH + 'px';
+            renderScale = scale * dpr;
+            hudTop.style.width = cssW + 'px';
         }
-
-        const portraitQuery = window.matchMedia('(max-width: 600px) and (orientation: portrait)');
-        function updateRotateHint() {
-            rotateHint.classList.toggle('show', portraitQuery.matches);
-            resize();
-        }
-        portraitQuery.addEventListener('change', updateRotateHint);
-
-        window.addEventListener('resize', updateRotateHint);
-        updateRotateHint();
 
         // --- Constants ---
-        const CELL = 25;
-        const GRID_COLS = BASE_W / CELL;  // 32
-        const GRID_ROWS = BASE_H / CELL;  // 24
-        const TOTAL_CELLS = GRID_COLS * GRID_ROWS;
-
         const EMPTY = 0, WALL = 1, CAPTURED = 2;
 
         const BALL_SPEED = 3.75;
@@ -610,6 +649,7 @@
         let frameCount = 0;
         let orientation = 'v'; // 'v' | 'h'
         let hoverCell = null;
+        let previewOrientation = null; // set while a swipe is choosing direction
 
         function setGameState(s) {
             gameState = s;
@@ -673,6 +713,22 @@
 
             if (captured.length) {
                 score += captured.length * 10;
+                // Reward big single captures: walling off a large region in
+                // one go is the skill move, so it pays (and sounds) bigger.
+                const pct = captured.length / TOTAL_CELLS * 100;
+                let cx = 0, cy = 0;
+                for (const [r, c] of captured) { cx += c; cy += r; }
+                cx = (cx / captured.length + 0.5) * CELL;
+                cy = (cy / captured.length + 0.5) * CELL;
+                let bonus = 0;
+                if (pct >= 20) bonus = 750;
+                else if (pct >= 10) bonus = 250;
+                score += bonus;
+                addPopup(cx, cy, '+' + Math.round(pct) + '%' + (bonus ? '  +' + (captured.length * 10 + bonus) : ''),
+                    bonus >= 750 ? '#FFD700' : bonus ? '#F4A989' : '#DCE4EB', bonus ? 26 : 18);
+                if (bonus >= 750) addPopup(cx, cy - 30, 'Huge capture!', '#FFD700', 22);
+                shake = Math.min(10, 2 + pct * 0.35);
+                GameKit.sfx.play('capture', Math.min(12, Math.floor(pct / 3)));
                 for (let i = 0; i < captured.length; i += 4) {
                     const [r, c] = captured[i];
                     createParticles(c * CELL + CELL / 2, r * CELL + CELL / 2, COLORS.wallEdge, 3);
@@ -862,6 +918,7 @@
                 ],
             };
             triggerHapticFeedback('light');
+            GameKit.sfx.play('wall');
         }
 
         function halfRect(wall, half) {
@@ -935,6 +992,8 @@
 
         function killHalf(half, rect) {
             half.state = 'dead';
+            shake = 10;
+            GameKit.sfx.play('lose');
             const len = Math.max(rect.w, rect.h, 1);
             const steps = Math.max(1, Math.floor(len / CELL));
             for (let i = 0; i <= steps; i++) {
@@ -951,6 +1010,40 @@
             if (activeWall && activeWall.halves.every(h => h.state !== 'growing')) {
                 activeWall = null;
             }
+        }
+
+        // --- Juice: score popups + screen shake ---
+        let popups = [];
+        let shake = 0;
+
+        function addPopup(x, y, text, color, size) {
+            if (popups.length > 12) popups.shift();
+            popups.push({ x, y, text, color, size: size || 18, life: 60, maxLife: 60 });
+        }
+
+        function updateJuice(timeScale) {
+            shake = Math.max(0, shake - 0.6 * timeScale);
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const p = popups[i];
+                p.y -= 0.6 * timeScale;
+                p.life -= timeScale;
+                if (p.life <= 0) popups.splice(i, 1);
+            }
+        }
+
+        function drawPopups() {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (const p of popups) {
+                ctx.font = '700 ' + p.size + 'px Geist, system-ui, sans-serif';
+                ctx.globalAlpha = Math.min(1, (p.life / p.maxLife) * 2);
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(26, 26, 24, 0.85)';
+                ctx.strokeText(p.text, p.x, p.y);
+                ctx.fillStyle = p.color;
+                ctx.fillText(p.text, p.x, p.y);
+            }
+            ctx.globalAlpha = 1;
         }
 
         // --- Particles ---
@@ -1059,21 +1152,43 @@
         });
         window.addEventListener('keydown', handleKeyDown);
 
-        // Touch: live preview while dragging, commit the wall on lift.
-        // preventDefault on touchend suppresses the trailing synthetic click
-        // so a tap never builds two walls.
+        // Touch: a short drag aims (the preview follows your finger); a
+        // swipe builds a wall from where the swipe started, oriented along
+        // the swipe — up/down for vertical, left/right for horizontal — so
+        // you never have to reach for the direction button mid-rally.
+        // A plain tap builds with the current direction. preventDefault on
+        // touchend suppresses the trailing synthetic click.
+        const SWIPE_MIN_PX = 22;
+        let touchOrigin = null; // { clientX, clientY, x, y }
+
+        function setOrientation(o) {
+            if (orientation === o) return;
+            orientation = o;
+            canvas.dataset.orientation = orientation;
+            orientationIcon.classList.toggle('is-vertical', orientation === 'v');
+        }
+
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
             const t = e.touches[0];
-            if (t) {
-                const p = toLogical(t);
-                handlePointerMove(p.x, p.y);
-            }
+            if (!t) return;
+            const p = toLogical(t);
+            touchOrigin = { clientX: t.clientX, clientY: t.clientY, x: p.x, y: p.y };
+            previewOrientation = null;
+            handlePointerMove(p.x, p.y);
         }, { passive: false });
         canvas.addEventListener('touchmove', (e) => {
             e.preventDefault();
             const t = e.touches[0];
-            if (t) {
+            if (!t || !touchOrigin) return;
+            const dx = t.clientX - touchOrigin.clientX;
+            const dy = t.clientY - touchOrigin.clientY;
+            if (Math.hypot(dx, dy) >= SWIPE_MIN_PX) {
+                // Swiping: lock aim to the start cell, show the direction.
+                previewOrientation = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+                handlePointerMove(touchOrigin.x, touchOrigin.y);
+            } else {
+                previewOrientation = null;
                 const p = toLogical(t);
                 handlePointerMove(p.x, p.y);
             }
@@ -1081,13 +1196,22 @@
         canvas.addEventListener('touchend', (e) => {
             e.preventDefault();
             const t = e.changedTouches[0];
-            if (t) {
-                const p = toLogical(t);
-                handlePrimaryAction(p.x, p.y);
+            if (t && touchOrigin) {
+                const dx = t.clientX - touchOrigin.clientX;
+                const dy = t.clientY - touchOrigin.clientY;
+                if (Math.hypot(dx, dy) >= SWIPE_MIN_PX) {
+                    setOrientation(Math.abs(dx) > Math.abs(dy) ? 'h' : 'v');
+                    handlePrimaryAction(touchOrigin.x, touchOrigin.y);
+                } else {
+                    const p = toLogical(t);
+                    handlePrimaryAction(p.x, p.y);
+                }
             }
+            touchOrigin = null;
+            previewOrientation = null;
             hoverCell = null;
         }, { passive: false });
-        canvas.addEventListener('touchcancel', () => { hoverCell = null; });
+        canvas.addEventListener('touchcancel', () => { hoverCell = null; touchOrigin = null; previewOrientation = null; });
 
         orientationBtn.addEventListener('click', handleOrientationToggle);
         pauseBtn.addEventListener('click', handlePauseTap);
@@ -1117,8 +1241,11 @@
 
         // --- Game flow ---
         function initLevel() {
+            chooseBoardShape();
+            resize();
             resetGrid();
             particles = [];
+            popups = [];
             activeWall = null;
             percentCaptured = 0;
             const ballCount = level + 1;
@@ -1146,6 +1273,7 @@
             score += bonus;
             activeWall = null;
             setGameState('levelComplete');
+            GameKit.sfx.play('win');
             document.getElementById('levelScore').textContent =
                 `Captured ${percentCaptured.toFixed(1)}% · Bonus ${bonus}`;
             showOverlay('levelComplete');
@@ -1154,6 +1282,7 @@
 
         function endGame() {
             setGameState('gameOver');
+            GameKit.sfx.play('gameover');
             activeWall = null;
             if (score > highScoreVal) {
                 highScoreVal = score;
@@ -1250,11 +1379,12 @@
             const cx = x + CELL / 2;
             const cy = y + CELL / 2;
             const stub = CELL * 1.5;
+            const dir = previewOrientation || orientation;
             ctx.strokeStyle = COLORS.preview;
             ctx.lineWidth = 1.5;
             ctx.strokeRect(x + 1, y + 1, CELL - 2, CELL - 2);
             ctx.beginPath();
-            if (orientation === 'v') {
+            if (dir === 'v') {
                 ctx.moveTo(cx, cy - stub);
                 ctx.lineTo(cx, cy + stub);
             } else {
@@ -1266,7 +1396,12 @@
 
         function draw() {
             ctx.save();
-            ctx.scale(scale, scale);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.scale(renderScale, renderScale);
+            if (shake > 0.2) {
+                ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+            }
 
             // Background
             ctx.fillStyle = COLORS.bg;
@@ -1293,6 +1428,7 @@
             drawBalls();
             drawParticles();
             drawCursorPreview();
+            drawPopups();
 
             // Play area border
             ctx.strokeStyle = 'rgba(74, 103, 133, 0.25)';
@@ -1331,12 +1467,41 @@
                 updateBalls(timeScale);
                 updateParticles(timeScale);
             }
+            updateJuice(timeScale);
             draw();
             updateHUD();
             requestAnimationFrame(loop);
         }
 
+        function pauseIfPlaying() {
+            if (gameState === 'playing') {
+                setGameState('paused');
+                showOverlay('paused');
+            }
+        }
+
+        // Fold/unfold or rotation mid-level: keep the current board, rescale
+        // it to the new screen, and pause so no wall gets broken while the
+        // player re-grips. The next level picks the best board shape.
+        GameKit.onViewportChange((info) => {
+            // Between games there's no board to preserve, so re-pick its shape.
+            if (gameState === 'start' || gameState === 'gameOver') {
+                chooseBoardShape();
+                resetGrid();
+                balls = [];
+                activeWall = null;
+            }
+            resize();
+            if (info.major) pauseIfPlaying();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) pauseIfPlaying();
+        });
+        GameKit.sfx.bindToggle(document.getElementById('muteBtn'));
+
         // Boot
+        chooseBoardShape();
+        resize();
         resetGrid();
         canvas.dataset.orientation = orientation;
         document.body.dataset.gameState = gameState;
