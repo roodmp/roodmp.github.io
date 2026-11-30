@@ -4,7 +4,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Gravity Run - Mark Rood</title>
     <link rel="icon" type="image/x-icon" href="../favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -349,6 +349,19 @@
         }
         .phase-banner.show { opacity: 1; }
 
+        .hud-shards {
+            color: #7FE3FF;
+            font-size: 14px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        /* Portrait / narrow screens: the best score moves out of the way so
+           the HUD fits on one line at ~460px. */
+        @media (max-width: 480px) {
+            .hud-best { display: none; }
+        }
+
         /* Control hint variants: desktop (keyboard) vs touch (swipe/tap) */
         .touch-only {
             display: none;
@@ -393,6 +406,8 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="game-kit.css" />
+    <script src="game-kit.js"></script>
     <script src="../main.js" defer></script>
 </head>
 
@@ -411,6 +426,11 @@
                 </div>
             </nav>
         </header>
+
+        <!-- Short-landscape back link (header + tab bar are hidden there) -->
+        <a href="../about.html" class="game-back" aria-label="Back to projects">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
 
         <!-- Mobile bottom tab bar (same pattern as the main pages; inline SVGs
              because this page doesn't load the Feather icons script) -->
@@ -437,10 +457,12 @@
                     <div class="hud-left">
                         <span class="hud-distance" id="hudDistance">0</span>
                         <span class="hud-unit">m</span>
+                        <span class="hud-shards" id="hudShards" aria-label="Shards collected">&#9670; 0</span>
                     </div>
                     <div class="hud-right">
                         <span class="phase-banner" id="phaseBanner">Tunnel</span>
                         <span class="hud-best" id="hudBest">Best 0 m</span>
+                        <button class="hud-icon-btn" id="muteBtn" type="button" aria-label="Mute sound"></button>
                         <button class="pause-btn" id="pauseBtn" aria-label="Pause game">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
                         </button>
@@ -465,9 +487,10 @@
                 <button class="overlay-btn" id="startBtn">Start Run</button>
                 <div class="overlay-controls">
                     <div class="desktop-only"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> strafe &nbsp;&middot;&nbsp; <kbd>Space</kbd> jump</div>
-                    <div class="desktop-only"><kbd>P</kbd> / <kbd>Esc</kbd> pause</div>
-                    <div class="touch-only">Swipe left / right to strafe</div>
-                    <div class="touch-only">Tap to jump</div>
+                    <div class="desktop-only"><kbd>P</kbd> / <kbd>Esc</kbd> pause &middot; <kbd>M</kbd> sound</div>
+                    <div class="touch-only">Swipe left / right to strafe (keep sliding to go further)</div>
+                    <div class="touch-only">Tap or swipe up to jump</div>
+                    <div>Grab the &#9670; shards &mdash; some float over gaps</div>
                 </div>
             </div>
         </div>
@@ -487,6 +510,7 @@
                 <div class="overlay-title">Game Over</div>
                 <div class="overlay-newbest" id="newBest">New best!</div>
                 <div class="overlay-score" id="finalScore"></div>
+                <div class="overlay-high-score" id="finalShards"></div>
                 <div class="overlay-high-score" id="highScore"></div>
                 <button class="overlay-btn" id="restartBtn">Run Again</button>
             </div>
@@ -807,6 +831,63 @@
             wallTiles.setMatrixAt(index, instanceDummy.matrix);
         }
 
+        // ---- Shards: collectibles ----
+        // Short trails of glowing crystals along a lane. Over solid floor they
+        // sit at rolling height; over a gap or a barrier they float at jump
+        // height, so grabbing them rewards committing to the jump (or the
+        // strafe around the tunnel) instead of just surviving.
+        const SHARD_LOW = 0.15;           // py offset when sitting on floor
+        const SHARD_HIGH = 1.9;           // py offset when floating over a hole / wall
+        const shardGeo = new THREE.OctahedronGeometry(0.34, 0);
+        const shardMat = new THREE.MeshLambertMaterial({ color: 0x9BEBFF, emissive: 0x3FC4F0, emissiveIntensity: 0.85 });
+        const shardMesh = new THREE.InstancedMesh(shardGeo, shardMat, ROW_COUNT);
+        shardMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        shardMesh.frustumCulled = false;
+        tunnelGroup.add(shardMesh);
+        const shardByIndex = new Map();   // rowIndex → { face, lane, py, taken, slot }
+        let shardTrail = null;            // { face, lane, left }
+
+        function planShard(rowIndex, data, flat) {
+            if (rowIndex < SAFE_START_ROWS + 4) return null;
+            if (!shardTrail) {
+                if (Math.random() > 0.075) return null;
+                // Start near the player's current face so trails are reachable.
+                const face = flat ? 0 : (player.floorFace + ((Math.random() * 3) | 0) - 1 + FACES) % FACES;
+                shardTrail = { face, lane: (Math.random() * LANES) | 0, left: 4 + ((Math.random() * 4) | 0) };
+            }
+            const t = shardTrail;
+            if (--t.left <= 0) shardTrail = null;
+            const solid = data[t.face * LANES + t.lane] === 1;
+            const hazards = flatHazardsByIndex.get(rowIndex);
+            const wall = flat && hazards && hazards.charCodeAt(t.lane) === 87;
+            return { face: t.face, lane: t.lane, py: (!solid || wall) ? SHARD_HIGH : SHARD_LOW, taken: false };
+        }
+
+        function shardLocalPosition(sh, z, spin, target) {
+            const x0 = (sh.lane - 1) * LANE_W;
+            const y0 = FLOOR_REST + sh.py;
+            const a = faceAngle(sh.face);
+            target.position.set(x0 * Math.cos(a) - y0 * Math.sin(a), x0 * Math.sin(a) + y0 * Math.cos(a), z);
+            target.rotation.set(0, spin, a);
+            const pulse = 1 + Math.sin(spin * 2) * 0.08;
+            target.scale.set(pulse, pulse * 1.25, pulse);
+        }
+
+        function updateShardInstances(time) {
+            const spin = time * 0.0035;
+            for (let i = 0; i < rows.length; i++) {
+                const sh = shardByIndex.get(rows[i].rowIndex);
+                if (!sh || sh.taken) {
+                    shardMesh.setMatrixAt(i, hiddenInstanceMatrix);
+                    continue;
+                }
+                shardLocalPosition(sh, -rows[i].rowIndex * TILE, spin + rows[i].rowIndex * 0.6, instanceDummy);
+                instanceDummy.updateMatrix();
+                shardMesh.setMatrixAt(i, instanceDummy.matrix);
+            }
+            shardMesh.instanceMatrix.needsUpdate = true;
+        }
+
         for (let i = 0; i < ROW_COUNT; i++) {
             rows.push({ rowIndex: -1, tileOffset: i * SLOTS_PER_ROW, wallOffset: i * LANES });
         }
@@ -825,6 +906,8 @@
                 if (solid) solidTiles.setColorAt(row.tileOffset + s, (rowIndex & 1) ? tileColorA : tileColorB);
             }
             for (let L = 0; L < LANES; L++) setWallInstance(row.wallOffset + L, L, z, flat && hazards.charCodeAt(L) === 87);
+            const shard = planShard(rowIndex, data, flat);
+            if (shard) shardByIndex.set(rowIndex, shard);
             solidTiles.instanceMatrix.needsUpdate = true;
             if (solidTiles.instanceColor) solidTiles.instanceColor.needsUpdate = true;
             wallTiles.instanceMatrix.needsUpdate = true;
@@ -883,6 +966,11 @@
         let deathTimer = 0;
         let highScoreVal = parseInt(localStorage.getItem('gravity_run_high_score')) || 0;
         let flatMode = false;
+        let shards = 0;
+        let shardStreak = 0;       // consecutive pickups → rising pitch
+        let lastShardRow = -10;
+        let nextMilestone = 250;
+        let bestShards = parseInt(localStorage.getItem('gravity_run_best_shards')) || 0;
         let selectedBlobColor = '#E8845A';
 
         function setBlobColor(color) {
@@ -913,8 +1001,23 @@
         const phaseBanner = document.getElementById('phaseBanner');
         hudBest.textContent = 'Best ' + highScoreVal + ' m';
 
+        const hudShards = document.getElementById('hudShards');
         function updateHUD() {
             hudDistance.textContent = distance;
+            hudShards.textContent = '\u25C6 ' + shards;
+        }
+
+        // Brief centered callout (milestones, flat-course warning).
+        const callout = document.createElement('div');
+        callout.className = 'toast-callout';
+        callout.setAttribute('aria-live', 'polite');
+        document.body.appendChild(callout);
+        let calloutTimer = null;
+        function showCallout(text) {
+            callout.textContent = text;
+            callout.classList.add('show');
+            clearTimeout(calloutTimer);
+            calloutTimer = setTimeout(() => callout.classList.remove('show'), 1300);
         }
 
         function setPhase(flat) {
@@ -945,6 +1048,12 @@
             deathTimer = 0;
             patternQueue = [];
             flatQueue = [];
+            shardByIndex.clear();
+            shardTrail = null;
+            shards = 0;
+            shardStreak = 0;
+            lastShardRow = -10;
+            nextMilestone = 250;
             rowDataByIndex.clear();
             flatHazardsByIndex.clear();
             setPhase(false);
@@ -968,6 +1077,7 @@
         }
 
         function startGame() {
+            GameKit.sfx.play('click');
             initRun();
             gameState = 'playing';
             showOverlay(null);
@@ -977,6 +1087,8 @@
             if (gameState !== 'playing') return;
             finalDistance = distance;
             gameState = 'dying';
+            GameKit.sfx.play('lose');
+            GameKit.haptic('error');
             deathTimer = 0;
             player.grounded = false;
             if (player.vy > -2) player.vy = -6;   // start tumbling into the void
@@ -989,7 +1101,12 @@
                 localStorage.setItem('gravity_run_high_score', highScoreVal);
                 newBest = true;
             }
+            if (shards > bestShards) {
+                bestShards = shards;
+                localStorage.setItem('gravity_run_best_shards', bestShards);
+            }
             document.getElementById('finalScore').textContent = finalDistance + ' m';
+            document.getElementById('finalShards').textContent = '\u25C6 ' + shards + ' shards \u00b7 best ' + bestShards;
             document.getElementById('highScore').textContent = 'Best  ' + highScoreVal + ' m';
             document.getElementById('newBest').classList.toggle('show', newBest);
             hudBest.textContent = 'Best ' + highScoreVal + ' m';
@@ -1010,6 +1127,7 @@
         // ---- Actions ----
         function strafe(dir) {
             if (gameState !== 'playing') return;
+            GameKit.sfx.play('whoosh');
             if (dir > 0) {
                 if (player.lane < LANES - 1) player.lane++;
                 else if (!flatMode) { player.floorFace = (player.floorFace + 1) % FACES; player.lane = 0; player.targetRot -= Math.PI / 3; }
@@ -1024,6 +1142,7 @@
             if (player.grounded) {
                 player.vy = jumpVelocity(speed);
                 player.grounded = false;
+                GameKit.sfx.play('jump');
             }
         }
 
@@ -1069,23 +1188,37 @@
             if ((k === 'ArrowRight' || k === 'd' || k === 'D') && heldStrafe === 1) heldStrafe = 0;
         });
 
-        // ---- Touch: swipe to strafe, tap to jump ----
-        let touchStartX = 0, touchStartY = 0, touchMoved = false;
-        const SWIPE_PX = 30;
+        // ---- Touch: swipe to strafe, tap / swipe up to jump ----
+        // Strafes fire *during* the swipe as soon as it crosses SWIPE_PX
+        // (not on lift), and the origin then resets, so one long slide can
+        // chain several lane changes — e.g. halfway round the tunnel. This
+        // removes the lift-to-act lag that made late dodges feel unfair.
+        let touchStartX = 0, touchStartY = 0, touchOriginX = 0, touchOriginY = 0;
+        let touchActed = false;
+        const SWIPE_PX = 28;
 
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
             const t = e.changedTouches[0];
-            touchStartX = t.clientX;
-            touchStartY = t.clientY;
-            touchMoved = false;
+            touchStartX = touchOriginX = t.clientX;
+            touchStartY = touchOriginY = t.clientY;
+            touchActed = false;
         }, { passive: false });
 
         canvas.addEventListener('touchmove', (e) => {
             e.preventDefault();
+            if (gameState !== 'playing') return;
             const t = e.changedTouches[0];
-            if (Math.abs(t.clientX - touchStartX) > SWIPE_PX || Math.abs(t.clientY - touchStartY) > SWIPE_PX) {
-                touchMoved = true;
+            const dx = t.clientX - touchOriginX;
+            const dy = t.clientY - touchOriginY;
+            if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+                strafe(dx > 0 ? 1 : -1);
+                touchOriginX = t.clientX;
+                touchOriginY = t.clientY;
+                touchActed = true;
+            } else if (dy < -SWIPE_PX && Math.abs(dy) > Math.abs(dx) && !touchActed) {
+                jump();
+                touchActed = true;
             }
         }, { passive: false });
 
@@ -1093,9 +1226,8 @@
             e.preventDefault();
             if (gameState === 'start' || gameState === 'gameover') { startGame(); return; }
             const t = e.changedTouches[0];
-            const dx = t.clientX - touchStartX;
-            if (Math.abs(dx) > SWIPE_PX) strafe(dx > 0 ? 1 : -1);
-            else if (!touchMoved) jump();
+            const moved = Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY);
+            if (!touchActed && moved < SWIPE_PX) jump();
         }, { passive: false });
 
         // Auto-pause when the tab is hidden.
@@ -1147,6 +1279,7 @@
                         player.vy = 0;
                         player.grounded = true;
                         player.squash = 0.16;
+                        GameKit.sfx.play('land');
                     }
                 }
                 if (!player.grounded && player.py < DEATH_DROP) die();
@@ -1157,6 +1290,23 @@
             if (flatMode) {
                 const hazards = flatHazardsByIndex.get(currentRow);
                 if (hazards && hazards.charCodeAt(player.lane) === 87 && player.py < 1.7) die();
+            }
+
+            // Shard pickup: same row, face and lane, and close enough in height.
+            const sh = shardByIndex.get(currentRow);
+            if (sh && !sh.taken && sh.face === player.floorFace && sh.lane === player.lane &&
+                Math.abs(player.py - sh.py) < 1.15) {
+                sh.taken = true;
+                shards++;
+                shardStreak = (currentRow - lastShardRow <= 2) ? shardStreak + 1 : 0;
+                lastShardRow = currentRow;
+                GameKit.sfx.play('coin', Math.min(shardStreak, 12));
+            }
+
+            if (distance >= nextMilestone) {
+                showCallout(nextMilestone + ' m');
+                GameKit.sfx.play('powerup');
+                nextMilestone += 250;
             }
 
             // Recycle rows that have scrolled behind the camera.
@@ -1174,6 +1324,9 @@
                 }
                 for (const key of flatHazardsByIndex.keys()) {
                     if (key < cutoff) flatHazardsByIndex.delete(key);
+                }
+                for (const key of shardByIndex.keys()) {
+                    if (key < cutoff) shardByIndex.delete(key);
                 }
             }
         }
@@ -1239,6 +1392,7 @@
             if (gameState === 'playing') updatePlaying(dt);
             else if (gameState === 'dying') updateDying(dt);
             updateVisuals(dt);
+            updateShardInstances(now);
             updateHUD();
             renderer.render(scene, camera);
 
@@ -1291,14 +1445,17 @@
             // than letting it expand into an uncomfortably tall, unframed debug canvas.
             // The width cap also prevents an ultrawide display from spending pixels the
             // player cannot meaningfully see.
-            const GAME_ASPECT = 16 / 9;
+            // The stage fills whatever shape the screen is, between 3:4
+            // portrait and 16:9 landscape. A fixed 16:9 stage used to shrink
+            // to a thin strip on phones held upright and on a foldable's
+            // cover screen; now portrait gets a tall stage and the camera
+            // widens its field of view to keep the full tunnel width in shot.
+            const MIN_ASPECT = 0.72, MAX_ASPECT = 16 / 9;
             const MAX_GAME_WIDTH = 1280;
             let w = Math.min(availableW, MAX_GAME_WIDTH);
-            let h = w / GAME_ASPECT;
-            if (h > availableH) {
-                h = availableH;
-                w = h * GAME_ASPECT;
-            }
+            let h = availableH;
+            const aspect = Math.max(MIN_ASPECT, Math.min(MAX_ASPECT, w / h));
+            if (w / h > aspect) w = h * aspect; else h = w / aspect;
             // Set the real drawing buffer directly. Three.js recommends this approach over
             // setPixelRatio() when an app must cap the internal canvas resolution precisely.
             const pixelBudgetRatio = Math.sqrt(RENDER_PIXEL_BUDGETS[qualityLevel] / (w * h));
@@ -1308,10 +1465,25 @@
             canvas.style.width = w + 'px';
             canvas.style.height = h + 'px';
             camera.aspect = w / h;
+            // Hold the horizontal field of view at >= ~100 degrees in landscape: on narrow
+            // stages the vertical FOV grows instead of the tunnel walls
+            // getting cropped off the sides.
+            // (Portrait relaxes that to ~84 degrees — enough for the floor
+            // face plus its neighbours — so the runner doesn't shrink away.)
+            const minHfovDeg = camera.aspect < 1 ? 84 : 100;
+            const MIN_HFOV = minHfovDeg * Math.PI / 180;
+            const vForH = 2 * Math.atan(Math.tan(MIN_HFOV / 2) / camera.aspect) * 180 / Math.PI;
+            camera.fov = Math.min(104, Math.max(75, vForH));
             camera.updateProjectionMatrix();
             hudTop.style.width = w + 'px';
         }
-        window.addEventListener('resize', resize);
+        GameKit.onViewportChange((info) => {
+            resize();
+            // Fold/unfold or rotation: pause rather than let the run die
+            // while the player re-grips the phone.
+            if (info.major && gameState === 'playing') togglePause();
+        });
+        GameKit.sfx.bindToggle(document.getElementById('muteBtn'));
 
         // ---- Boot ----
         initRun();

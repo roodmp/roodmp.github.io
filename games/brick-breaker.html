@@ -4,7 +4,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Brick Breaker - Mark Rood</title>
     <link rel="icon" type="image/x-icon" href="../favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -211,6 +211,14 @@
             font-weight: 500;
         }
 
+        .hud-combo {
+            margin-left: 8px;
+            color: #FFD700;
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 2.5em;
+        }
+
         .hud-lives {
             color: #E8845A;
             font-size: 14px;
@@ -379,6 +387,8 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="game-kit.css" />
+    <script src="game-kit.js"></script>
     <script src="../main.js" defer></script>
 </head>
 
@@ -397,6 +407,11 @@
                 </div>
             </nav>
         </header>
+
+        <!-- Short-landscape back link (header + tab bar are hidden there) -->
+        <a href="../about.html" class="game-back" aria-label="Back to projects">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </a>
 
         <!-- Mobile bottom tab bar (same pattern as the main pages; inline SVGs
              because this page doesn't load the Feather icons script) -->
@@ -425,9 +440,11 @@
                     </div>
                     <div class="hud-center">
                         <span class="hud-level" id="hudLevel">Level 1</span>
+                        <span class="hud-combo" id="hudCombo"></span>
                     </div>
                     <div class="hud-right">
                         <span class="hud-lives" id="hudLives">❤ ❤ ❤</span>
+                        <button class="hud-icon-btn" id="muteBtn" type="button" aria-label="Mute sound"></button>
                         <button class="pause-btn" id="pauseBtn" aria-label="Pause game">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
                         </button>
@@ -446,10 +463,10 @@
                 <div class="overlay-subtitle">Break all the bricks to advance through levels.</div>
                 <button class="overlay-btn" id="startBtn">Start Game</button>
                 <div class="overlay-controls">
-                    <div class="desktop-only"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move paddle</div>
-                    <div class="desktop-only"><kbd>Space</kbd> to launch / pause</div>
+                    <div class="desktop-only">Mouse or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move paddle</div>
+                    <div class="desktop-only">Click or <kbd>Space</kbd> to launch &middot; <kbd>Space</kbd> pause &middot; <kbd>M</kbd> sound</div>
                     <div class="touch-only">Drag to move paddle</div>
-                    <div class="touch-only">Touch to launch</div>
+                    <div class="touch-only">Touch to launch &middot; chain bricks for combos</div>
                 </div>
             </div>
         </div>
@@ -468,6 +485,7 @@
             <div class="overlay-content">
                 <div class="overlay-title">Level Complete</div>
                 <div class="overlay-score" id="levelScore"></div>
+                <div class="overlay-high-score" id="levelDetail"></div>
                 <button class="overlay-btn" id="nextLevelBtn">Next Level</button>
             </div>
         </div>
@@ -498,9 +516,17 @@
         const hudLives = document.getElementById('hudLives');
         const hudPowerups = document.getElementById('hudPowerups');
 
+        // The field is always 800 logical units wide; its height adapts to
+        // the screen. Landscape screens get the classic 4:3 (800x600) field,
+        // while portrait screens (a phone, or a foldable's outer display)
+        // get a taller field instead of a letterboxed strip — more room
+        // between bricks and paddle rather than 40% empty screen.
         const BASE_W = 800;
-        const BASE_H = 600;
-        let scale = 1;
+        const MIN_FIELD_H = 600;
+        const MAX_FIELD_H = 1060;
+        let BASE_H = 600;
+        let scale = 1;       // CSS px per logical unit (input mapping)
+        let renderScale = 1; // device px per logical unit (drawing)
 
         function resize() {
             const container = canvas.parentElement;
@@ -510,15 +536,42 @@
             const maxW = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
             const hudH = hudTop.offsetHeight + 4;
             const maxH = container.clientHeight - padTop - padBot - hudH;
+
+            const prevH = BASE_H;
+            const wanted = Math.round(BASE_W * (maxH / Math.max(1, maxW)));
+            BASE_H = Math.max(MIN_FIELD_H, Math.min(MAX_FIELD_H, wanted));
+            if (BASE_H !== prevH) onFieldHeightChanged();
+
             const ratio = Math.min(maxW / BASE_W, maxH / BASE_H, 1.5);
             scale = ratio;
-            canvas.width = Math.floor(BASE_W * ratio);
-            canvas.height = Math.floor(BASE_H * ratio);
-            hudTop.style.width = canvas.width + 'px';
+            const cssW = Math.floor(BASE_W * ratio);
+            const cssH = Math.floor(BASE_H * ratio);
+            // Back the canvas with device pixels so it stays sharp on
+            // retina screens (it was rendering at 1x and being upscaled).
+            const dpr = GameKit.pixelRatio(2.5);
+            canvas.width = Math.floor(cssW * dpr);
+            canvas.height = Math.floor(cssH * dpr);
+            canvas.style.width = cssW + 'px';
+            canvas.style.height = cssH + 'px';
+            renderScale = scale * dpr;
+            hudTop.style.width = cssW + 'px';
         }
 
-        window.addEventListener('resize', resize);
-        resize();
+        // Keep everything that's anchored to the bottom of the field on the
+        // field when its height changes mid-game (rotation, fold/unfold).
+        function onFieldHeightChanged() {
+            if (typeof paddle === 'undefined') return;
+            paddle.y = BASE_H - 30;
+            for (const b of balls) {
+                if (b.attached) continue;
+                if (b.y > BASE_H - 60) {
+                    b.y = BASE_H - 60;
+                    b.dy = -Math.abs(b.dy);
+                }
+            }
+            if (fallingCapsule && fallingCapsule.y > BASE_H - 40) fallingCapsule.y = BASE_H - 40;
+            positionAttachedBalls();
+        }
 
         // --- Design tokens ---
         const COLORS = {
@@ -550,6 +603,11 @@
             shield:    { color: '#00CED1' },
 
             missile:   { color: '#FFD700' },
+        };
+
+        const POWERUP_LABELS = {
+            slow: 'Slow-mo', wide: 'Wide paddle', extraBall: 'Multiball', extraLife: '+1 Life',
+            fireball: 'Fireball', laser: 'Lasers', blast: 'Blast', shield: 'Shield', missile: 'Missiles',
         };
 
         function hexToRgba(hex, alpha) {
@@ -657,6 +715,54 @@
             }
         }
 
+        // --- Juice: combos, score popups, screen shake ---
+        // Every brick broken before the ball comes back to the paddle builds
+        // the combo; every 3 bricks bumps the score multiplier (max x8).
+        let combo = 0;
+        let bestCombo = 0;
+        let levelBestCombo = 0;
+        let shake = 0;
+        let popups = [];
+        let sfxBudget = 0; // caps simultaneous sounds when a blast clears a row
+
+        function comboMultiplier() {
+            return Math.min(1 + Math.floor(combo / 3), 8);
+        }
+
+        function playSfx(name, pitch) {
+            if (sfxBudget <= 0) return;
+            sfxBudget--;
+            GameKit.sfx.play(name, pitch);
+        }
+
+        function addPopup(x, y, text, color) {
+            if (popups.length > 24) popups.shift();
+            popups.push({ x, y, text, color, life: 50, maxLife: 50 });
+        }
+
+        // Shared scoring for every way a brick can die (ball, laser,
+        // missile, blast) so combos apply no matter what broke it.
+        function awardBrick(br, base) {
+            combo++;
+            if (combo > bestCombo) bestCombo = combo;
+            if (combo > levelBestCombo) levelBestCombo = combo;
+            const mult = comboMultiplier();
+            const pts = base * mult;
+            score += pts;
+            addPopup(br.x + br.width / 2, br.y + br.height / 2,
+                mult > 1 ? '+' + pts + ' \u00d7' + mult : '+' + pts,
+                mult >= 4 ? '#FFD700' : mult > 1 ? '#F4A989' : '#DCE4EB');
+            shake = Math.min(7, shake + 0.9);
+            playSfx('break', Math.min(combo - 1, 15));
+        }
+
+        // A hit that didn't break a multi-hit brick.
+        function chipBrick(br) {
+            score += 5;
+            br.flash = 8;
+            playSfx('hit', 0);
+        }
+
         // Lasers
         let lasers = [];
         let laserCooldown = 0;
@@ -685,7 +791,7 @@
 
         // Bricks
         let bricks = [];
-        const BRICK_ROWS_MAX = 8;
+        const BRICK_ROWS_MAX = 9;
         const BRICK_COLS = 13;
         const BRICK_PAD = 3;
         const BRICK_TOP_OFFSET = 12;
@@ -694,45 +800,155 @@
         const keys = {};
 
         // --- Level definitions ---
-        const levels = [
-            () => generateBricks(4, BRICK_COLS, () => 1),
-            () => generateBricks(5, BRICK_COLS, (r) => r < 2 ? 2 : 1),
-            () => generateBricks(6, BRICK_COLS, (r) => r === 0 ? 3 : r < 3 ? 2 : 1),
-            () => generateBricks(6, BRICK_COLS, (r, c) => {
-                if ((r + c) % 2 === 0) return r < 2 ? 3 : 2;
-                return 1;
-            }),
-            () => generateBricks(7, BRICK_COLS, (r) => {
-                if (r < 2) return 3;
-                if (r < 4) return 2;
-                return 1;
-            }),
+        // Hand-drawn layouts, 13 columns wide. Each character is one brick:
+        // '.' = empty, '1'-'3' = hits to break. After the last hand-made
+        // level, levels are generated (mirror-symmetric, getting denser and
+        // tougher) so the game never just repeats the final layout.
+        const LEVEL_MAPS = [
+            [   // 1 — warm-up
+                '1111111111111',
+                '1111111111111',
+                '1111111111111',
+                '1111111111111',
+            ],
+            [   // 2 — pyramid
+                '......2......',
+                '.....212.....',
+                '....21112....',
+                '...2111112...',
+                '..211111112..',
+                '.21111111112.',
+            ],
+            [   // 3 — space invader
+                '...2.....2...',
+                '....2...2....',
+                '...2222222...',
+                '..22.222.22..',
+                '.22222222222.',
+                '.2.2222222.2.',
+                '.2.2.....2.2.',
+                '....22.22....',
+            ],
+            [   // 4 — checkerboard with armored rows
+                '3.3.3.3.3.3.3',
+                '.2.2.2.2.2.2.',
+                '1.1.1.1.1.1.1',
+                '.1.1.1.1.1.1.',
+                '2.2.2.2.2.2.2',
+                '.1.1.1.1.1.1.',
+            ],
+            [   // 5 — diamond
+                '......3......',
+                '.....323.....',
+                '....32123....',
+                '...3211123...',
+                '....32123....',
+                '.....323.....',
+                '......3......',
+            ],
+            [   // 6 — fortress
+                '3333333333333',
+                '3...........3',
+                '3.222222222.3',
+                '3.2.11111.2.3',
+                '3.222222222.3',
+                '3...........3',
+            ],
+            [   // 7 — heart
+                '..222...222..',
+                '.22222.22222.',
+                '2223222223222',
+                '2222222222222',
+                '.22222222222.',
+                '..222222222..',
+                '...2222222...',
+                '.....222.....',
+                '......2......',
+            ],
+            [   // 8 — zig-zag
+                '33...333...33',
+                '.22.22.22.22.',
+                '..111...111..',
+                '.22.22.22.22.',
+                '33...333...33',
+                '.22.22.22.22.',
+                '..111...111..',
+            ],
+            [   // 9 — panda face
+                '.33.......33.',
+                '3333.....3333',
+                '.31111111113.',
+                '.11331.13311.',
+                '.11331.13311.',
+                '.11111111111.',
+                '..111.3.111..',
+                '...1111111...',
+            ],
+            [   // 10 — the wall
+                '3333333333333',
+                '2222222222222',
+                '3333333333333',
+                '2222222222222',
+                '3333333333333',
+                '1111111111111',
+                '1111111111111',
+            ],
         ];
 
-        function generateBricks(rows, cols, hitsFn) {
-            const brickList = [];
+        function bricksFromMap(map) {
+            const cols = BRICK_COLS;
             const brickW = (BASE_W - BRICK_PAD * (cols + 1)) / cols;
             const brickH = 16;
-            for (let r = 0; r < rows; r++) {
+            // On tall (portrait) fields, start the bricks a little lower so
+            // there's room for the ball to get trapped above them — the most
+            // satisfying thing that can happen in this genre.
+            const top = BRICK_TOP_OFFSET + Math.round(Math.max(0, BASE_H - 600) * 0.12);
+            const list = [];
+            map.forEach((row, r) => {
                 for (let c = 0; c < cols; c++) {
-                    const maxHits = hitsFn(r, c);
-                    brickList.push({
+                    const ch = row[c];
+                    if (!ch || ch === '.') continue;
+                    const hits = parseInt(ch, 10);
+                    list.push({
                         x: BRICK_PAD + c * (brickW + BRICK_PAD),
-                        y: BRICK_TOP_OFFSET + r * (brickH + BRICK_PAD),
+                        y: top + r * (brickH + BRICK_PAD),
                         width: brickW,
                         height: brickH,
-                        hits: maxHits,
-                        maxHits: maxHits,
+                        hits: hits,
+                        maxHits: hits,
                         alive: true,
+                        flash: 0,
                     });
                 }
+            });
+            return list;
+        }
+
+        // Seeded so a given procedural level is the same layout every time.
+        function generatedMap(lvl) {
+            let seed = lvl * 9301 + 49297;
+            const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+            const rows = Math.min(BRICK_ROWS_MAX + 2, 6 + Math.floor((lvl - 10) / 2));
+            const density = Math.min(0.9, 0.55 + (lvl - 10) * 0.03);
+            const toughness = Math.min(0.75, 0.25 + (lvl - 10) * 0.04);
+            const half = Math.ceil(BRICK_COLS / 2);
+            const map = [];
+            for (let r = 0; r < rows; r++) {
+                const left = [];
+                for (let c = 0; c < half; c++) {
+                    if (rand() > density) { left.push('.'); continue; }
+                    const t = rand();
+                    left.push(t < toughness * 0.4 ? '3' : t < toughness ? '2' : '1');
+                }
+                const right = left.slice(0, BRICK_COLS - half).reverse();
+                map.push(left.join('') + right.join(''));
             }
-            return brickList;
+            return map;
         }
 
         function getLevelBricks(lvl) {
-            const idx = Math.min(lvl - 1, levels.length - 1);
-            return levels[idx]();
+            const map = lvl <= LEVEL_MAPS.length ? LEVEL_MAPS[lvl - 1] : generatedMap(lvl);
+            return bricksFromMap(map);
         }
 
         // --- Init / reset ---
@@ -747,6 +963,7 @@
             const pw = getPaddleWidth();
             paddle.x = (BASE_W - pw) / 2;
             paddle.y = BASE_H - 30;
+            combo = 0;
             balls = [];
             for (let i = 0; i < count; i++) {
                 const b = createBall(0, 0, 0, 0);
@@ -782,6 +999,7 @@
             const spd = baseBallSpeed * getBallSpeedMultiplier();
             b.dx = Math.cos(angle) * spd;
             b.dy = Math.sin(angle) * spd;
+            GameKit.sfx.play('jump');
         }
 
         function startGame() {
@@ -790,8 +1008,12 @@
             level = 1;
             baseBallSpeed = 3.75;
             frameCount = 0;
+            bestCombo = 0;
+            levelBestCombo = 0;
+            popups = [];
             clearPowerupState();
             initLevel();
+            GameKit.sfx.play('click');
             gameState = 'playing';
             showOverlay(null);
         }
@@ -805,6 +1027,8 @@
             lasers = [];
             missiles = [];
             blastQueue = [];
+            levelBestCombo = 0;
+            popups = [];
             initLevel(carryoverBallCount);
             gameState = 'playing';
             showOverlay(null);
@@ -1010,6 +1234,9 @@
                 cy < paddle.y + paddle.height
             ) {
                 applyPowerup(fallingCapsule.type);
+                addPopup(fallingCapsule.x, paddle.y - 20, POWERUP_LABELS[fallingCapsule.type] || '', POWERUP_TYPES[fallingCapsule.type].color);
+                playSfx('powerup');
+                GameKit.haptic('light');
                 fallingCapsule = null;
             }
         }
@@ -1120,6 +1347,9 @@
                 ) {
                     b.y = paddle.y - b.radius;
                     b.dy = -Math.abs(b.dy);
+                    if (combo >= 6) addPopup(b.x, paddle.y - 24, combo + ' combo!', '#FFD700');
+                    combo = 0;
+                    playSfx('bounce');
 
                     const hitPos = (b.x - paddle.x) / pw;
                     const angle = (hitPos - 0.5) * Math.PI * 0.7;
@@ -1145,7 +1375,7 @@
                         }
                         if (br.hits <= 0) {
                             br.alive = false;
-                            score += br.maxHits * 10;
+                            awardBrick(br, br.maxHits * 10);
                             trySpawnCapsule(br);
                             // Particles on destroy — more with fireball, scaled by level
                             const brickColor = br.maxHits >= 3 ? COLORS.brickTriple : br.maxHits === 2 ? COLORS.brickDouble : COLORS.brickSingle;
@@ -1166,7 +1396,7 @@
                                         target.hits--;
                                         if (target.hits <= 0) {
                                             target.alive = false;
-                                            score += target.maxHits * 5;
+                                            awardBrick(target, target.maxHits * 5);
                                             trySpawnCapsule(target);
                                             const tColor = target.maxHits >= 3 ? COLORS.brickTriple : target.maxHits === 2 ? COLORS.brickDouble : COLORS.brickSingle;
                                             createParticles(tcx, tcy, tColor, 6);
@@ -1179,7 +1409,7 @@
                                 }
                             }
                         } else {
-                            score += 5;
+                            chipBrick(br);
                         }
 
                         if (fireball) {
@@ -1209,6 +1439,10 @@
             // All balls lost
             if (balls.length === 0) {
                 lives--;
+                combo = 0;
+                shake = 12;
+                GameKit.sfx.play('lose');
+                GameKit.haptic('error');
                 clearPowerupState();
                 if (lives <= 0) {
                     endGame();
@@ -1219,11 +1453,7 @@
             }
 
             // Check level complete
-            if (bricks.every(br => !br.alive)) {
-                gameState = 'levelComplete';
-                document.getElementById('levelScore').textContent = `Score: ${score}`;
-                showOverlay('levelComplete');
-            }
+            if (bricks.every(br => !br.alive)) completeLevel();
         }
 
         function ballIntersectsBrick(b, brick) {
@@ -1284,12 +1514,12 @@
                         br.hits--;
                         if (br.hits <= 0) {
                             br.alive = false;
-                            score += br.maxHits * 10;
+                            awardBrick(br, br.maxHits * 10);
                             trySpawnCapsule(br);
                             const brickColor = br.maxHits >= 3 ? COLORS.brickTriple : br.maxHits === 2 ? COLORS.brickDouble : COLORS.brickSingle;
                             createParticles(br.x + br.width / 2, br.y + br.height / 2, brickColor, 8);
                         } else {
-                            score += 5;
+                            chipBrick(br);
                         }
                         hit = true;
                         break;
@@ -1299,11 +1529,7 @@
             }
 
             // Check level complete (lasers can finish a level)
-            if (bricks.every(br => !br.alive)) {
-                gameState = 'levelComplete';
-                document.getElementById('levelScore').textContent = `Score: ${score}`;
-                showOverlay('levelComplete');
-            }
+            if (bricks.every(br => !br.alive)) completeLevel();
         }
 
         function updateShield(timeScale) {
@@ -1412,12 +1638,12 @@
                         br.hits--;
                         if (br.hits <= 0) {
                             br.alive = false;
-                            score += br.maxHits * 10;
+                            awardBrick(br, br.maxHits * 10);
                             trySpawnCapsule(br);
                             const brickColor = br.maxHits >= 3 ? COLORS.brickTriple : br.maxHits === 2 ? COLORS.brickDouble : COLORS.brickSingle;
                             createParticles(br.x + br.width / 2, br.y + br.height / 2, brickColor, 8);
                         } else {
-                            score += 5;
+                            chipBrick(br);
                         }
                         hit = true;
                         break;
@@ -1430,11 +1656,7 @@
             }
 
             // Check level complete (missiles can finish a level)
-            if (bricks.every(br => !br.alive)) {
-                gameState = 'levelComplete';
-                document.getElementById('levelScore').textContent = `Score: ${score}`;
-                showOverlay('levelComplete');
-            }
+            if (bricks.every(br => !br.alive)) completeLevel();
         }
 
         function updateBlastQueue(timeScale) {
@@ -1451,7 +1673,7 @@
                             target.hits--;
                             if (target.hits <= 0) {
                                 target.alive = false;
-                                score += target.maxHits * 5;
+                                awardBrick(target, target.maxHits * 5);
                                 trySpawnCapsule(target);
                                 const tColor = target.maxHits >= 3 ? COLORS.brickTriple : target.maxHits === 2 ? COLORS.brickDouble : COLORS.brickSingle;
                                 createParticles(tcx, tcy, tColor, 6);
@@ -1464,15 +1686,30 @@
             }
         }
 
+        function completeLevel() {
+            if (gameState !== 'playing') return;
+            const clearBonus = 100 * level;
+            score += clearBonus;
+            gameState = 'levelComplete';
+            document.getElementById('levelScore').textContent = `Score: ${score}`;
+            document.getElementById('levelDetail').textContent =
+                `Clear bonus +${clearBonus} \u00b7 Best combo ${levelBestCombo}`;
+            showOverlay('levelComplete');
+            GameKit.sfx.play('win');
+            GameKit.haptic('success');
+        }
+
         function endGame() {
             gameState = 'gameOver';
             clearPowerupState();
+            GameKit.sfx.play('gameover');
             if (score > highScoreVal) {
                 highScoreVal = score;
                 localStorage.setItem('brick_breaker_high_score', highScoreVal);
             }
             document.getElementById('finalScore').textContent = `Score: ${score}`;
-            document.getElementById('highScore').textContent = `High Score: ${highScoreVal}`;
+            document.getElementById('highScore').textContent =
+                `High Score: ${highScoreVal} \u00b7 Best combo ${bestCombo} \u00b7 Reached level ${level}`;
             showOverlay('gameOver');
         }
 
@@ -1546,7 +1783,12 @@
         // --- Draw ---
         function draw() {
             ctx.save();
-            ctx.scale(scale, scale);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.scale(renderScale, renderScale);
+            if (shake > 0.2) {
+                ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+            }
 
             // Background
             ctx.fillStyle = COLORS.bg;
@@ -1593,6 +1835,7 @@
             drawMissiles();
             drawBalls();
             drawCapsule();
+            drawPopups();
 
             ctx.restore();
         }
@@ -1618,6 +1861,19 @@
 
                 roundRect(ctx, b.x, b.y, b.width, b.height, 3);
                 ctx.fill();
+
+                // Top highlight gives bricks a bit of bevel/depth.
+                ctx.globalAlpha = opacity * 0.18;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(b.x + 2, b.y + 1, b.width - 4, 3);
+
+                if (b.flash > 0) {
+                    ctx.globalAlpha = b.flash / 8 * 0.8;
+                    ctx.fillStyle = '#FFFFFF';
+                    roundRect(ctx, b.x, b.y, b.width, b.height, 3);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = opacity;
 
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
                 ctx.lineWidth = 0.5;
@@ -2088,6 +2344,33 @@
             ctx.globalAlpha = 1;
         }
 
+        function drawPopups() {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '700 18px Geist, system-ui, sans-serif';
+            for (const p of popups) {
+                const t = p.life / p.maxLife;
+                ctx.globalAlpha = Math.min(1, t * 2);
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(26, 26, 24, 0.85)';
+                ctx.strokeText(p.text, p.x, p.y);
+                ctx.fillStyle = p.color;
+                ctx.fillText(p.text, p.x, p.y);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function updateJuice(timeScale) {
+            shake = Math.max(0, shake - 0.6 * timeScale);
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const p = popups[i];
+                p.y -= 0.7 * timeScale;
+                p.life -= timeScale;
+                if (p.life <= 0) popups.splice(i, 1);
+            }
+            for (const br of bricks) if (br.flash > 0) br.flash = Math.max(0, br.flash - timeScale);
+        }
+
         function drawLasers() {
             for (const l of lasers) {
                 // Outer glow
@@ -2222,9 +2505,11 @@
                 timeScale = Math.min(dt, 50) / (1000 / 60);
             }
             lastFrameTime = now;
+            sfxBudget = 3;
 
             if (gameState === 'playing') {
                 frameCount += timeScale;
+                updateJuice(timeScale);
                 updatePaddle(timeScale);
                 updateCapsule(timeScale);
                 updateBalls(timeScale);
@@ -2241,7 +2526,37 @@
             requestAnimationFrame(loop);
         }
 
+        // --- Mouse: the paddle follows the cursor; click launches ---
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameState !== 'playing') return;
+            paddle.x = touchXToPaddleTarget(e.clientX);
+            positionAttachedBalls();
+        });
+        canvas.addEventListener('mousedown', (e) => {
+            if (gameState !== 'playing' || e.button !== 0) return;
+            if (balls.some(b => b.attached)) launchBall();
+        });
+
+        function pauseIfPlaying() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                showOverlay('paused');
+            }
+        }
+
+        // Fold/unfold or rotation: re-fit the field, and pause so the player
+        // gets a beat to re-orient instead of losing a ball mid-transition.
+        GameKit.onViewportChange((info) => {
+            resize();
+            if (info.major) pauseIfPlaying();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) pauseIfPlaying();
+        });
+        GameKit.sfx.bindToggle(document.getElementById('muteBtn'));
+
         // Start loop
+        resize();
         requestAnimationFrame(loop);
         showOverlay('start');
 
