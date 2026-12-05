@@ -240,6 +240,41 @@
             border-radius: 50%;
         }
 
+        /* Launches */
+        .launch-heading {
+            font-size: var(--text-sm);
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: var(--space-4) 0 var(--space-2);
+        }
+
+        .launch-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .launch-list li {
+            display: grid;
+            grid-template-columns: 2.5rem 1fr;
+            margin-bottom: var(--space-1);
+            color: var(--text-secondary);
+            font-size: var(--text-sm);
+            line-height: 1.7;
+        }
+
+        .launch-list strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .launch-month {
+            color: var(--text-tertiary);
+        }
+
+        .launch-upcoming {
+            opacity: 0.6;
+        }
 
         /* Education & Recognition */
         .edu-entry,
@@ -605,10 +640,16 @@
                     </div>
                     <p class="job-date">10/2024 to Current</p>
                     <ul class="job-list">
-                        <li>Shipped PDQ Assistant in early access, bringing device inventory questions, live diagnostics, deployment troubleshooting, and administrator-approved actions into PDQ Connect.</li>
-                        <li>Led product development and early-access launch of the PDQ Connect MCP, giving AI assistants a permission-aware, audited interface for querying device and vulnerability data and taking actions in PDQ Connect.</li>
-                        <li>Shipped the AI Package Assistant, which applies PDQ's packaging knowledge and web research to help IT admins understand, create, and improve reliable Windows deployment packages.</li>
                         <li>Own product strategy and roadmap for the PDQ Package Library, shaping how IT teams discover and deploy 3rd party software at scale.</li>
+                    </ul>
+                    <p class="launch-heading">2026 launches</p>
+                    <ul class="launch-list">
+                        <li><span class="launch-month">Jun</span><span><strong>Package Assistant:</strong> research, build, and edit custom packages, and see what any package does step by step.</span></li>
+                        <li><span class="launch-month">Jul</span><span><strong>PDQ Connect MCP:</strong> search devices, packages, and vulnerabilities and start deployments from Claude, ChatGPT, or other AI tools. In Claude's Connector directory since 7/29.</span></li>
+                        <li><span class="launch-month">Sep</span><span><strong>AI Output Log:</strong> summarizes a deployment's output log to explain why it failed.</span></li>
+                        <li><span class="launch-month">Sep</span><span><strong>PDQ Assistant:</strong> finds and fixes problems across packages, devices, and deployments in one conversation. Admins approve every action.</span></li>
+                        <li><span class="launch-month">Nov</span><span><strong>PDQ Assistant on root pages:</strong> available on the Devices, Packages, and Deployments pages.</span></li>
+                        <li class="launch-upcoming"><span class="launch-month">Dec</span><span><strong>Vulnerabilities and software support</strong> (coming soon)</span></li>
                     </ul>
                 </div>
 

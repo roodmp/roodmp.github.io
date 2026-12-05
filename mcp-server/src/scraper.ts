@@ -118,6 +118,12 @@ function scrapeResume($: cheerio.CheerioAPI) {
       .each((_, li) => {
         bullets.push($(li).text().trim());
       });
+    $(entry)
+      .find(".launch-list li")
+      .each((_, li) => {
+        const [month, text] = $(li).children("span").map((_, s) => $(s).text().trim()).get();
+        bullets.push(`${text} (${month} 2026)`);
+      });
     jobs.push({ title, company, dates, description, bullets });
   });
 
@@ -161,7 +167,7 @@ function scrapeResume($: cheerio.CheerioAPI) {
 function scrapeProjects($: cheerio.CheerioAPI): Project[] {
   const projects: Project[] = [];
 
-  // The projects array is defined in a <script> block — extract it
+  // The projects array is defined in a <script> block, extract it
   const scripts = $("script")
     .map((_, el) => $(el).html())
     .get();
@@ -190,7 +196,7 @@ function scrapeProjects($: cheerio.CheerioAPI): Project[] {
 
     const arrayStr = script.slice(arrayStart, arrayEnd);
 
-    // Parse the JS object array — it uses single quotes and unquoted keys,
+    // Parse the JS object array: it uses single quotes and unquoted keys,
     // so we need to convert to valid JSON
     const jsonStr = arrayStr
       // Wrap unquoted property keys in double quotes
