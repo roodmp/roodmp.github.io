@@ -5,7 +5,15 @@
 - `npm run serve` - Same as dev command
 - `npm run preview` - Alternative using npx serve on port 3000
 - No build process required - static HTML/CSS/JS files served directly
-- No test framework configured - manual testing via browser
+- `npm test` - Run `tests/lessons.test.mjs` (Node's built-in test runner, no dependencies). CI runs it on pull requests and before every deploy.
+- UI changes are still checked manually in the browser
+
+## Mistakes Don't Happen Twice
+When the owner flags something they don't want repeated (a writing habit, a broken pattern, a regression), fix it everywhere in the repo, then add a rule to `tests/lessons.test.mjs` so `npm test` fails if it comes back. Each rule has a name, a short `why` shown on failure, and a pattern. Run `npm test` before finishing any change.
+
+## Writing Style
+- Write copy and comments in plain, direct language. Never use em dashes (or spaced en dashes) as punctuation; use a period, comma, colon, or parentheses.
+- Skip AI-sounding buzzwords (the list is in `tests/lessons.test.mjs`). Say the plain thing. `npm test` enforces both rules.
 
 ## Architecture
 - Static portfolio website deployed via GitHub Pages
@@ -59,5 +67,5 @@ Automatically deployed to GitHub Pages via Actions on push to main branch.
 Live site: https://roodmp.github.io
 
 ## Further Reading
-- `CLAUDE.md` — full project documentation (architecture, conventions, file tree)
-- `klotski.md` — PRD/dev handoff for the Klotski puzzle game
+- `CLAUDE.md`: full project documentation (architecture, conventions, file tree)
+- `klotski.md`: PRD/dev handoff for the Klotski puzzle game

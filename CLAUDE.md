@@ -2,24 +2,28 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Mistakes Don't Happen Twice
+
+When the owner flags something they don't want repeated, fix it everywhere, then add a rule to `tests/lessons.test.mjs` so `npm test` catches it next time. Run `npm test` before finishing any change. Current rules: no em dashes (or spaced en dashes), and no AI-sounding buzzwords (see the list in the test).
+
 ## Project Overview
 
 This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed via GitHub Pages. It's a static website showcasing:
 - Resume/CV (index.html)
-- About / Workspace page (about.html) — Linear-inspired project browser with board/list views, search, filters, and detail panel
+- About / Workspace page (about.html): Linear-inspired project browser with board/list views, search, filters, and detail panel
 - Resources page (resources.html)
 - PowerShell utilities showcase (powershell.html)
 - PSWindowsUpdate tool page (pswindowsupdate.html)
-- Seat Planner app (seat-planner.html) — drag-and-drop table/seat assignment tool
-- Should I Use AI? decision tool (should-i-use-ai.html) — interactive flowchart
-- Brick Breaker game (games/brick-breaker.html) — canvas-based breakout clone
-- Solitaire game (games/solitaire.html) — classic Klondike solitaire
-- Klotski sliding puzzle (games/klotski.html) — block sliding puzzle game with 10 solver-verified puzzles, par/star ratings and a BFS-powered Hint button
-- JezzBall (games/jezzball.html) — wall-building ball-trapping game (swipe to pick wall direction on touch)
-- Gravity Run (games/gravity-run.html) — Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
-- MCP Server Setup (mcp-server-setup.html) — setup instructions for the About Me MCP server
-- Agent Workflow Visualizer (agent-workflow-visualizer.html) — interactive agent pipeline diagram
-- Design System v2 preview (design-system-v2.html) — living style guide for the site's design tokens
+- Seat Planner app (seat-planner.html): drag-and-drop table/seat assignment tool
+- Should I Use AI? decision tool (should-i-use-ai.html): interactive flowchart
+- Brick Breaker game (games/brick-breaker.html): canvas-based breakout clone
+- Solitaire game (games/solitaire.html): classic Klondike solitaire
+- Klotski sliding puzzle (games/klotski.html): block sliding puzzle game with 10 solver-verified puzzles, par/star ratings and a BFS-powered Hint button
+- JezzBall (games/jezzball.html): wall-building ball-trapping game (swipe to pick wall direction on touch)
+- Gravity Run (games/gravity-run.html): Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
+- MCP Server Setup (mcp-server-setup.html): setup instructions for the About Me MCP server
+- Agent Workflow Visualizer (agent-workflow-visualizer.html): interactive agent pipeline diagram
+- Design System v2 preview (design-system-v2.html): living style guide for the site's design tokens
 - Easter egg game - Red Panda Flappy (games/red-panda-flappy.html)
 
 ## Architecture & Structure
@@ -48,7 +52,7 @@ roodmp.github.io/
 │   ├── red-panda-flappy.html   # Easter egg Flappy Bird clone
 │   ├── klotski.html            # Klotski sliding puzzle
 │   ├── jezzball.html           # JezzBall wall-building game
-│   ├── gravity-run.html        # Gravity Run — Three.js 3D endless runner
+│   ├── gravity-run.html        # Gravity Run: Three.js 3D endless runner
 │   ├── game-kit.js             # Shared game helpers: Web Audio sfx + mute, haptics, viewport/fold detection
 │   └── game-kit.css            # Shared canvas-game layout: dvh, safe areas, short-landscape compact mode
 ├── gravity-run.md              # Gravity Run PRD/dev handoff doc
@@ -65,7 +69,7 @@ roodmp.github.io/
 ```
 
 **Key Files:**
-- `design.md` - Centralized design system documentation (tokens, components, page patterns, conformance rules) — read before styling any page
+- `design.md` - Centralized design system documentation (tokens, components, page patterns, conformance rules), read before styling any page
 - `index.html` - Resume/CV page (default page per _config.yml)
 - `about.html` - About/Workspace page (project browser with board/list views), set as index_page in Jekyll config
 - `main.js` - Core JavaScript for navigation, mobile menu, and easter egg functionality
@@ -121,7 +125,7 @@ npx serve . -p 3000
 - Local server shows exact deployed appearance
 
 **Dependencies:**
-- No npm dependencies — all functionality uses CDN resources (Tailwind, Feather Icons)
+- No npm dependencies: all functionality uses CDN resources (Tailwind, Feather Icons)
 - All current functionality uses CDN resources (Tailwind, Feather Icons)
 
 ## Code Conventions
@@ -155,14 +159,14 @@ npx serve . -p 3000
 **Projects Array Schema:**
 ```javascript
 {
-  id: 'MR-022',            // String — sequential ID, next available: MR-022
-  name: 'Project Name',    // String — display name
+  id: 'MR-022',            // String: sequential ID, next available: MR-022
+  name: 'Project Name',    // String: display name
   status: 'shipped',       // 'shipped' | 'in-progress' | 'backlog'
   type: 'tool',            // 'tool' | 'game' | 'app' | 'design' | 'bot' | 'extension'
-  tags: ['tag1', 'tag2'],  // String[] — freeform tags for filtering
-  description: '...',      // String — short description shown in cards/list
-  link: 'page.html',       // String | undefined — relative URL if the project has a page
-  image: 'assets/img.png'  // String | undefined — thumbnail path
+  tags: ['tag1', 'tag2'],  // String[]: freeform tags for filtering
+  description: '...',      // String: short description shown in cards/list
+  link: 'page.html',       // String | undefined: relative URL if the project has a page
+  image: 'assets/img.png'  // String | undefined: thumbnail path
 }
 ```
 
@@ -183,7 +187,7 @@ When updating navigation items, logos, or mobile menu:
 6. Verify responsive behavior across pages
 
 **Current Nav Links (3 items):**
-- About (about.html) — workspace/project browser
+- About (about.html): workspace/project browser
 - Resumé (index.html)
 - Resources (resources.html)
 
@@ -202,16 +206,16 @@ Consider moving to a component-based navigation when:
 
 ## How to Add a New Page
 
-1. **Create the HTML file** at the repo root (or in a subdirectory like `games/`). Use an existing page as boilerplate — copy the `<head>` section, Tailwind CDN link, and dark-mode `<html class="dark">` attribute.
+1. **Create the HTML file** at the repo root (or in a subdirectory like `games/`). Use an existing page as boilerplate, copy the `<head>` section, Tailwind CDN link, and dark-mode `<html class="dark">` attribute.
 2. **Choose the header pattern:**
    - Main pages use the floating header with nav links (see `index.html`).
    - Standalone tools/games use a compact back-arrow header (see `brick-breaker.html`).
 3. **Update navigation on the 4 main pages** if adding the page to the top nav bar (see Navigation Update Checklist above). Most tool/game pages do NOT go in the top nav.
 4. **Add an entry to the `projects` array** in `about.html` so it appears in the workspace browser. Use the next sequential `MR-###` ID and follow the schema above.
-5. **Push to `main`** — GitHub Actions auto-deploys to roodmp.github.io.
+5. **Push to `main`**: GitHub Actions auto-deploys to roodmp.github.io.
 ## Games: Screen Sizes & Foldables
 
-All games must work on the iPhone foldable's two displays as well as ordinary phones/desktops. Test at these CSS viewports (estimated from leaked panel specs at 3x scale — adjust once real device numbers are known):
+All games must work on the iPhone foldable's two displays as well as ordinary phones/desktops. Test at these CSS viewports (estimated from leaked panel specs at 3x scale, adjust once real device numbers are known):
 - Outer (cover) screen: ~474x696 portrait, ~696x474 landscape
 - Inner screen: ~640x904 portrait, ~904x640 landscape
 

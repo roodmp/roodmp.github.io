@@ -43,7 +43,7 @@ export const growthFramings: Record<string, string> = {
   "azure": "Microsoft ecosystem expertise from years of Windows system administration, MS365 migration, and Active Directory management",
   "figma": "Strong design sensibility demonstrated through multiple shipped UI projects (portfolio workspace, support form redesign, design system)",
   "mobile": "Web-first development approach with responsive design expertise; managed MDM solutions across iOS and Android",
-  "machine learning": "Practical AI/ML experience through agentic AI strategy, prompt engineering, evals, and LLM observability — focused on applied AI rather than model training",
+  "machine learning": "Practical AI/ML experience through agentic AI strategy, prompt engineering, evals, and LLM observability, focused on applied AI rather than model training",
   "data science": "Data-informed product decisions backed by metrics (5% support reduction, 99.95% uptime, 25% ticket reduction); experienced with SQL and analytics",
   "go": "Polyglot developer comfortable across scripting and compiled languages; rapid adoption proven with TypeScript and PowerShell",
   "rust": "Systems-level thinking from infrastructure background; quick to pick up new toolchains as demonstrated across career transitions",

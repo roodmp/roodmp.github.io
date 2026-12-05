@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Format Translator — WYSIWYG editor with per-platform copy (Slack, Discord, Reddit, Markdown) -->
+<!-- Page: Format Translator, WYSIWYG editor with per-platform copy (Slack, Discord, Reddit, Markdown) -->
 <html lang="en" class="dark">
 
 <head>
@@ -770,7 +770,7 @@
       if (!sel.rangeCount) return;
       const range = sel.getRangeAt(0);
 
-      // Check if already wrapped — if ancestor is the tag, unwrap
+      // Check if already wrapped: if ancestor is the tag, unwrap
       const ancestor = sel.anchorNode.parentElement;
       if (ancestor && ancestor.tagName.toLowerCase() === tagName) {
         const parent = ancestor.parentNode;
@@ -892,7 +892,7 @@
         case 'h6': {
           const level = Number(tag[1]);
           const content = children.trim();
-          // Slack mrkdwn has no headings — '#' renders literally — so bold instead.
+          // Slack mrkdwn has no headings: '#' renders literally, so bold instead.
           if (platform === 'slack') return `*${content}*\n`;
           // Discord supports only three heading levels (#, ##, ###).
           const hashes = '#'.repeat(platform === 'discord' ? Math.min(level, 3) : level);

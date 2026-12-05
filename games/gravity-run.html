@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Gravity Run — Three.js 3D endless runner (Run 3–inspired) -->
+<!-- Page: Gravity Run, Three.js 3D endless runner (Run 3–inspired) -->
 <html lang="en" class="dark">
 
 <head>
@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../design-system.css" />
-    <!-- Three.js r160 (ES-modules only) pinned via jsDelivr import map — the
+    <!-- Three.js r160 (ES-modules only) pinned via jsDelivr import map, the
          site's first JS library dependency, following the pinned-CDN convention. -->
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" } }
@@ -490,7 +490,7 @@
                     <div class="desktop-only"><kbd>P</kbd> / <kbd>Esc</kbd> pause &middot; <kbd>M</kbd> sound</div>
                     <div class="touch-only">Swipe left / right to strafe (keep sliding to go further)</div>
                     <div class="touch-only">Tap or swipe up to jump</div>
-                    <div>Grab the &#9670; shards &mdash; some float over gaps</div>
+                    <div>Grab the &#9670; shards. Some float over gaps.</div>
                 </div>
             </div>
         </div>
@@ -554,7 +554,7 @@
         const RUN_SPEED_MIN = 12, RUN_SPEED_MAX = 30;         // units/s
         const SPEED_RAMP_DIST = 1200;                         // metres to reach top speed (slow, steady climb)
         // The jump is defined by the arc it draws through the tunnel, not by a fixed impulse.
-        // A fixed impulse would carry further and further as the run speeds up — by 300 m a
+        // A fixed impulse would carry further and further as the run speeds up, by 300 m a
         // jump covered 5.5 rows instead of 4, overshooting the landing strips the patterns
         // are authored around and dropping the player into the *next* hole. Deriving vy and
         // gravity from the current speed keeps the arc identical in world space at every
@@ -571,31 +571,31 @@
         // ---- Procedural generation: hand-authored, tier-tagged chunk patterns ----
         // Each row is 3 chars = the three lanes. By default a row is stamped on every face,
         // so the hole is a full ring and the only answer is a jump. Patterns tagged
-        // `safeArc: n` instead leave n adjacent faces fully solid — the ring is broken, and
+        // `safeArc: n` instead leave n adjacent faces fully solid, the ring is broken, and
         // the answer is to strafe around the tunnel onto the surface that still has floor.
         // Those chunks are the reason to rotate at all; without them the six faces are
         // interchangeable. Gaps render as open space, so the intact arc is visible ahead.
         // Every gap runs at least two tiles long (no single-tile nicks), so a hole always
         // reads as a real span to jump or route around.
         const PATTERNS = [
-            // Tier 1 — gentle, full-ring holes the player can simply jump
+            // Tier 1: gentle, full-ring holes the player can simply jump
             { tier: 1, rows: ['111', '111', '111', '111'] },                                  // safe straight
             { tier: 1, rows: ['111', '111', '000', '000', '111', '111'] },                    // double gap (jump)
             { tier: 1, rows: ['111', '110', '110', '111'] },                                  // lane-2 hole
             { tier: 1, rows: ['111', '011', '011', '111'] },                                  // lane-0 hole
-            // Tier 2 — needs jumps / lane changes
+            // Tier 2: needs jumps / lane changes
             { tier: 2, rows: ['111', '000', '000', '000', '111', '111'] },                    // triple gap (jump)
             { tier: 2, rows: ['111', '011', '011', '110', '110', '111'] },                    // staggered → lane change
             { tier: 2, rows: ['111', '000', '000', '111', '111', '000', '000', '111'] },      // two double gaps
-            // Tier 2 — first taste of rotation: jumpable, but rotating is the easy line
+            // Tier 2: first taste of rotation: jumpable, but rotating is the easy line
             { tier: 2, rows: ['111', '000', '000', '000', '000', '111'], safeArc: 3 },
-            // Tier 3 — sparse full-ring spans
+            // Tier 3: sparse full-ring spans
             { tier: 3, rows: ['111', '000', '000', '000', '111'] },                           // long jump
             { tier: 3, rows: ['111', '000', '000', '110', '110', '000', '000', '111'] },      // gap + shift
-            // Tier 3 — spans too long to clear in one jump: rotate onto the intact arc
+            // Tier 3: spans too long to clear in one jump: rotate onto the intact arc
             { tier: 3, rows: ['111', '000', '000', '000', '000', '000', '000', '000', '000', '000', '111'], safeArc: 2 },
             { tier: 3, rows: ['111', '000', '000', '000', '000', '000', '000', '010', '010', '111'], safeArc: 2 },
-            // Tier 4 — tighter combinations
+            // Tier 4: tighter combinations
             { tier: 4, rows: ['111', '000', '000', '000', '010', '010', '000', '000', '111'] },
             { tier: 4, rows: ['111', '000', '000', '110', '110', '011', '011', '000', '000', '111'] },
         ];
@@ -614,13 +614,13 @@
         ];
 
         function currentTier(dist) {
-            // The tunnel is only FLAT_START long, so it ramps on a faster clock — otherwise
+            // The tunnel is only FLAT_START long, so it ramps on a faster clock, otherwise
             // the rotation chunks (tier 2+) would barely appear before the seam. The flat
             // course past the seam keeps its original slower ramp.
             return Math.min(4, 1 + Math.floor(dist / (dist < FLAT_START ? 250 : 400)));
         }
 
-        // Generator state — produces 18-byte rows for strictly increasing row indices.
+        // Generator state: produces 18-byte rows for strictly increasing row indices.
         let patternQueue = [];   // [{ row3, startsNewPattern, tier }]
         let flatQueue = [];
 
@@ -635,7 +635,7 @@
         // Bitmask of the faces a rotation chunk leaves solid. The arc is placed one or two
         // faces around from wherever the player is standing when the chunk is queued (a
         // couple of rows ahead of the fog), so it always costs a rotation to reach but is
-        // never more than two face-steps — about four strafes — away.
+        // never more than two face-steps: about four strafes, away.
         function safeArcMask(safeFaces) {
             const dir = Math.random() < 0.5 ? 1 : -1;
             const away = 1 + ((Math.random() * 2) | 0);   // nearest intact face is 1–2 steps around
@@ -650,7 +650,7 @@
         function enqueuePattern(dist, flat = false) {
             const p = pickPattern(currentTier(dist), flat ? FLAT_PATTERNS : PATTERNS);
             const queue = flat ? flatQueue : patternQueue;
-            // One mask for the whole chunk — the intact arc must not shift mid-hole.
+            // One mask for the whole chunk: the intact arc must not shift mid-hole.
             const safeMask = p.safeArc ? safeArcMask(p.safeArc) : 0;
             p.rows.forEach((r, i) => queue.push({ row3: r, startsNewPattern: i === 0, tier: p.tier, safeMask }));
             // Always follow a hard pattern with ≥2 fully safe rows so demands never stack.
@@ -714,7 +714,7 @@
         dir.position.set(-3, 4, 10);
         scene.add(dir);
 
-        // Starfield — a single drifting Points cloud outside the tunnel.
+        // Starfield: a single drifting Points cloud outside the tunnel.
         const starGroup = new THREE.Group();
         (function buildStars() {
             const N = 220;
@@ -759,7 +759,7 @@
         horizonGlow.scale.set(17, 17, 1);
         scene.add(horizonGlow);
 
-        // Tunnel group — rotation.z is gravity, position.z is scroll.
+        // Tunnel group: rotation.z is gravity, position.z is scroll.
         const tunnelGroup = new THREE.Group();
         scene.add(tunnelGroup);
 
@@ -768,7 +768,7 @@
         const tileMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, emissive: COLORS.accent, emissiveIntensity: 0.20 });
         const tileColorA = new THREE.Color(COLORS.tileA);
         const tileColorB = new THREE.Color(COLORS.tileB);
-        // A missing cell renders nothing at all — the hole opens straight onto the starfield.
+        // A missing cell renders nothing at all, the hole opens straight onto the starfield.
         // Nothing is drawn there, which is both the clearest read of "this is a hole" and the
         // cheapest thing the tunnel can do with roughly a third of its cells.
         const wallGeo = new THREE.BoxGeometry(LANE_W * 0.72, 2.15, 0.42);
@@ -1035,7 +1035,7 @@
         function showOverlay(name) {
             Object.values(overlays).forEach(o => o.classList.remove('visible'));
             if (name && overlays[name]) overlays[name].classList.add('visible');
-            // No overlay up means a run is live — this is the one chokepoint every state
+            // No overlay up means a run is live, this is the one chokepoint every state
             // transition passes through, so hide the cursor from here.
             canvas.classList.toggle('running', !name);
         }
@@ -1191,7 +1191,7 @@
         // ---- Touch: swipe to strafe, tap / swipe up to jump ----
         // Strafes fire *during* the swipe as soon as it crosses SWIPE_PX
         // (not on lift), and the origin then resets, so one long slide can
-        // chain several lane changes — e.g. halfway round the tunnel. This
+        // chain several lane changes: e.g. halfway round the tunnel. This
         // removes the lift-to-act lag that made late dodges feel unfair.
         let touchStartX = 0, touchStartY = 0, touchOriginX = 0, touchOriginY = 0;
         let touchActed = false;
@@ -1272,7 +1272,7 @@
                 player.py += player.vy * dt;
                 // Landing only happens on the frame the blob crosses the floor plane
                 // going down (prevPy ≥ 0 → py ≤ 0). Once below the plane over a gap,
-                // it can never re-land on a floor-level tile — it falls to its death.
+                // it can never re-land on a floor-level tile, it falls to its death.
                 if (player.vy <= 0 && prevPy >= 0 && player.py <= 0) {
                     if (tileSolid(currentRow, player.floorFace, player.lane)) {
                         player.py = 0;
@@ -1468,8 +1468,8 @@
             // Hold the horizontal field of view at >= ~100 degrees in landscape: on narrow
             // stages the vertical FOV grows instead of the tunnel walls
             // getting cropped off the sides.
-            // (Portrait relaxes that to ~84 degrees — enough for the floor
-            // face plus its neighbours — so the runner doesn't shrink away.)
+            // (Portrait relaxes that to ~84 degrees: enough for the floor
+            // face plus its neighbours: so the runner doesn't shrink away.)
             const minHfovDeg = camera.aspect < 1 ? 84 : 100;
             const MIN_HFOV = minHfovDeg * Math.PI / 180;
             const vForH = 2 * Math.atan(Math.tan(MIN_HFOV / 2) / camera.aspect) * 180 / Math.PI;

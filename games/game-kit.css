@@ -1,5 +1,5 @@
 /*
- * game-kit.css — shared layout fixes for the canvas games (Brick Breaker,
+ * game-kit.css: shared layout fixes for the canvas games (Brick Breaker,
  * JezzBall, Gravity Run). Loaded AFTER each page's own <style> so these
  * rules win at equal specificity.
  *
@@ -75,7 +75,7 @@ html, body {
     color: var(--text-tertiary);
 }
 
-/* Compact back link — only shown in short-landscape mode, where both the
+/* Compact back link: only shown in short-landscape mode, where both the
    floating header and the bottom tab bar are hidden to free up height. */
 .game-back {
     display: none;

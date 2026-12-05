@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: JezzBall — classic JezzBall clone: build walls to capture 75% of the field -->
+<!-- Page: JezzBall, classic JezzBall clone: build walls to capture 75% of the field -->
 <html lang="en" class="dark">
 
 <head>
@@ -135,7 +135,7 @@
             max-height: 100%;
         }
 
-        /* Touch controls sit below the board — never over the play area,
+        /* Touch controls sit below the board: never over the play area,
            only shown on touch/coarse-pointer devices */
         .touch-controls {
             display: none;
@@ -532,7 +532,7 @@
         // The board is a grid of 25px logical cells. Landscape screens get
         // the classic 32x24 board; portrait screens (phones held upright, a
         // foldable's outer display) get the same 768 cells as a 24x32 board
-        // instead of a squashed landscape strip — so there's no more
+        // instead of a squashed landscape strip: so there's no more
         // "rotate your device" tip. The shape is picked at the start of each
         // level; a mid-level fold/unfold keeps the board and just rescales.
         const CELL = 25;
@@ -1086,7 +1086,7 @@
         const orientationIcon = document.getElementById('orientationIcon');
         const pauseBtn = document.getElementById('pauseBtn');
 
-        // toLogical accepts anything with clientX/clientY — a MouseEvent or a
+        // toLogical accepts anything with clientX/clientY: a MouseEvent or a
         // Touch object both satisfy that shape.
         function toLogical(e) {
             const rect = canvas.getBoundingClientRect();
@@ -1154,7 +1154,7 @@
 
         // Touch: a short drag aims (the preview follows your finger); a
         // swipe builds a wall from where the swipe started, oriented along
-        // the swipe — up/down for vertical, left/right for horizontal — so
+        // the swipe: up/down for vertical, left/right for horizontal, so
         // you never have to reach for the direction button mid-rally.
         // A plain tap builds with the current direction. preventDefault on
         // touchend suppresses the trailing synthetic click.

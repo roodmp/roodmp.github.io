@@ -54,7 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined, // stateless — no sessions
+      sessionIdGenerator: undefined, // stateless: no sessions
       maxRequestBodySize: MAX_REQUEST_BYTES,
     });
 

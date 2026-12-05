@@ -1,5 +1,5 @@
 /**
- * main.js — Shared site JavaScript.
+ * main.js: Shared site JavaScript.
  * Handles: Feather icon init, current-page nav highlighting,
  * mobile menu open/close, and easter egg (Konami / PANDA) detection.
  */
@@ -207,7 +207,7 @@ function initMonogram() {
     }));
 
     // Strictly decorative: swap in the mono, then neutralize the wrapping
-    // link so the logo is a hover effect only — not a button / nav target.
+    // link so the logo is a hover effect only, not a button / nav target.
     const link = img.closest('a.nav-logo');
     img.replaceWith(mono);
     if (link) {

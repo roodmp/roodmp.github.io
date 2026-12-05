@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Brick Breaker — canvas-based breakout/brick-breaker game -->
+<!-- Page: Brick Breaker, canvas-based breakout/brick-breaker game -->
 <html lang="en" class="dark">
 
 <head>
@@ -519,7 +519,7 @@
         // The field is always 800 logical units wide; its height adapts to
         // the screen. Landscape screens get the classic 4:3 (800x600) field,
         // while portrait screens (a phone, or a foldable's outer display)
-        // get a taller field instead of a letterboxed strip — more room
+        // get a taller field instead of a letterboxed strip, more room
         // between bricks and paddle rather than 40% empty screen.
         const BASE_W = 800;
         const MIN_FIELD_H = 600;
@@ -676,7 +676,7 @@
             };
         }
 
-        // Powerup state: powerups stack — each type gets its own independent
+        // Powerup state: powerups stack, each type gets its own independent
         // slot (keyed by type) so e.g. laser + missile + shield + wide, or
         // slow + fireball + blast, can all be active at the same time.
         // Each slot is `{ level, timer }`; `timer` counts down (in timeScale
@@ -805,13 +805,13 @@
         // level, levels are generated (mirror-symmetric, getting denser and
         // tougher) so the game never just repeats the final layout.
         const LEVEL_MAPS = [
-            [   // 1 — warm-up
+            [   // 1: warm-up
                 '1111111111111',
                 '1111111111111',
                 '1111111111111',
                 '1111111111111',
             ],
-            [   // 2 — pyramid
+            [   // 2: pyramid
                 '......2......',
                 '.....212.....',
                 '....21112....',
@@ -819,7 +819,7 @@
                 '..211111112..',
                 '.21111111112.',
             ],
-            [   // 3 — space invader
+            [   // 3: space invader
                 '...2.....2...',
                 '....2...2....',
                 '...2222222...',
@@ -829,7 +829,7 @@
                 '.2.2.....2.2.',
                 '....22.22....',
             ],
-            [   // 4 — checkerboard with armored rows
+            [   // 4: checkerboard with armored rows
                 '3.3.3.3.3.3.3',
                 '.2.2.2.2.2.2.',
                 '1.1.1.1.1.1.1',
@@ -837,7 +837,7 @@
                 '2.2.2.2.2.2.2',
                 '.1.1.1.1.1.1.',
             ],
-            [   // 5 — diamond
+            [   // 5: diamond
                 '......3......',
                 '.....323.....',
                 '....32123....',
@@ -846,7 +846,7 @@
                 '.....323.....',
                 '......3......',
             ],
-            [   // 6 — fortress
+            [   // 6: fortress
                 '3333333333333',
                 '3...........3',
                 '3.222222222.3',
@@ -854,7 +854,7 @@
                 '3.222222222.3',
                 '3...........3',
             ],
-            [   // 7 — heart
+            [   // 7: heart
                 '..222...222..',
                 '.22222.22222.',
                 '2223222223222',
@@ -865,7 +865,7 @@
                 '.....222.....',
                 '......2......',
             ],
-            [   // 8 — zig-zag
+            [   // 8: zig-zag
                 '33...333...33',
                 '.22.22.22.22.',
                 '..111...111..',
@@ -874,7 +874,7 @@
                 '.22.22.22.22.',
                 '..111...111..',
             ],
-            [   // 9 — panda face
+            [   // 9: panda face
                 '.33.......33.',
                 '3333.....3333',
                 '.31111111113.',
@@ -884,7 +884,7 @@
                 '..111.3.111..',
                 '...1111111...',
             ],
-            [   // 10 — the wall
+            [   // 10: the wall
                 '3333333333333',
                 '2222222222222',
                 '3333333333333',
@@ -900,7 +900,7 @@
             const brickW = (BASE_W - BRICK_PAD * (cols + 1)) / cols;
             const brickH = 16;
             // On tall (portrait) fields, start the bricks a little lower so
-            // there's room for the ball to get trapped above them — the most
+            // there's room for the ball to get trapped above them, the most
             // satisfying thing that can happen in this genre.
             const top = BRICK_TOP_OFFSET + Math.round(Math.max(0, BASE_H - 600) * 0.12);
             const list = [];
@@ -1022,7 +1022,7 @@
             const carryoverBallCount = Math.max(1, balls.length);
             level++;
             baseBallSpeed = 3.75 + Math.floor(level / 2) * 0.375;
-            // Powerups carry over — only clear projectiles and in-flight capsule
+            // Powerups carry over: only clear projectiles and in-flight capsule
             fallingCapsule = null;
             lasers = [];
             missiles = [];
@@ -1377,7 +1377,7 @@
                             br.alive = false;
                             awardBrick(br, br.maxHits * 10);
                             trySpawnCapsule(br);
-                            // Particles on destroy — more with fireball, scaled by level
+                            // Particles on destroy: more with fireball, scaled by level
                             const brickColor = br.maxHits >= 3 ? COLORS.brickTriple : br.maxHits === 2 ? COLORS.brickDouble : COLORS.brickSingle;
                             const particleCount = fireball ? 8 + fireball.level * 4 : blast ? 20 + blast.level * 8 : 8;
                             createParticles(br.x + br.width / 2, br.y + br.height / 2, brickColor, particleCount);
@@ -1727,8 +1727,8 @@
         // Timed-powerup countdown badges shown in the HUD, since offensive
         // powerups (laser/missile/fireball/blast/slow/shield) now expire on a
         // clock (TIMED_TYPES) instead of only clearing on ball loss like the
-        // paddle-width/multiball ones do. Powerups stack — several can be
-        // active at once — so badges are sorted soonest-to-expire first, and
+        // paddle-width/multiball ones do. Powerups stack (several can be
+        // active at once), so badges are sorted soonest-to-expire first, and
         // the pulse warning in the last 3s highlights whichever is about to
         // run out regardless of how many others are active alongside it.
         const POWERUP_WARNING_THRESHOLD = 180; // ~3s
@@ -1770,7 +1770,7 @@
             }).join('');
 
             // With enough stacked powerups the badge row can wrap onto a
-            // second line, changing hudTop's height — re-run resize() (cheap,
+            // second line, changing hudTop's height, re-run resize() (cheap,
             // only on count change, not every frame) so the canvas's
             // computed max-height stays in sync instead of only updating on
             // the next window resize.
@@ -1901,7 +1901,7 @@
             const wide = paddlePowerups.wide;
 
             // Paddle powerups stack, but the glow can only show one color at
-            // a time — pick by priority (offensive effects read most
+            // a time: pick by priority (offensive effects read most
             // prominently, then defensive, then the passive width boost).
             // Emitter dots below are independent per-effect, so e.g. laser
             // and missile dots both show at once even though the glow picks one.
@@ -1972,7 +1972,7 @@
         function drawBalls() {
             const glowBlur = 10;
             // Ball powerups stack, but the ball's trail/tint can only show
-            // one look at a time — pick by priority (fireball reads most
+            // one look at a time: pick by priority (fireball reads most
             // prominently, then blast, then the subtler slow ripple). The
             // underlying gameplay effects (pierce, AoE, speed) still all
             // apply independently regardless of which one wins visually.
@@ -2069,7 +2069,7 @@
                         ctx.fill();
                     }
 
-                    // Outer ripple ring(s) — more at higher levels
+                    // Outer ripple ring(s): more at higher levels
                     for (let r = 0; r < bLevel; r++) {
                         const ripple = Math.sin(frameCount * 0.08 + r * 1.2) * 0.3 + 0.5;
                         ctx.beginPath();

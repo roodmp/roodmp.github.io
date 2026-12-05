@@ -2,28 +2,28 @@
 
 ## Product Overview
 
-Gravity Run is a Run 3–inspired 3D endless runner. The player is a small blob auto-running through a hexagonal tunnel floating in space, jumping over gaps in the floor and strafing onto the tunnel walls — landing on a wall rotates gravity so that wall becomes the new floor, making the entire tunnel interior a playable surface. The run ends when the player falls through a gap into space. Distance traveled is the score.
+Gravity Run is a Run 3–inspired 3D endless runner. The player is a small blob auto-running through a hexagonal tunnel floating in space, jumping over gaps in the floor and strafing onto the tunnel walls, landing on a wall rotates gravity so that wall becomes the new floor, making the entire tunnel interior a playable surface. The run ends when the player falls through a gap into space. Distance traveled is the score.
 
 This implementation is a single self-contained file at `games/gravity-run.html` and must match the structure and visual chrome of the existing `games/brick-breaker.html` (the site's reference on-system game). It introduces the site's first JavaScript library dependency: Three.js, version-pinned via jsDelivr. Do not add any other dependency.
 
 ## Game Rules & Mechanics
 
 ### Objective
-Run as far as possible. There is no win state — the run ends when the blob falls through a gap. Beat your best distance.
+Run as far as possible. There is no win state, the run ends when the blob falls through a gap. Beat your best distance.
 
 ### The Tunnel
 - Hexagonal cross-section tunnel extending away from the camera along −Z.
 - The tunnel is a grid of tiles: **6 faces × 3 lanes per face = 18 lanes around the ring**, extending forward in rows.
 - Each tile is a thin box, ~2 world units long (Z) × ~2 units wide, lying flat on its face of the hexagon.
-- Each grid cell is either `NORMAL` (solid tile) or `GAP` (missing — fall through). A `CRUMBLING` tile type (breaks ~0.4s after being stepped on) is a stretch goal, not required for v1.
+- Each grid cell is either `NORMAL` (solid tile) or `GAP` (missing, fall through). A `CRUMBLING` tile type (breaks ~0.4s after being stepped on) is a stretch goal, not required for v1.
 
-### Gravity Rotation (the core mechanic — read carefully)
+### Gravity Rotation (the core mechanic: read carefully)
 Implement rotation the easy way: **the player never leaves the bottom of the screen; the tunnel rotates instead.**
 - Gravity is always screen-down. The player's physics is a simple 1-D vertical problem (jump impulse, gravity acceleration, land on tile) plus a lane index.
 - The player occupies one of the 3 lanes on the current "floor" face. Strafing left/right moves one lane per input.
 - When the player strafes past the outer lane of the current face (lane 0 going left, lane 2 going right), rotate the **entire tunnel group ±60° around the Z axis**, smoothly eased over ~150 ms. The adjacent face is now the floor, and the player's lane index remaps to the near edge lane of the new face (left transition → lane 2 of the new face; right transition → lane 0).
 - Never rotate the camera and never change the gravity vector. All "wall running" falls out of rotating the tunnel group.
-- Strafing (and face transitions) work mid-air too — this is how the player escapes a fully missing floor.
+- Strafing (and face transitions) work mid-air too, this is how the player escapes a fully missing floor.
 
 ### Player & Movement
 - The blob: a sphere or capsule, panda-orange (`#E8845A`), with a subtle squash on landing. It sits at a fixed X/Z near the bottom of the viewport; the world scrolls toward the camera.
@@ -37,12 +37,12 @@ Implement rotation the easy way: **the player never leaves the bottom of the scr
 - **Mobile**: swipe left/right anywhere on the canvas to strafe, tap to jump. Use `touchstart`/`touchend` with `{ passive: false }` and `preventDefault()`, same as brick-breaker; a horizontal move > ~30 px is a swipe, otherwise a tap.
 - Start overlay shows both control schemes using the `.desktop-only` / `.touch-only` pattern from brick-breaker.
 
-### Procedural Generation — Chunk Library (no solver needed)
+### Procedural Generation: Chunk Library (no solver needed)
 Do not generate random per-tile noise; assemble the tunnel from a small library of **hand-authored patterns** so every run is guaranteed traversable without any path-checking code.
 - A pattern is 4–8 rows of tile data, authored relative to the player's current floor face, tagged with a difficulty tier (1–4). Examples:
   - Tier 1: `safe straight` (all solid), `single gap` (one row missing under one lane)
   - Tier 2: `double gap` (2-row gap, jumpable), `staggered gaps` (forces one lane change)
-  - Tier 3: `floor erosion` (current floor face mostly missing — forces a wall transition), `gap + shift`
+  - Tier 3: `floor erosion` (current floor face mostly missing, forces a wall transition), `gap + shift`
   - Tier 4: tighter combinations of the above
 - Difficulty tier rises with distance (e.g. new tier every ~400 m). The generator picks a random pattern from the current tier and **always appends ≥2 fully safe rows after a tier 3–4 pattern** so demands never stack unfairly.
 - Author patterns as arrays of row strings (see Implementation Notes) so they are trivial to add and read.
@@ -75,7 +75,7 @@ Verify the URL resolves before shipping; if the `.min` build 404s, fall back to 
 - `WebGLRenderer({ antialias: true })` into a `<canvas>` inside the same `.canvas-container` + HUD layout as brick-breaker; `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
 - Resize handler sizes the canvas to the container (minus HUD), updates camera aspect + `updateProjectionMatrix()`.
 - `PerspectiveCamera`, ~75° FOV, fixed position slightly above and behind the blob, looking down −Z. The camera never moves or rotates.
-- Tiles: one shared `BoxGeometry` + shared materials, rendered as pooled `Mesh` instances (or `InstancedMesh`) parented to a single `tunnelGroup`. Rows that scroll behind the camera are recycled to the front with new pattern data — **no per-frame allocation** (object pooling, brick-breaker's stated performance principle).
+- Tiles: one shared `BoxGeometry` + shared materials, rendered as pooled `Mesh` instances (or `InstancedMesh`) parented to a single `tunnelGroup`. Rows that scroll behind the camera are recycled to the front with new pattern data, **no per-frame allocation** (object pooling, brick-breaker's stated performance principle).
 - Depth fade: `scene.fog = new THREE.Fog(0x1A1A18, ...)` matching the background so the tunnel dissolves into darkness.
 - Starfield: a single `THREE.Points` cloud outside the tunnel, slowly drifting.
 - Lighting: one `DirectionalLight` + one `AmbientLight`; `MeshLambertMaterial` for tiles (cheap). The blob may use `MeshStandardMaterial` for a soft highlight.
@@ -92,12 +92,12 @@ Page chrome (header, overlays, HUD, buttons) uses `var(--...)` tokens from `desi
 
 - Background / fog: `#1A1A18` (`--bg-primary`)
 - Tile surfaces: `#2A2A27` / `#32322F` (`--bg-tertiary` / `--bg-elevated`), alternating subtly by row for motion readability
-- Tile edge accent: `#4A6785` (`--accent-500`) — thin edge glow or emissive tint on tile borders
-- Blob: `#E8845A` (`--panda-400`) — this is the page's single rationed panda-orange moment; do not use panda orange anywhere else
+- Tile edge accent: `#4A6785` (`--accent-500`), thin edge glow or emissive tint on tile borders
+- Blob: `#E8845A` (`--panda-400`), this is the page's single rationed panda-orange moment; do not use panda orange anywhere else
 - HUD/text: `#F5F5F4` primary, `#A8A8A4` secondary; distance counter in JetBrains Mono (`--font-mono`), UI text in Geist
 
 ### Chrome
-- Floating pill `.game-header` / `.game-nav` (logo → `../about.html`, links About / Resume / Resources) and mobile `.bottom-tab-bar` — copy the exact markup from `games/brick-breaker.html` lines ~388–416 including the inline SVG icons (the Feather script is not loaded on game pages).
+- Floating pill `.game-header` / `.game-nav` (logo → `../about.html`, links About / Resume / Resources) and mobile `.bottom-tab-bar`, copy the exact markup from `games/brick-breaker.html` lines ~388–416 including the inline SVG icons (the Feather script is not loaded on game pages).
 - Overlays reuse brick-breaker's overlay styling: blurred dark panel, `--radius-lg`, token-colored buttons.
 
 ## User Stories
@@ -158,7 +158,7 @@ roodmp.github.io/
 ├── CLAUDE.md                   # Add game to overview list + file tree
 └── games/
     ├── brick-breaker.html      # Reference implementation (structure + chrome)
-    └── gravity-run.html        # Main game file (self-contained) — NEW
+    └── gravity-run.html        # Main game file (self-contained): NEW
 ```
 
 ### Integration Steps
@@ -171,13 +171,13 @@ roodmp.github.io/
     status: 'shipped',
     type: 'game',
     tags: ['game', 'canvas', '3d'],
-    description: 'A Run 3–inspired endless runner: a blob sprints through a hexagonal space tunnel, jumping gaps and strafing onto walls to rotate gravity. Built with Three.js — the site\'s first 3D game.',
+    description: 'A Run 3–inspired endless runner: a blob sprints through a hexagonal space tunnel, jumping gaps and strafing onto walls to rotate gravity. Built with Three.js, it's the site\'s first 3D game.',
     link: 'games/gravity-run.html',
     image: null
 },
 ```
 3. Update `CLAUDE.md`: add Gravity Run to the Project Overview bullet list and the file tree.
-4. Do **not** add the game to the top navigation — tool/game pages stay out of the nav.
+4. Do **not** add the game to the top navigation, tool/game pages stay out of the nav.
 
 ## Implementation Notes
 
@@ -239,4 +239,4 @@ Keep ~40 rows alive. Track `nextRowZ`; each frame advance all row Zs by `speed *
 - Mobile usability score > 85%
 - Page load performance score > 90%
 
-This implementation delivers a polished 3D endless runner that captures Run 3's signature wall-running gravity trick while staying a single dependency-light file that integrates seamlessly with the portfolio site's design system and existing game conventions.
+This implementation delivers a polished 3D endless runner that captures Run 3's signature wall-running gravity trick while staying a single dependency-light file that fits the portfolio site's design system and existing game conventions.

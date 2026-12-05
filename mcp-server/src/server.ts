@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getPortfolioData } from "./scraper.js";
 import { evaluateFit, formatFitAnalysis } from "./evaluate.js";
 
-/** Shared annotations — all tools are read-only data retrieval. */
+/** Shared annotations: all tools are read-only data retrieval. */
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -38,7 +38,7 @@ const SUGGESTED_QUESTIONS: Record<string, { label: string; questions: string[] }
     ],
   },
   "deep-dives": {
-    label: "Deep Dives",
+    label: "Details",
     questions: [
       "Tell me about a specific project Mark has built → use `list_projects` then `ask_mark`",
       "What's Mark's daily toolkit look like? → use `get_resources`",
@@ -150,7 +150,7 @@ export function createServer(): McpServer {
         text += `No matching positions found for "${company}".\n`;
       } else {
         for (const job of jobs) {
-          text += `## ${job.title} — ${job.company}\n`;
+          text += `## ${job.title}, ${job.company}\n`;
           text += `*${job.dates}*\n\n`;
           if (job.description) {
             text += `${job.description}\n\n`;
@@ -240,7 +240,7 @@ export function createServer(): McpServer {
       } else {
         for (const p of projects) {
           const linkStr = p.link
-            ? ` — [View](https://roodmp.github.io/${p.link})`
+            ? ` ([View](https://roodmp.github.io/${p.link}))`
             : "";
           text += `## ${p.id}: ${p.name}${linkStr}\n`;
           text += `**Status:** ${p.status} | **Type:** ${p.type} | **Tags:** ${p.tags.join(", ")}\n\n`;
@@ -294,7 +294,7 @@ export function createServer(): McpServer {
         text += `## ${cat}\n`;
         for (const item of items) {
           text += `- **${item.name}**`;
-          if (item.description) text += ` — ${item.description}`;
+          if (item.description) text += `: ${item.description}`;
           if (
             item.url &&
             !item.url.startsWith("/") &&
@@ -335,10 +335,10 @@ export function createServer(): McpServer {
       text += `## Instructions for answering\n`;
       text += `You are answering a question about Mark Rood using his portfolio data below. Follow these guidelines:\n\n`;
       text += `- Speak in **third person** about Mark unless the questioner explicitly asks you to roleplay as him.\n`;
-      text += `- Lead with **impact and outcomes**, not just responsibilities. Mark's resume includes measurable results — use them.\n`;
+      text += `- Lead with **impact and outcomes**, not just responsibilities. Mark's resume includes measurable results. Use them.\n`;
       text += `- Highlight **PM methodology** when relevant: user research, prioritization frameworks, iterative delivery, metrics-driven decisions.\n`;
       text += `- Connect the dots on Mark's **career arc**: SysAdmin → Systems Engineer → Product Manager. This path gives him deep technical empathy and the ability to bridge engineering and product.\n`;
-      text += `- Mark doesn't just talk about AI — he **builds with it**. This MCP server itself, the Documentation Audit Agent, and the "Should I Use AI?" decision tool are proof points.\n`;
+      text += `- Mark doesn't just talk about AI. He **builds with it**. This MCP server itself, the Documentation Audit Agent, and the "Should I Use AI?" decision tool are proof points.\n`;
       text += `- Be **honest about gaps**. Authenticity is more impressive than overselling. If something isn't in the data, say so.\n`;
       text += `- Reference **specific projects by name** when they support your answer. Use \`list_projects\` data below.\n`;
       text += `- For fit assessments, suggest also using the \`evaluate_fit\` tool with a specific job description for a structured analysis.\n\n`;
@@ -363,7 +363,7 @@ export function createServer(): McpServer {
 
       text += `## Work Experience\n`;
       for (const job of data.jobs) {
-        text += `### ${job.title} — ${job.company} (${job.dates})\n`;
+        text += `### ${job.title}, ${job.company} (${job.dates})\n`;
         if (job.description) text += `${job.description}\n`;
         for (const b of job.bullets) text += `- ${b}\n`;
         text += "\n";
@@ -371,7 +371,7 @@ export function createServer(): McpServer {
 
       text += `## Education\n`;
       for (const edu of data.education) {
-        text += `**${edu.title}** — ${edu.institution}\n`;
+        text += `**${edu.title}**, ${edu.institution}\n`;
         for (const b of edu.bullets) text += `- ${b}\n`;
         text += "\n";
       }
@@ -383,14 +383,14 @@ export function createServer(): McpServer {
 
       text += `## Projects (${data.projects.length} total)\n`;
       for (const p of data.projects) {
-        text += `- **${p.name}** [${p.status}] — ${p.description}\n`;
+        text += `- **${p.name}** [${p.status}]: ${p.description}\n`;
       }
       text += "\n";
 
       text += `## Tools & Resources\n`;
       for (const r of data.resources) {
         text += `- ${r.name} (${r.category})`;
-        if (r.description) text += ` — ${r.description}`;
+        if (r.description) text += `: ${r.description}`;
         text += "\n";
       }
 
@@ -429,7 +429,7 @@ export function createServer(): McpServer {
     {
       title: "Suggest Questions",
       description:
-        "Get a list of suggested questions to ask about Mark Rood, organized by topic. Helps with discoverability — each question hints at which tool to use.",
+        "Get a list of suggested questions to ask about Mark Rood, organized by topic. Helps with discoverability. Each question hints at which tool to use.",
       inputSchema: {
         topic: z
           .string()
@@ -473,7 +473,7 @@ export function createServer(): McpServer {
     "portfolio://resume",
     {
       description:
-        "Mark Rood's full resume — bio, skills, work experience, education, and recognitions. Attach this to a conversation for complete context.",
+        "Mark Rood's full resume: bio, skills, work experience, education, and recognitions. Attach this to a conversation for complete context.",
       mimeType: "text/markdown",
     },
     async () => {
@@ -500,7 +500,7 @@ export function createServer(): McpServer {
 
       text += "## Work Experience\n\n";
       for (const job of data.jobs) {
-        text += `### ${job.title} — ${job.company}\n`;
+        text += `### ${job.title}, ${job.company}\n`;
         text += `*${job.dates}*\n\n`;
         if (job.description) text += `${job.description}\n\n`;
         if (job.bullets.length > 0) {
@@ -536,7 +536,7 @@ export function createServer(): McpServer {
     "portfolio://projects",
     {
       description:
-        "All projects Mark has built — apps, tools, games, bots, and design work. Includes status, type, tags, and descriptions.",
+        "All projects Mark has built: apps, tools, games, bots, and design work. Includes status, type, tags, and descriptions.",
       mimeType: "text/markdown",
     },
     async () => {
@@ -557,7 +557,7 @@ export function createServer(): McpServer {
         text += `## ${status.charAt(0).toUpperCase() + status.slice(1)} (${projects.length})\n\n`;
         for (const p of projects) {
           const linkStr = p.link
-            ? ` — [View](https://roodmp.github.io/${p.link})`
+            ? ` ([View](https://roodmp.github.io/${p.link}))`
             : "";
           text += `### ${p.id}: ${p.name}${linkStr}\n`;
           text += `**Type:** ${p.type} | **Tags:** ${p.tags.join(", ")}\n\n`;

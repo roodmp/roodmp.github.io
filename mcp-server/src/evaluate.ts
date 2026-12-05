@@ -55,7 +55,7 @@ function matchesJD(
 
 /**
  * Evaluate how well Mark's portfolio matches a job description.
- * Performs deterministic keyword matching — no LLM calls.
+ * Performs deterministic keyword matching: no LLM calls.
  */
 export function evaluateFit(
   jobDescription: string,
@@ -220,7 +220,7 @@ export function evaluateFit(
       });
       if (evidenceInExp) {
         transferableSkills.push(
-          `${canonical} — demonstrated through work experience`
+          `${canonical}, demonstrated through work experience`
         );
         matchedCanonicalSkills.add(canonical.toLowerCase());
       }
@@ -268,7 +268,7 @@ export function formatFitAnalysis(
   if (analysis.strongMatches.length > 0) {
     text += `Mark has **${analysis.strongMatches.length} direct skill matches** with this role:\n\n`;
     for (const m of analysis.strongMatches) {
-      text += `- **${m.skill}** — ${m.evidence}\n`;
+      text += `- **${m.skill}**: ${m.evidence}\n`;
     }
   } else {
     text +=
@@ -280,7 +280,7 @@ export function formatFitAnalysis(
   text += "## Relevant Experience\n";
   if (analysis.relevantExperience.length > 0) {
     for (const exp of analysis.relevantExperience) {
-      text += `- **${exp.role} at ${exp.company}** — ${exp.why}\n`;
+      text += `- **${exp.role} at ${exp.company}**: ${exp.why}\n`;
     }
   } else {
     text += "No strong experience keyword overlaps detected.\n";
@@ -291,7 +291,7 @@ export function formatFitAnalysis(
   text += "## Relevant Projects\n";
   if (analysis.relevantProjects.length > 0) {
     for (const proj of analysis.relevantProjects) {
-      text += `- **${proj.name}** — ${proj.why}\n`;
+      text += `- **${proj.name}**: ${proj.why}\n`;
     }
   } else {
     text += "No directly matching projects found.\n";
@@ -315,7 +315,7 @@ export function formatFitAnalysis(
     text +=
       "These JD requirements aren't direct matches, but Mark brings adjacent experience:\n\n";
     for (const gap of analysis.growthAreas) {
-      text += `- **${gap.area}** — ${gap.framing}\n`;
+      text += `- **${gap.area}**: ${gap.framing}\n`;
     }
     text += "\n";
   }
@@ -332,7 +332,7 @@ export function formatFitAnalysis(
   text += `- **${analysis.relevantProjects.length}** relevant projects\n`;
   text += `- **${analysis.transferableSkills.length}** transferable skills\n`;
   text += `- **${analysis.growthAreas.length}** growth areas identified\n\n`;
-  text += `Use this analysis alongside the full portfolio data (via \`ask_mark\`) to provide a comprehensive assessment of Mark's fit for this role.\n`;
+  text += `Use this analysis alongside the full portfolio data (via \`ask_mark\`) to give a full assessment of Mark's fit for this role.\n`;
 
   return text;
 }

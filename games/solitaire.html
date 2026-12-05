@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Solitaire — classic Klondike solitaire card game -->
+<!-- Page: Solitaire, classic Klondike solitaire card game -->
 <html lang="en" class="dark">
 
 <head>
@@ -237,7 +237,7 @@
             66% { transform: translateY(15px) rotate(240deg); }
         }
 
-        /* Floating nav — same pattern as brick-breaker / rest of the site */
+        /* Floating nav: same pattern as brick-breaker / rest of the site */
         .game-header {
             position: fixed;
             top: var(--space-4);
@@ -315,7 +315,7 @@
             }
         }
 
-        /* Enhanced mobile selection styles */
+        /* Mobile selection styles */
         .selected-card-mobile {
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 10;
@@ -467,7 +467,7 @@
                 width: 100%;
             }
             
-            /* Enhanced undo button for mobile thumb access */
+            /* Undo button sized for mobile thumb access */
             #undoBtn {
                 border-radius: 12px;
                 background-color: var(--bg-elevated);
@@ -1912,7 +1912,7 @@
                 }
                 
                 if (targetElement) {
-                    // Enhanced mobile-friendly selection styling
+                    // Mobile-friendly selection styling
                     if (window.innerWidth <= 768) {
                         // Mobile: larger, more visible selection with animation
                         targetElement.classList.add('ring-4', 'ring-panda-400', 'shadow-lg', 'shadow-panda-400/50', 'scale-105', 'selected-card-mobile');
@@ -2119,7 +2119,7 @@
         }
 
         function renderTableauHover() {
-            // Simple hover highlighting - could be enhanced further
+            // Simple hover highlighting - could be improved further
             const tableauContainer = document.getElementById('tableau');
             const cardElements = tableauContainer.querySelectorAll('.card');
             
@@ -2193,7 +2193,7 @@
             root.setProperty('--card-pad', Math.max(3, Math.round(w * 0.06)) + 'px');
         }
 
-        // Enhanced renderTableau with mobile spacing
+        // renderTableau with mobile spacing
         function renderTableau() {
             const tableauContainer = document.getElementById('tableau');
             tableauContainer.innerHTML = '';
@@ -2358,7 +2358,7 @@
             if (newGameBtnDesktop) newGameBtnDesktop.addEventListener('click', handleNewGame);
             if (undoBtnDesktop) undoBtnDesktop.addEventListener('click', handleUndo);
             
-            // Re-fit the cards whenever the screen changes shape — rotation,
+            // Re-fit the cards whenever the screen changes shape, rotation,
             // or a foldable switching between its outer and inner displays.
             GameKit.onViewportChange(() => {
                 applyCardMetrics();

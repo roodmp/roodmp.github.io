@@ -174,4 +174,4 @@ Start with classic Huarong Dao configuration, expand to include:
 - Mobile usability score > 85%
 - Page load performance score > 90%
 
-This implementation will provide an engaging, polished sliding block puzzle experience that seamlessly integrates with the existing portfolio site's design and architecture.
+This implementation will provide an engaging, polished sliding block puzzle experience that fits the existing portfolio site's design and architecture.

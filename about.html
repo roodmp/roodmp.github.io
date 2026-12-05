@@ -731,7 +731,7 @@
         status: 'shipped',
         type: 'game',
         tags: ['game', 'canvas', '3d'],
-        description: 'A Run 3–inspired endless runner: a blob sprints through a hexagonal space tunnel, jumping gaps and strafing onto walls to rotate gravity. Built with Three.js — the site\'s first 3D game.',
+        description: 'A Run 3–inspired endless runner: a blob sprints through a hexagonal space tunnel, jumping gaps and strafing onto walls to rotate gravity. Built with Three.js, it's the site\'s first 3D game.',
         link: 'games/gravity-run.html',
         image: null
       },
@@ -891,7 +891,7 @@
         status: 'shipped',
         type: 'design',
         tags: ['design', 'UX'],
-        description: 'Complete overhaul of multi-step support intake forms. Implemented conditional logic, smart defaults, and inline validation to streamline the submission flow.',
+        description: 'Complete overhaul of multi-step support intake forms. Implemented conditional logic, smart defaults, and inline validation so submitting takes fewer steps.',
         link: null,
         image: 'assets/image/form.png'
       },
@@ -956,7 +956,7 @@
 
     function focusOf(p) {
       const f = p.tags.find(t => t.toLowerCase() !== p.type.toLowerCase());
-      return f || '—';
+      return f || '-';
     }
 
     function slugify(str) {

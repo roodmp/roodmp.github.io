@@ -11,7 +11,7 @@ An MCP (Model Context Protocol) server that scrapes [markrood.io](https://roodmp
 | `get_experience` | Work history, education, recognitions. Optional `company` filter |
 | `list_projects` | Projects with optional `status`, `type`, and `search` filters |
 | `get_resources` | Tools and resources, optionally filtered by `category` |
-| `ask_mark` | Open-ended questions — returns full portfolio context for the LLM |
+| `ask_mark` | Open-ended questions: returns full portfolio context for the LLM |
 
 ## Cloud-Hosted (Vercel)
 
@@ -80,13 +80,13 @@ npm start
 
 The server scrapes three pages from roodmp.github.io at query time:
 
-- **index.html** — resume (bio, skills, work history, education, recognitions)
-- **about.html** — projects list (parsed from the `projects` JavaScript array)
-- **resources.html** — tools and resources by category
+- **index.html**: resume (bio, skills, work history, education, recognitions)
+- **about.html**: projects list (parsed from the `projects` JavaScript array)
+- **resources.html**: tools and resources by category
 
 Scraped data is cached for 5 minutes to keep responses fast without hammering the site.
 
-On Vercel, each request is stateless — a new server instance is created per invocation using `StreamableHTTPServerTransport` with no session management needed.
+On Vercel, each request is stateless, a new server instance is created per invocation using `StreamableHTTPServerTransport` with no session management needed.
 
 ## Project Structure
 

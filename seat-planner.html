@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Seat Planner — drag-and-drop table/seat assignment tool -->
+<!-- Page: Seat Planner, drag-and-drop table/seat assignment tool -->
 <html lang="en">
 
 <head>
@@ -1828,7 +1828,7 @@
               x = w - pos - offset; y = h - offset; break;
             case 3: // left
               x = -offset; y = h - pos - offset; break;
-            default: // overflow — distribute evenly around perimeter
+            default: // overflow: distribute evenly around perimeter
               const perim = 4 * w;
               const p = (perim * index / total);
               if (p < w) { x = p - offset; y = -offset; }
@@ -2547,7 +2547,7 @@
 
           if (data.config) {
             if (data.config.version === 2) {
-              // Version 2 — already has tableTypes
+              // Version 2: already has tableTypes
               this.config = data.config;
               if (data.tables) {
                 this.tables = data.tables;
@@ -2555,7 +2555,7 @@
                 this.initializeTables(this.config.tableTypes);
               }
             } else {
-              // Version 1 migration — convert single shape to tableTypes
+              // Version 1 migration: convert single shape to tableTypes
               const v1 = data.config;
               this.config = {
                 tableTypes: [{ shape: v1.shape || 'circle', count: v1.tableCount || 10, seatsPerTable: v1.seatsPerTable || 6 }],
@@ -2570,7 +2570,7 @@
               this.saveToStorage();
             }
           } else if (data.tables) {
-            // Pre-wizard data — assume circle/10/6
+            // Pre-wizard data: assume circle/10/6
             this.config = {
               tableTypes: [{ shape: 'circle', count: 10, seatsPerTable: 6 }],
               version: 2

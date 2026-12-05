@@ -1,0 +1,100 @@
+// Mistakes we never want to repeat. When something gets flagged in review,
+// add a rule here so the same mistake fails `npm test` next time.
+//
+// Each rule scans every text file tracked by git. Add a `files` regex to
+// narrow a rule to certain paths, or an `allow` regex for lines to let through.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const EM_DASH = String.fromCharCode(0x2014);
+const EN_DASH = String.fromCharCode(0x2013);
+
+const rules = [
+  {
+    name: 'No em dashes',
+    why: 'Em dashes make copy read as AI-written. Use a period, comma, colon, or parentheses instead.',
+    pattern: new RegExp(`${EM_DASH}|&mdash;|&#8212;|&#x2014;|\\\\u2014`, 'i'),
+  },
+  {
+    name: 'No spaced en dashes standing in for em dashes',
+    why: 'A spaced en dash is the same habit as an em dash. Ranges like "Run 3' + EN_DASH + 'inspired" without spaces are fine.',
+    pattern: new RegExp(` ${EN_DASH} | &ndash; `),
+  },
+  {
+    name: 'No AI-sounding buzzwords',
+    why: 'These words make copy sound machine-written. Say the plain thing instead ("use" not "leverage", "fits" not "integrates seamlessly").',
+    pattern: new RegExp(
+      '\\b(' +
+        [
+          'delv(e|es|ed|ing)',
+          'seamless(ly)?',
+          'leverag(e|es|ed|ing)',
+          'utiliz(e|es|ed|ing|ation)',
+          'robust(ly|ness)?',
+          'tapestry',
+          'elevat(e|es|ing)',
+          'empower(s|ed|ing|ment)?',
+          'enhanc(e|es|ed|ing)',
+          'unleash(es|ed|ing)?',
+          'streamlin(e|es|ed|ing)',
+          'cutting[- ]edge',
+          'game[- ]chang(er|ers|ing)',
+          'synerg(y|ies|istic)',
+          'holistic(ally)?',
+          'in today\'s',
+          'testament to',
+          'pivotal',
+          'meticulous(ly)?',
+          'ever[- ]evolving',
+          'embark(s|ed|ing)?',
+          'foster(s|ed|ing)?',
+          'realm',
+          'paramount',
+          'transformative',
+          'revolutioniz(e|es|ed|ing)',
+          'supercharg(e|es|ed|ing)',
+          'effortless(ly)?',
+          'world[- ]class',
+          'best[- ]in[- ]class',
+          'comprehensive',
+          'deep dives?',
+          'dive into',
+          'it\'s worth noting',
+          'furthermore',
+          'moreover',
+          'harness(es|ed|ing)? the power',
+          'navigat(e|es|ing) the complexit',
+        ].join('|') +
+        ')\\b',
+      'i',
+    ),
+    // Quoted text we don't own, such as an official award citation.
+    allow: /providing users enhanced capabilities/,
+  },
+];
+
+const BINARY = /\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp3|wav|mp4|webm|pdf|zip)$/i;
+// Vendored third-party files and this file (which lists the banned patterns).
+const SKIP = /(^|\/)package-lock\.json$|^assets\/css\/tailwind\.css$|^tests\/lessons\.test\.mjs$/;
+
+const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
+  .split('\n')
+  .filter((f) => f && !BINARY.test(f) && !SKIP.test(f));
+
+for (const rule of rules) {
+  test(rule.name, () => {
+    const hits = [];
+    for (const file of files) {
+      if (rule.files && !rule.files.test(file)) continue;
+      const lines = readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, i) => {
+        const match = line.match(rule.pattern);
+        if (match && !rule.allow?.test(line)) hits.push(`  ${file}:${i + 1}: "${match[0]}" in: ${line.trim().slice(0, 120)}`);
+      });
+    }
+    assert.equal(hits.length, 0, `${rule.why}\n${hits.join('\n')}`);
+  });
+}

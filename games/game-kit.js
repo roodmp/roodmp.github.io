@@ -1,11 +1,11 @@
 /*
- * game-kit.js — small shared helpers for the games in /games.
+ * game-kit.js: small shared helpers for the games in /games.
  *
  *   GameKit.sfx.play(name)      tiny Web Audio synth, no audio files
  *   GameKit.sfx.bindToggle(btn) wires a mute button (state persists)
  *   GameKit.haptic(type)        navigator.vibrate wrapper (no-op on iOS)
  *   GameKit.onViewportChange(cb)
- *        Fires (debounced) when the usable viewport changes size — window
+ *        Fires (debounced) when the usable viewport changes size, window
  *        resize, rotation, the iOS URL bar collapsing, or a foldable phone
  *        switching between its outer and inner displays. cb receives
  *        { width, height, landscape, major }. `major` is true when the
@@ -38,7 +38,7 @@
         return audioCtx;
     }
 
-    // iOS only lets audio start inside a user gesture — warm the context on
+    // iOS only lets audio start inside a user gesture, warm the context on
     // the first one so the first in-game sound isn't swallowed.
     ['pointerdown', 'touchend', 'keydown'].forEach((type) => {
         window.addEventListener(type, () => { if (!muted) ctx(); }, { once: true, capture: true });
