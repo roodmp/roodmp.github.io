@@ -21,7 +21,6 @@ This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed v
 - Klotski sliding puzzle (games/klotski.html): block sliding puzzle game with 10 solver-verified puzzles, par/star ratings and a BFS-powered Hint button
 - JezzBall (games/jezzball.html): wall-building ball-trapping game (swipe to pick wall direction on touch)
 - Gravity Run (games/gravity-run.html): Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
-- MCP Server Setup (mcp-server-setup.html): setup instructions for the About Me MCP server
 - Agent Workflow Visualizer (agent-workflow-visualizer.html): interactive agent pipeline diagram
 - Design System v2 preview (design-system-v2.html): living style guide for the site's design tokens
 - Easter egg game - Red Panda Flappy (games/red-panda-flappy.html)
@@ -43,7 +42,6 @@ roodmp.github.io/
 ├── pswindowsupdate.html        # PSWindowsUpdate tool
 ├── seat-planner.html           # Drag-and-drop seat planner
 ├── should-i-use-ai.html        # AI decision flowchart
-├── mcp-server-setup.html         # MCP server setup instructions
 ├── agent-workflow-visualizer.html # Agent workflow diagram
 ├── design-system-v2.html       # Design system preview
 ├── games/

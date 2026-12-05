@@ -200,7 +200,6 @@ Where each page stands today:
 | `resources.html` | ✅ On system | |
 | `format-translator.html` | ✅ On system | |
 | `agent-workflow-visualizer.html` | ✅ On system | |
-| `mcp-server-setup.html` | ✅ On system | |
 | `pswindowsupdate.html` | ✅ On system | |
 | `seat-planner.html` | ✅ On system | |
 | `should-i-use-ai.html` | ✅ On system | |
