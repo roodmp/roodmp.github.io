@@ -74,6 +74,12 @@ const rules = [
     // Quoted text we don't own, such as an official award citation.
     allow: /providing users enhanced capabilities/,
   },
+  {
+    name: 'Resume lists only shipped work',
+    why: 'The resume shares what has shipped, not what is planned. Add a launch once it is out.',
+    files: /^index\.html$/,
+    pattern: /coming soon|coming in|upcoming/i,
+  },
 ];
 
 const BINARY = /\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp3|wav|mp4|webm|pdf|zip)$/i;
