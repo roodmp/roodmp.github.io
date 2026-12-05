@@ -6,6 +6,6 @@
     "dev": "python3 -m http.server 3000",
     "serve": "python3 -m http.server 3000",
     "preview": "npx serve . -p 3000",
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.mjs"
   }
 }
