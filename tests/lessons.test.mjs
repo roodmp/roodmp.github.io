@@ -90,6 +90,30 @@ const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
   .split('\n')
   .filter((f) => f && !BINARY.test(f) && !SKIP.test(f));
 
+// Copy edits inside a quoted JS string (like an unescaped apostrophe) once
+// broke about.html's whole script and emptied the project list.
+test('Inline scripts in HTML pages parse', () => {
+  const broken = [];
+  for (const file of files.filter((f) => f.endsWith('.html'))) {
+    const html = readFileSync(file, 'utf8');
+    for (const [, attrs, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      if (/\bsrc=/.test(attrs) || !code.trim()) continue;
+      const type = (attrs.match(/type=["']([^"']+)/) || [])[1] || '';
+      try {
+        if (type === 'importmap') JSON.parse(code);
+        else {
+          const inputType = type === 'module' ? 'module' : 'commonjs';
+          execFileSync(process.execPath, ['--check', `--input-type=${inputType}`], { input: code, stdio: 'pipe' });
+        }
+      } catch (e) {
+        const detail = String(e.stderr || e.message).split('\n').find((l) => /Error/.test(l)) || 'parse error';
+        broken.push(`  ${file}: ${detail.trim()}`);
+      }
+    }
+  }
+  assert.equal(broken.length, 0, `A script on these pages has a syntax error, so the page's JavaScript won't run:\n${broken.join('\n')}`);
+});
+
 for (const rule of rules) {
   test(rule.name, () => {
     const hits = [];
