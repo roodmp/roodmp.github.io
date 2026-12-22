@@ -229,5 +229,6 @@ Rules the games follow:
 - Fuseline keeps one logical 8x9 board and draws it the same way up on every screen. Never rotate the map on a fold or rotation; the owner flagged that. The dock sits under the board (tall) or beside it (wide).
 - Use `GameKit.onViewportChange` (games/game-kit.js) for re-layout; it reports `major` for fold/unfold/rotation, which auto-pauses action games.
 - Short landscape (`orientation: landscape and max-height: 540px`) hides the floating header and bottom tab bar; a `.game-back` link replaces them.
+- On the Duo's inner screen, Safari widens every scroll area by 72px to clear its floating buttons: content shifts sideways or a stray strip of background shows. Avoid `overflow: auto` on panels there; add it only when the content really overflows.
 - Pages use `viewport-fit=cover`, so pad with `env(safe-area-inset-*)`.
 - Sound goes through `GameKit.sfx` (synthesized, no audio files); `M` or the speaker button mutes, persisted in localStorage.

@@ -172,8 +172,12 @@
         .hint { font-size: 13px; line-height: 38px; color: var(--text-tertiary); white-space: nowrap; }
 
         /* What an upgrade does and what it can fuse with. Sits over the board, clear of the dock */
-        .detail { position: absolute; z-index: 5; left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.4; text-align: left; color: var(--text-secondary); cursor: pointer; }
+        .detail { position: absolute; z-index: 5; left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); overflow: clip; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.4; text-align: left; color: var(--text-secondary); cursor: pointer; }
         .detail[hidden] { display: none; }
+        /* Safari on the Duo widens every scroll area by 72px to clear its floating buttons, which
+           shows as a stray strip. So long cards drop their fine print first and scroll last */
+        .detail.brief .opt span { display: none; }
+        .detail.scrolls, #pause > .sheet.scrolls { overflow-y: auto; }
         .wide .detail { left: auto; bottom: auto; top: 6px; width: min(340px, calc(100% - 12px)); }
         .tall .detail.flip { top: 6px; bottom: auto; }
         .wide .detail.flip { top: auto; bottom: 6px; }
@@ -274,7 +278,7 @@
         .sheet b { font-weight: 500; }
         .sheet.full { display: grid; gap: 0; width: 100%; max-width: 380px; text-align: left; }
         #pause .duo .btn { padding: 0 18px; }
-        #pause > .sheet { flex-shrink: 1; min-height: 130px; overflow-y: auto; padding-bottom: 28px; box-sizing: border-box; -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+        #pause > .sheet { flex-shrink: 1; min-height: 130px; overflow: clip; padding-bottom: 28px; box-sizing: border-box; -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
         .sheet.full .line { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 9px 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--surface-border); font-size: 15px; }
         .sheet.full .line:last-child { border-bottom: 0; }
         .sheet.full svg { width: 22px; height: 22px; }
@@ -1408,6 +1412,7 @@
                 + (short ? '' : Object.keys(g.relics).filter(id => id !== 'mend').map(id => row(svg(RELIC_ICON), RELICS[id].cursed ? '#C97373' : '#F5F5F4', RELICS[id].name, RELICS[id].desc)).join(''));
         }
         // everything about one upgrade: what it does, and each fusion it could still become
+        const tooLong = el => el.scrollHeight > el.clientHeight + 1;
         function fillDetail(el, id) {
             const list = id === 'passives' || id === 'relics';
             if (!id || (!list && !g.mods[id])) { el.hidden = true; return; }
@@ -1432,7 +1437,9 @@
                 }).join('');
                 if (!e && !FUSIONS.some(f => f.a === id || f.b === id)) html = html.replace(/<h4>.*$/, '');
             }
-            el.innerHTML = html; el.hidden = false; el.scrollTop = 0;
+            el.classList.remove('brief', 'scrolls'); el.innerHTML = html; el.hidden = false; el.scrollTop = 0;
+            if (tooLong(el) && id !== 'relics' && id !== 'passives') el.classList.add('brief');
+            if (tooLong(el)) el.classList.add('scrolls');
         }
         let hudKey = '', livesWas = 20;
         function hud() {
@@ -1551,6 +1558,7 @@
             if (state !== 'build' && state !== 'wave') return;
             back = state; state = 'paused';
             sheet($('pauseBuild'), true); show('pause');
+            if (tooLong($('pauseBuild'))) $('pauseBuild').classList.add('scrolls');
         }
         function resume() { if (state === 'paused') { state = back; show(null); last = performance.now(); ui(); } }
         function fillEnd(id) {
