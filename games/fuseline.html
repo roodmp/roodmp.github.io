@@ -455,7 +455,10 @@
             lance:  { name: 'Lance',  c: '#86CDB4', w: 8,  desc: 'Shots pierce 1 more enemy', icon: 'M4 20L20 4M20 4h-7M20 4v7' },
             rapid:  { name: 'Rapid',  c: '#F5F5F4', passive: 1, w: 10, desc: '+18% fire rate', icon: 'M5 6l6 6-6 6M13 6l6 6-6 6' },
             heavy:  { name: 'Heavy',  c: '#B0AEA6', passive: 1, w: 10, desc: '+35% damage, fires 5% slower', icon: 'M5 10h14v10H5zM9 10V6h6v4' },
-            scope:  { name: 'Scope',  c: '#8BA7BD', passive: 1, w: 8,  desc: '+12% range, +8% crit chance', icon: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v6M12 16v6M2 12h6M16 12h6' },
+            scope:  { name: 'Scope',  c: '#8BA7BD', passive: 1, w: 8,  desc: '+12% crit chance', icon: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v6M12 16v6M2 12h6M16 12h6' },
+            reach:  { name: 'Reach',  c: '#9DB8D9', passive: 1, w: 9, desc: '+15% tower range', icon: 'M4 12h16M7 8l-4 4 4 4M17 8l4 4-4 4' },
+            caliber:{ name: 'Caliber', c: '#E6C7A8', passive: 1, w: 9, desc: '+30% bullet size and +8% damage. Big bullets clip enemies they pass', icon: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z' },
+            area:   { name: 'Wide', c: '#C9D6A3', passive: 1, w: 8, desc: '+20% size for every blast, burst, cloud and mine', icon: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M12 9v6M9 12h6' },
             echo:   { name: 'Echo',   c: '#D58BB8', w: 6,  desc: 'Every 4th shot repeats once more', icon: 'M6 8a6 6 0 0 0 0 8M10 5a10 10 0 0 0 0 14M14 12h6M17 9v6' },
             toll:   { name: 'Toll',   c: '#CDBB6A', passive: 1, w: 5,  desc: 'Kills pay 20% more gold', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10h5M9.5 14h5' },
             acid:   { name: 'Acid',   c: '#A9C95A', w: 8,  desc: 'Hits also eat 1.5% of current health, up to 6%', icon: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.5 14.5a2.5 2.5 0 0 0 2.5 2.5' },
@@ -487,7 +490,9 @@
             { name: 'Lockdown',      a: 'kick',  b: 'frost', pre: 'Cryo', suf: 'lock', desc: 'Knocked back enemies become snowballs that freeze anyone they roll into' },
             { name: 'Supernova',     a: 'nova',  b: 'split', pre: 'Astro', suf: 'nova', desc: 'Bursts happen twice as often and open a black hole every 5 seconds' },
             { name: 'Minefield',     a: 'mines', b: 'blast', pre: 'Boom', suf: 'mine', desc: 'Mines throw out 2 smaller mines when they blow' },
-            { name: 'Domino',        a: 'carry', b: 'lance', pre: 'Bowl', suf: 'roller', desc: 'Overkilled enemies become bowling balls and roll back up the path' }
+            { name: 'Domino',        a: 'carry', b: 'lance', pre: 'Bowl', suf: 'roller', desc: 'Overkilled enemies become bowling balls and roll back up the path' },
+            { name: 'Rockslide',    a: 'blast', b: 'caliber', pre: 'Rock', suf: 'slide', desc: 'Every 5th shot is a boulder that rolls up the path, crushing everything' },
+            { name: 'Halo',          a: 'nova',  b: 'area', pre: 'Holy', suf: 'halo', desc: 'Every tower glows, burning everything in range twice a second' }
         ];
 
         // Fused upgrades sit in g.mods under their own name and level up like any other
@@ -518,6 +523,8 @@
             bigshot:  { name: 'Big Shot', w: 7, desc: 'Every 8th shot is enormous: 5x damage, goes through everything' },
             midas:    { name: 'Midas', w: 7, desc: 'Hits can turn an enemy to gold: stuck for a second, pays triple' },
             colossus: { name: 'Colossus', w: 7, desc: 'Every wave, one random tower turns giant and deals 5x damage' },
+            satellite:{ name: 'Satellite', w: 4, cursed: 1, desc: 'Towers reach the whole board, but deal 35% less damage' },
+            fat:      { name: 'Fat Rounds', w: 5, cursed: 1, desc: 'Bullets are 3x as big, but towers fire 10% slower' },
             mend:     { name: 'Second Wind', w: 5, again: 1, desc: 'Restore 6 lives' }
         };
         const RELIC_ICON = 'M12 3l8 9-8 9-8-9z';
@@ -568,7 +575,7 @@
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
         // how fast enemy health climbs each wave
-        const GROWTH = { easy: 1.23, normal: 1.28, hard: 1.31 };
+        const GROWTH = { easy: 1.23, normal: 1.28, hard: 1.3 };
         const FOE_COLOR = '#DB7A78';
         // Runs have no last wave, so past wave 30 enemies speed up and shrug off
         // damage based on their own health. Every line breaks eventually.
@@ -647,10 +654,13 @@
             g.on = new Set(g.fused.flatMap(q => EVOS[q].over || q));
             for (const f of g.fused) if (!was.includes(f)) note(COLS / 2 - 0.5, ROWS / 2 - 0.5, f + '!', '#7CB97E', 1.8, g.notes.filter(q => q.max === 1.8).length % 4 + 1);
             const F = on;
-            s.dmg = 10 * Math.pow(1.5, g.fused.filter(q => EVOS[q].over).length) * (1 + 0.35 * n('heavy')) * (has('glass') ? 2 : 1);
-            s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
-            s.range = 1.95 * (1 + 0.12 * Math.min(8, n('scope')));
-            s.crit = Math.min(0.8, 0.08 * n('scope'));
+            s.dmg = 10 * Math.pow(1.5, g.fused.filter(q => EVOS[q].over).length) * (1 + 0.35 * n('heavy')) * (1 + 0.08 * n('caliber')) * (has('satellite') ? 0.65 : 1) * (has('glass') ? 2 : 1);
+            s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('fat') ? 0.9 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
+            s.range = has('satellite') ? 14 : 1.95 * (1 + 0.15 * Math.min(8, n('reach')));
+            // bullet size, and the size of everything that is not a bullet
+            s.size = Math.min(6, (1 + 0.3 * n('caliber')) * (has('fat') ? 3 : 1));
+            s.wide = Math.min(2.2, 1 + 0.2 * n('area'));
+            s.crit = Math.min(0.8, 0.12 * n('scope'));
             s.critX = F('Deadeye') ? 3.5 : 2.5;
             // past 5 extra shots, more copies make each one hit harder instead
             s.extra = Math.min(5, n('split')); s.side = 0.4 * Math.max(1, n('split') / 5);
@@ -658,7 +668,7 @@
             s.slow = n('frost') ? Math.min(0.7, 1 - Math.pow(0.82, n('frost'))) : 0;
             s.arcs = Math.min(8, n('storm'));
             s.arcDmg = 0.4 * Math.max(1, n('storm') / 5);
-            s.splash = n('blast') ? 0.7 * Math.pow(n('blast'), 0.35) * (F('Inferno') ? 1.4 : 1) : 0;
+            s.splash = n('blast') ? 0.7 * Math.pow(n('blast'), 0.35) * s.wide * (F('Inferno') ? 1.4 : 1) : 0;
             s.splashDmg = 0.35 * Math.max(1, Math.sqrt(n('blast')));
             s.pierce = n('lance');
             s.echo = Math.min(8, n('echo'));
@@ -670,7 +680,7 @@
             s.slayer = 0.4 * n('slayer');
             s.kick = Math.min(0.32, 0.08 * n('kick'));
             s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
-            s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 4.5 : 6; s.mineR = F('Minefield') ? 1 : 0.8;
+            s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 4.5 : 6; s.mineR = (F('Minefield') ? 1 : 0.8) * s.wide;
             s.carry = n('carry') ? Math.min(1, 0.5 * n('carry')) : 0;
             s.colors = Object.keys(MODS).filter(k => !MODS[k].passive && n(k)).map(k => MODS[k].c);
             if (!s.colors.length) s.colors = ['#F5F5F4'];
@@ -746,7 +756,7 @@
             const out = [], full = abilities().length >= KINDS;
             const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused];
             // what you hold, and what it can fuse with, turns up more often
-            const lean = id => (def(id).passive ? 0.7 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 3 : 1);
+            const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 3 : 1);
             const relics = Object.keys(RELICS).filter(id => RELICS[id].again || !has(id));
             while (out.length < 3) {
                 const relic = relics.length && (kind === 'relic' || (g.level > 2 && Math.random() < 0.16));
@@ -879,8 +889,8 @@
             if (on('Thermal Shock') && e.slowT > 0 && e.burn > 0) {
                 amt *= 1.5;
                 if (!opt.weak && !(e.steamT > g.time)) {
-                    e.steamT = g.time + 0.8; ring(e.x, e.y, 1, '#F5F5F4');
-                    for (const o of g.foes) if (o !== e && near(o, e, 1)) hurt(o, power(t) * 0.9, t);
+                    e.steamT = g.time + 0.8; ring(e.x, e.y, st.wide, '#F5F5F4');
+                    for (const o of g.foes) if (o !== e && near(o, e, st.wide)) hurt(o, power(t) * 0.9, t);
                 }
             }
             if (has('midas') && !opt.weak && !e.gold && Math.random() < 0.03) { e.gold = true; freeze(e, 1); ring(e.x, e.y, 0.5, '#E3D26F'); }
@@ -911,7 +921,7 @@
             }
             if (t && on('Domino') && e.hp < -1) roll('ball', e, Math.max(power(t) * 1.5, -e.hp * g.stats.carry), t);
             if (t && e.mark && on('Death Mark')) roll('ghost', e, power(t) * 3, t);
-            if (t && on('Plague') && e.burn > 0 && g.zones.length < 24) g.zones.push({ kind: 'gas', x: e.x, y: e.y, r: 0.8, t: 2.5, dps: power(t) * 0.8, by: t });
+            if (t && on('Plague') && e.burn > 0 && g.zones.length < 24) g.zones.push({ kind: 'gas', x: e.x, y: e.y, r: 0.8 * g.stats.wide, t: 2.5, dps: power(t) * 0.8, by: t });
             if (t && g.stats.carry && e.hp < -1 && !on('Domino')) {
                 let left = 1;
                 for (const o of [...g.foes].filter(o => !o.dead).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))) {
@@ -939,7 +949,7 @@
             const t = s.t;
             if (s.shard) { strike(t, e, s.dmg, { weak: 1, dry: 1 }); return; }
             strike(t, e, s.dmg);
-            if (g.stats.splash && on('Inferno') && !(t.fireT > g.time) && g.zones.length < 24) { t.fireT = g.time + 0.9; g.zones.push({ kind: 'fire', x: e.x, y: e.y, r: 0.55, t: 2.5, dps: power(t) * 0.7, by: t }); }
+            if (g.stats.splash && on('Inferno') && !(t.fireT > g.time) && g.zones.length < 24) { t.fireT = g.time + 0.9; g.zones.push({ kind: 'fire', x: e.x, y: e.y, r: 0.55 * g.stats.wide, t: 2.5, dps: power(t) * 0.7, by: t }); }
             if (g.stats.splash) {
                 ring(e.x, e.y, g.stats.splash, s.color);
                 for (const o of g.foes) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < g.stats.splash + o.r) strike(t, o, s.dmg * g.stats.splashDmg, { weak: 1, dry: !on('Inferno') });
@@ -963,11 +973,11 @@
             // a beam lands the instant it is fired
             if (!side && on('Railgun')) {
                 const ux = Math.cos(a), uy = Math.sin(a), dmg = power(t) * (big ? 5 : 1);
-                bolt(t, { x: t.x + ux * 12, y: t.y + uy * 12 }, MODS.lance.c, big ? 0.3 : 0.1);
+                bolt(t, { x: t.x + ux * 12, y: t.y + uy * 12 }, MODS.lance.c, big ? 0.3 : 0.08 * g.stats.size);
                 hitWith({ t, dmg, color: MODS.lance.c }, e);
                 for (const o of [...g.foes]) {
                     const dx = o.x - t.x, dy = o.y - t.y;
-                    if (o !== e && !o.dead && dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < o.r + (big ? 0.35 : 0.12)) strike(t, o, dmg, { hop: 9 });
+                    if (o !== e && !o.dead && dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < o.r + (big ? 0.35 : 0.1 * g.stats.size)) strike(t, o, dmg, { hop: 9 });
                 }
                 return;
             }
@@ -984,9 +994,10 @@
             if (on('Giant Killer')) t.grow = Math.min(1, (t.grow || 0) + 0.025);
             if (g.stats.nova && (t.novaN = (t.novaN || 0) + 1) >= g.stats.novaAt) {
                 t.novaN = 0; ring(t.x, t.y, g.stats.range, MODS.nova.c);
-                if (on('Supernova') && !(g.holeT > g.time)) { g.holeT = g.time + 5; g.zones.push({ kind: 'hole', x: seen[0].x, y: seen[0].y, d: seen[0].d, r: 1.7, t: 1.3, by: t }); }
+                if (on('Supernova') && !(g.holeT > g.time)) { g.holeT = g.time + 5; g.zones.push({ kind: 'hole', x: seen[0].x, y: seen[0].y, d: seen[0].d, r: 1.7 * g.stats.wide, t: 1.3, by: t }); }
                 for (const e of seen) strike(t, e, power(t) * g.stats.nova, { weak: 1, dry: 1 });
             }
+            if (on('Rockslide') && (t.rockN = (t.rockN || 0) + 1) % 5 === 0) { roll('rock', { d: seen[0].d + 0.6, x: seen[0].x, y: seen[0].y }, power(t) * 1.5, t); }
             const first = seen[0];
             shoot(t, first, false);
             for (let i = 0; i < g.stats.extra; i++) shoot(t, seen[(i + 1) % seen.length], true);
@@ -1010,14 +1021,14 @@
                 c.d += c.dir * 1.6 * dt; if (c.d > g.map.len - 1) c.dir = -1; else if (c.d < 1) c.dir = 1;
                 [c.x, c.y] = along(g.map, c.d);
                 if ((c.cd -= dt) > 0) continue;
-                const hit = g.foes.filter(o => near(o, c, 1.5)).slice(0, 5);
+                const hit = g.foes.filter(o => near(o, c, 1.5 * g.stats.wide)).slice(0, 5);
                 c.cd = hit.length ? 0.4 : 0.1;
                 for (const o of hit) { const t = pick(g.towers); bolt(c, o, MODS.storm.c); strike(t, o, power(t) * (0.5 + 0.12 * g.towers.length), { weak: 1, dry: 1 }); }
             }
             for (const q of g.rollers) {
-                q.d -= (q.kind === 'ghost' ? 1.9 : 3.4) * dt; q.life -= dt; [q.x, q.y] = along(g.map, Math.max(0, q.d));
+                q.d -= (q.kind === 'ghost' ? 1.9 : q.kind === 'rock' ? 2.4 : 3.4) * dt; q.life -= dt; [q.x, q.y] = along(g.map, Math.max(0, q.d));
                 for (const o of g.foes) {
-                    if (q.seen.has(o) || !near(o, q, 0.3) || q.life <= 0) continue;
+                    if (q.seen.has(o) || !near(o, q, q.kind === 'rock' ? 0.45 * Math.min(1.6, g.stats.size) : 0.3) || q.life <= 0) continue;
                     q.seen.add(o); const was = o.hp;
                     strike(q.t, o, q.dmg, { weak: 1, dry: 1 });
                     // a ball spends itself on what it hits; a ghost passes through
@@ -1025,6 +1036,10 @@
                 }
             }
             g.rollers = g.rollers.filter(q => q.life > 0 && q.d > 0);
+            if (on('Halo') && !(g.haloT > g.time)) {
+                g.haloT = g.time + 0.5;
+                for (const t of g.towers) for (const o of [...g.foes]) if (near(o, t, g.stats.range * 0.85)) strike(t, o, power(t) * 0.22, { weak: 1, dry: 1 });
+            }
             if (on('Barrage')) {
                 const now = g.time % 8 < 2.5;
                 if (now && !g.frenzy) { if (g.cried !== g.wave) { g.cried = g.wave; shout('Barrage!', MODS.echo.c); } sound('powerup', 4, 500); }
@@ -1078,8 +1093,13 @@
                 s.x += s.vx * dt; s.y += s.vy * dt;
                 for (const e of g.foes) {
                     if (e.dead || (s.seen && s.seen.has(e))) continue;
-                    if (!s.gone && e !== s.e && !g.stats.pierce) continue;
-                    if (Math.hypot(e.x - s.x, e.y - s.y) > e.r + 0.12) continue;
+                    const fat = s.shard ? 1 : g.stats.size;
+                    if (Math.hypot(e.x - s.x, e.y - s.y) > e.r + 0.12 * fat) continue;
+                    if (!s.gone && e !== s.e && !s.left) {
+                        // a big bullet clips whatever it brushes on the way to its target
+                        if (fat > 1.2) { (s.seen ||= new Set()).add(e); strike(s.t, e, s.dmg * 0.5, { weak: 1, dry: 1 }); }
+                        continue;
+                    }
                     hitWith(s, e);
                     if (e === s.e) s.gone = true;
                     if (s.left-- > 0) (s.seen ||= new Set()).add(e); else { s.life = 0; break; }
@@ -1230,6 +1250,10 @@
                     ctx.beginPath(); ctx.roundRect(x - cell * 0.32, y - cell * 0.32, cell * 0.64, cell * 0.64, cell * 0.12); ctx.stroke(); ctx.setLineDash([]);
                 }
             }
+            if (on('Halo')) for (const t of g.towers) {
+                ctx.globalAlpha = 0.07 + 0.03 * Math.sin(now / 160); ctx.fillStyle = MODS.nova.c;
+                ctx.beginPath(); ctx.arc(X(t.x, t.y), Y(t.x, t.y), Math.min(5, g.stats.range * 0.85) * cell, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+            }
             for (const z of g.zones) {
                 const x = X(z.x, z.y), y = Y(z.x, z.y), k = Math.min(1, z.t * 2);
                 if (z.kind === 'hole') {
@@ -1277,13 +1301,14 @@
                 }
             }
             for (const q of g.rollers) {
-                const x = X(q.x, q.y), y = Y(q.x, q.y), u = cell * 0.2;
+                const x = X(q.x, q.y), y = Y(q.x, q.y), u = cell * (q.kind === 'rock' ? 0.3 * Math.min(1.6, g.stats.size) : 0.2);
                 if (q.kind === 'ghost') {
                     ctx.globalAlpha = 0.8 * Math.min(1, q.life); ctx.fillStyle = MODS.reaper.c;
                     ctx.beginPath(); ctx.arc(x, y, u, Math.PI, 0); ctx.lineTo(x + u, y + u); ctx.lineTo(x + u / 2, y + u * 0.6); ctx.lineTo(x, y + u); ctx.lineTo(x - u / 2, y + u * 0.6); ctx.lineTo(x - u, y + u); ctx.closePath(); ctx.fill();
                     ctx.fillStyle = '#22221F'; for (const o of [-0.4, 0.4]) { ctx.beginPath(); ctx.arc(x + o * u, y - u * 0.1, u * 0.18, 0, TAU); ctx.fill(); }
                     ctx.globalAlpha = 1;
                 } else {
+                    if (q.kind === 'rock') { ctx.fillStyle = '#9A8F80'; poly(x, y, u, 7, -now / 160); ctx.fill(); ctx.strokeStyle = '#22221F'; ctx.lineWidth = Math.max(1.5, u * 0.12); poly(x, y, u * 0.5, 5, -now / 160); ctx.stroke(); continue; }
                     ctx.fillStyle = MODS.carry.c; ctx.beginPath(); ctx.arc(x, y, u, 0, TAU); ctx.fill();
                     ctx.fillStyle = '#22221F'; for (let i = 0; i < 3; i++) { const a = -now / 80 + i * 0.8; ctx.beginPath(); ctx.arc(x + Math.cos(a) * u * 0.55, y + Math.sin(a) * u * 0.55, u * 0.15, 0, TAU); ctx.fill(); }
                 }
@@ -1301,7 +1326,7 @@
             for (const s of g.shots) {
                 const x = X(s.x, s.y), y = Y(s.x, s.y), k = (s.side ? 0.014 : 0.022) * cell;
                 const vx = wide ? s.vy : s.vx, vy = wide ? s.vx : s.vy;
-                ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(2, cell * (s.big ? 0.34 : s.side ? 0.055 : 0.085));
+                ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(2, cell * (s.big ? 0.34 : (s.side ? 0.055 : 0.085) * (s.shard ? 1 : g.stats.size)));
                 ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx * k, y - vy * k); ctx.stroke();
             }
             for (const a of g.arcs) {
@@ -1329,7 +1354,7 @@
 
         function tower(t) {
             const x = X(t.x, t.y), y = Y(t.x, t.y), s = cell * (0.29 + 0.07 * t.pop + 0.13 * (t.grow || 0) + (t.titan ? 0.15 : 0)) * (g.frenzy && !CALM ? 1 + 0.06 * Math.sin(performance.now() / 25 + t.x) : 1), a = turn(t.ang), cs = g.stats.colors;
-            ctx.strokeStyle = '#F5F5F4'; ctx.lineCap = 'round'; ctx.lineWidth = cell * 0.15;
+            ctx.strokeStyle = '#F5F5F4'; ctx.lineCap = 'round'; ctx.lineWidth = cell * 0.15 * Math.min(2, Math.sqrt(g.stats.size));
             const len = cell * (0.44 - 0.1 * t.kick);
             ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
             ctx.fillStyle = '#F5F5F4'; ctx.beginPath(); ctx.roundRect(x - s, y - s, s * 2, s * 2, cell * 0.1); ctx.fill();
