@@ -824,7 +824,8 @@
         function overflowMul() { return g.soldiers > 36 ? Math.sqrt(g.soldiers / 36) : 1; }
 
         function formation(n) {
-            // sunflower packing around the squad centre
+            // where shots start: an even spread across the squad. What you see
+            // on screen is simpler, see ranks()
             const pts = [];
             const shown = Math.min(n, 40);
             const spacing = 8.9;
@@ -832,6 +833,20 @@
                 const r = spacing * Math.sqrt(i + 0.3);
                 const a = i * 2.39996;
                 pts.push([Math.cos(a) * r, Math.sin(a) * r * 0.62]);
+            }
+            return pts;
+        }
+
+        // drawn squad: one hero in front, up to 18 soldiers in tidy ranks behind.
+        // The number underneath carries the real total.
+        const RANK_GAP = 18;
+        function ranks(n) {
+            const total = Math.min(n - 1, 18), pts = [];
+            const wide = clamp(Math.floor(2 * (squadRadius() - 6) / RANK_GAP) + 1, 2, 7);
+            for (let row = 0, left = total; left > 0; row++) {
+                const count = Math.min(left, wide - (row % 2));
+                for (let i = 0; i < count; i++) pts.push([(i - (count - 1) / 2) * RANK_GAP, 9 + row * 15]);
+                left -= count;
             }
             return pts;
         }
@@ -1392,19 +1407,37 @@
             }
         };
 
-        // seen from behind, rifle pointing up the bridge
-        const drawSoldier = (step, lead) => k => {
-            const [hl, hm, hd] = lead ? ['#FFC2A0', '#E8743F', '#9C4119'] : ['#D5E4F0', '#7FA3C2', '#41617E'];
-            solid(k, '#2B2A27', box(-4.2, 5 + step, 3.6, 4.4, 1.2), 1.1);
-            solid(k, '#2B2A27', box(0.6, 5 - step, 3.6, 4.4, 1.2), 1.1);
-            solid(k, '#4B4A46', box(3.3, -11.5, 2, 11.5, 0.6), 1);
-            solid(k, '#8A6844', box(3, -2.5, 2.6, 5, 0.8), 1);
-            solid(k, lit(k, 0, 2, 7, hl, hm, hd), box(-5.4, -2.5, 10.8, 9, 3.2), 1.4);
-            solid(k, '#6B5A40', box(-3.2, -0.6, 6.4, 5.8, 1.5), 1.1);
-            solid(k, '#8B7758', box(-3.2, -0.6, 6.4, 2.2, 1), 0.8);
-            solid(k, '#E8BE98', oval(4.6, 0.4, 1.6, 1.6), 0.9);
-            solid(k, lit(k, 0, -5, 5.5, hl, hm, hd), oval(0, -4.8, 4.7, 4.5), 1.4);
-            solid(k, 'rgba(255,255,255,0.7)', oval(-1.6, -6.8, 1.5, 0.9, -0.5), 0);
+        // Squad, seen from behind with rifles up the bridge. Few big shapes, so
+        // they still read at phone size.
+        const drawSoldier = step => k => {
+            solid(k, '#23323F', box(-5, 5 + step, 4.4, 5, 1.6), 1.2);
+            solid(k, '#23323F', box(0.6, 5 - step, 4.4, 5, 1.6), 1.2);
+            solid(k, '#9AA5AE', box(5, -12, 2.8, 14, 1), 1.2);
+            solid(k, '#5F88AA', box(-6.8, -2.5, 13.6, 10, 4), 1.5);
+            solid(k, '#8FB4D1', oval(0, -5.2, 6, 5.6), 1.5);
+            solid(k, '#CFE3F2', oval(-1.8, -7.4, 2.1, 1.2, -0.5), 0);
+        };
+
+        const drawHero = step => k => {
+            solid(k, '#2B2A27', box(-8.5, 14 + step, 7, 7.5, 2.4), 1.8);
+            solid(k, '#2B2A27', box(1.5, 14 - step, 7, 7.5, 2.4), 1.8);
+            // rifle
+            solid(k, '#9AA5AE', box(11.2, -22, 4.4, 24, 1.4), 1.8);
+            // cape, swinging with each step
+            solid(k, '#E8743F', c => {
+                c.moveTo(-10, -3); c.lineTo(10, -3);
+                c.quadraticCurveTo(14, 8, 11 + step * 1.4, 17);
+                c.quadraticCurveTo(step * 1.4, 20.5, -11 + step * 1.4, 17);
+                c.quadraticCurveTo(-14, 8, -10, -3);
+            }, 2.2);
+            solid(k, '#B94F22', poly([-1.4, 1], [1.4, 1], [2 + step * 1.4, 17.5], [-2 + step * 1.4, 17.5]), 0);
+            // shoulders
+            solid(k, '#A9512A', oval(-10, 0, 5, 4.6), 2);
+            solid(k, '#A9512A', oval(10, 0, 5, 4.6), 2);
+            // helmet and crest
+            solid(k, '#F5F5F4', oval(0, -9.5, 10.6, 9.8), 2.2);
+            solid(k, '#CFCBC2', c => { c.arc(0, -9.3, 9.2, 0.25, Math.PI - 0.25); }, 0);
+            solid(k, '#E8743F', box(-2.5, -21.5, 5, 14, 2.5), 1.9);
         };
 
         const drawGem = big => k => {
@@ -1420,7 +1453,7 @@
         const ART = {
             grunt: two(40, 42, drawGrunt), runner: two(36, 44, drawRunner), brute: two(64, 64, drawBrute),
             splitter: two(44, 38, drawSplitter), boss: two(120, 106, drawBoss),
-            soldier: two(18, 28, s => drawSoldier(s * 0.7, false)), leader: two(18, 28, s => drawSoldier(s * 0.7, true)),
+            soldier: two(20, 28, s => drawSoldier(s * 0.7)), hero: two(38, 50, drawHero),
             gem: sprite(20, 20, drawGem(false)), gemBig: sprite(26, 26, drawGem(true))
         };
         const STRIDE = { grunt: 7, runner: 14, brute: 4, splitter: 5, boss: 2.6 };
@@ -1692,18 +1725,26 @@
             if (s.sentry) for (const sx of [BRIDGE_L - 14, BRIDGE_R + 14]) drawSentry(sx);
 
             // squad
-            const pts = formation(g.soldiers);
-            const order = pts.map((_, i) => i).sort((a, b) => pts[a][1] - pts[b][1]);
             const flash = g.fireTimer > 1 / (2.2 * s.rateMul) - 0.05;
-            for (const i of order) shadow(g.x + pts[i][0], SQUAD_Y + pts[i][1] + 9, 5, 2);
-            for (const i of order) {
-                const x = g.x + pts[i][0], y = SQUAD_Y + pts[i][1];
-                const walk = Math.sin(t0 * 11 + i * 1.7);
-                stamp((i === 0 ? ART.leader : ART.soldier)[walk > 0 ? 0 : 1], x, y - Math.abs(walk) * 0.9);
-                if (flash && i % 2 === 0) solid(ctx, '#FFE08A', poly([x + 4.3, y - 19], [x + 6.4, y - 13.5], [x + 4.3, y - 11.5], [x + 2.2, y - 13.5]), 0.8);
+            const squad = ranks(g.soldiers);
+            const heroY = SQUAD_Y - (squad.length ? 20 : 0);
+            const muzzle = (x, y, r) => { if (flash) solid(ctx, '#FFE08A', poly([x, y - r * 2.2], [x + r, y - r * 0.6], [x, y], [x - r, y - r * 0.6]), 1.2); };
+            if (g.soldiers > 0) {
+                const step = Math.sin(t0 * 11);
+                shadow(g.x, heroY + 21, 13, 4);
+                stamp(ART.hero[step > 0 ? 0 : 1], g.x, heroY - Math.abs(step) * 1.2);
+                muzzle(g.x + 13.4, heroY - 22, 5);
             }
-            // squad count pill
-            inkText(fmt(g.soldiers), g.x, SQUAD_Y + squadRadius() * 0.66 + 21, 19, '#FFFFFF');
+            for (const [ox, oy] of squad) shadow(g.x + ox, SQUAD_Y + oy + 10, 7, 2.5);
+            squad.forEach(([ox, oy], i) => {
+                // each rank marches in step
+                const step = Math.sin(t0 * 11 + oy);
+                stamp(ART.soldier[step > 0 ? 0 : 1], g.x + ox, SQUAD_Y + oy - Math.abs(step) * 0.9);
+                if (i % 2 === 0) muzzle(g.x + ox + 6.4, SQUAD_Y + oy - 12, 2.6);
+            });
+            // squad count
+            const last = squad.length ? squad[squad.length - 1][1] + 25 : 34;
+            inkText(fmt(g.soldiers), g.x, SQUAD_Y + last, 20, '#FFFFFF');
 
             // particles
             for (const p of g.particles) {
