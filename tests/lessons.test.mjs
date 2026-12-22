@@ -87,6 +87,12 @@ const rules = [
     pattern: /(?:font-size:\s*|font:\s*\d+\s+)(?:\d|1[0-2])(?:\.\d+)?px/,
   },
   {
+    name: 'Fuseline does not sell damage',
+    why: 'Gold buys towers and rerolls. Damage comes from upgrades, not a paid boost.',
+    files: /^games\/fuseline\.html$/,
+    pattern: /powerUp|\+25% damage/,
+  },
+  {
     name: 'Fuseline dialogs do not rely on "safe center"',
     why: 'Browsers without it pin the dialog to the top. Center with auto margins on ::before and ::after.',
     files: /^games\/fuseline\.html$/,

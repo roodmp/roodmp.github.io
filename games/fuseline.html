@@ -113,6 +113,21 @@
             border: 1px solid var(--surface-border); background: var(--bg-secondary); color: var(--text-primary); font: 500 13px var(--font-sans); cursor: pointer; touch-action: manipulation;
         }
         .chip svg, .card svg { width: 18px; height: 18px; color: var(--c); flex-shrink: 0; }
+        .tall .pouch .chip:not(.slot) { padding: 0 6px; gap: 3px; }
+        .tall .pouch .chip svg { width: 16px; height: 16px; }
+        .tall .pouch .chip.evo .pair svg { width: 13px; height: 13px; }
+        .tall .pouch .pair { flex-direction: column; gap: 1px; }
+        .tall .pouch .pair svg + svg { margin: 0; }
+        .tall .pouch .chip { min-width: 34px; }
+        .tall .pouch .chip.slot { width: 34px; }
+        .pair { display: inline-flex; align-items: center; }
+        .pair svg + svg { margin-left: 2px; }
+        .chip.evo { border-color: rgba(124, 185, 126, 0.6); background: rgba(124, 185, 126, 0.12); }
+        .chip.evo .pair svg { width: 15px; height: 15px; }
+        .roomy .chip.evo { grid-template-columns: auto auto 1fr; }
+        .roomy .chip .pair { grid-row: span 2; }
+        .snug.roomy .chip .pair { grid-row: auto; }
+        .sheet em { font-style: normal; color: var(--success); }
         .chip.on { border-color: var(--c); background: var(--bg-hover); }
         .chip.slot { padding: 0; width: 38px; justify-content: center; }
         .chip .nm, .chip .ds { display: none; }
@@ -121,9 +136,9 @@
         /* Wide screens: actions stay put under the wave preview, the build is listed below */
         .wide .acts { order: 1; }
         .wide .pouch { order: 2; }
-        .wide .acts .start { flex: 1 1 100%; }
+        .wide .acts .start { flex: 1 1 0; }
         .wide .acts .btn.small { flex: 1 1 auto; }
-        .wide .acts .speed { flex: 0 0 auto; }
+        .wide .acts .btn.speed { flex: 0 0 auto; }
         .roomy .hud { font-size: 15px; gap: 16px; min-height: 40px; }
         .roomy .dock { gap: 12px; }
         .roomy .info { font-size: 15px; min-height: 44px; }
@@ -168,6 +183,8 @@
         }
         .card:hover { background: var(--bg-elevated); border-color: var(--c); }
         .card svg { width: 28px; height: 28px; grid-row: span 2; }
+        .card .pair { grid-row: span 2; flex-direction: column; gap: 4px; }
+        .card .pair svg { width: 22px; height: 22px; margin: 0; }
         .card .name { font-size: 16px; font-weight: 600; }
         .card .name small { margin-left: 8px; font: 500 13px var(--font-mono); color: var(--c); white-space: nowrap; }
         .card .desc { font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
@@ -199,6 +216,14 @@
             .how b { font-size: 15px; }
             .mode svg { height: 50px; }
         }
+        @media (max-width: 559px) and (max-height: 600px) {
+            .overlay { gap: 7px; }
+            .card { padding: 8px 12px; }
+            #draft .kicker { display: none; }
+            #draft .sheet .line { padding: 3px 8px; }
+            #over .duo .btn { padding: 0 16px; }
+            .overlay { padding-top: 10px; padding-bottom: 10px; }
+        }
 
         @media (min-width: 560px) and (max-height: 700px) {
             .how { grid-template-columns: repeat(3, 1fr); max-width: 780px; gap: 20px; }
@@ -217,6 +242,8 @@
         .sheet.full .line { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 9px 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--surface-border); font-size: 15px; }
         .sheet.full .line:last-child { border-bottom: 0; }
         .sheet.full svg { width: 22px; height: 22px; }
+        .sheet.full .pair { flex-direction: column; gap: 4px; }
+        .sheet.full .pair svg { width: 18px; height: 18px; margin: 0; }
         .sheet.full b { display: block; font-weight: 600; }
         .sheet.full span { font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
         .tiles { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 380px; }
@@ -233,13 +260,17 @@
             .card .fuse { justify-content: center; }
             .card .name small { display: block; margin: 3px 0 0; }
             .card .fuse { grid-column: 1; }
-            .card svg { grid-row: auto; }
+            .card svg, .card .pair { grid-row: auto; }
+            .card .pair { flex-direction: row; gap: 8px; }
+            .card .pair svg { width: 28px; height: 28px; }
             .sheet.full { max-width: 760px; grid-template-columns: 1fr 1fr; column-gap: 32px; }
             .sheet.full .line:last-child { border-bottom: 1px solid var(--surface-border); }
         }
         @media (max-height: 420px) {
             .overlay { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
             .overlay h2 { font-size: 1.1rem; }
+            #overBest { line-height: 1.2; }
+            .tiles b { font-size: 20px; }
             .card { padding: 10px 12px; row-gap: 3px; }
             .card svg { width: 22px; height: 22px; }
             .overlay .btn { height: 36px; }
@@ -261,6 +292,8 @@
         @media (prefers-reduced-motion: reduce) { .overlay.show, .hud .hurt { animation: none; } .xp i { transition: none; } }
         /* narrow phones: tighten the dock so nothing runs off the side */
         @media (max-width: 365px) {
+            .tall .pouch { gap: 3px; }
+            .tall .pouch .chip:not(.slot) { padding: 0 4px; min-width: 32px; }
             .hud { gap: 8px; }
             .acts .btn { padding: 0 9px; gap: 5px; font-size: 13px; }
             .tall .chip { padding: 0 5px; gap: 3px; min-width: 34px; }
@@ -349,11 +382,11 @@
     <div class="overlay show" id="menu" role="dialog" aria-modal="true" aria-label="Fuseline" tabindex="-1">
         <div class="kicker">Roguelite tower defense</div>
         <h1>Fuseline</h1>
-        <p>One kind of tower. Endless ways to make it fire.</p>
+        <p>One kind of tower. Endless waves. See how long your line holds.</p>
         <div class="how">
             <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="18.4" y="4" width="5" height="14" rx="2.5" fill="#F5F5F4"/><rect x="10" y="12" width="21" height="21" rx="3.5" fill="#F5F5F4"/><circle cx="20.5" cy="22.5" r="5" fill="#33332F"/></svg><span><b>Build</b>Place towers beside the path. Kills pay gold for more.</span></div>
-            <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Every upgrade changes how all your towers fire. You can hold 5 kinds.</span></div>
-            <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Some pairs combine into something stronger. Survive 20 waves.</span></div>
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Every upgrade changes all your towers. Hold 5 at once, plus any passives.</span></div>
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a matching pair to level 3 and they merge into one, freeing a slot.</span></div>
         </div>
         <div class="modes" id="modes" role="group" aria-label="Difficulty"></div>
         <button class="btn go" id="startBtn" type="button">Play</button>
@@ -382,14 +415,6 @@
         <div class="duo"><button class="btn go" id="againBtn" type="button">Run it back</button><button class="btn" id="overMenu" type="button">Change difficulty</button></div>
     </div>
 
-    <div class="overlay" id="won" role="dialog" aria-modal="true" aria-label="Victory" tabindex="-1">
-        <div class="kicker">20 waves cleared</div>
-        <h2>The line holds</h2>
-        <div class="tiles" id="wonStats"></div>
-        <div id="wonBuild"></div>
-        <div class="duo"><button class="btn go" id="endless" type="button">Keep going</button><button class="btn" id="wonAgain" type="button">New run</button><button class="btn" id="wonMenu" type="button">Change difficulty</button></div>
-    </div>
-
     <script>
     (() => {
         'use strict';
@@ -400,7 +425,8 @@
         const pick = a => a[Math.floor(Math.random() * a.length)];
 
         // ---------- Upgrades ----------
-        // Every upgrade applies to every tower. Copies stack.
+        // Every upgrade applies to every tower. Copies stack. Passives raise plain
+        // numbers and never take a slot; everything else is an ability and does.
         const MODS = {
             split:  { name: 'Split',  c: '#A78BDB', w: 10, desc: 'Every shot brings 1 extra at 40% damage', icon: 'M12 21v-8M12 13L5 4M12 13l7-9M12 13V3' },
             ember:  { name: 'Ember',  c: '#E8845A', w: 10, desc: 'Shots burn for 35% extra. Fire spreads on death', icon: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z' },
@@ -408,23 +434,25 @@
             storm:  { name: 'Storm',  c: '#E3D26F', w: 8,  desc: 'Hits arc to 1 more enemy at 40% damage', icon: 'M13 3L5 14h6l-1 7 8-11h-6z' },
             blast:  { name: 'Blast',  c: '#D4A857', w: 8,  desc: 'Hits splash 35% damage around the target', icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2' },
             lance:  { name: 'Lance',  c: '#86CDB4', w: 8,  desc: 'Shots pierce 1 more enemy', icon: 'M4 20L20 4M20 4h-7M20 4v7' },
-            rapid:  { name: 'Rapid',  c: '#F5F5F4', w: 10, desc: '+18% fire rate', icon: 'M5 6l6 6-6 6M13 6l6 6-6 6' },
-            heavy:  { name: 'Heavy',  c: '#B0AEA6', w: 10, desc: '+35% damage, fires 5% slower', icon: 'M5 10h14v10H5zM9 10V6h6v4' },
-            scope:  { name: 'Scope',  c: '#8BA7BD', w: 8,  desc: '+12% range, +8% crit chance', icon: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v6M12 16v6M2 12h6M16 12h6' },
+            rapid:  { name: 'Rapid',  c: '#F5F5F4', passive: 1, w: 10, desc: '+18% fire rate', icon: 'M5 6l6 6-6 6M13 6l6 6-6 6' },
+            heavy:  { name: 'Heavy',  c: '#B0AEA6', passive: 1, w: 10, desc: '+35% damage, fires 5% slower', icon: 'M5 10h14v10H5zM9 10V6h6v4' },
+            scope:  { name: 'Scope',  c: '#8BA7BD', passive: 1, w: 8,  desc: '+12% range, +8% crit chance', icon: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v6M12 16v6M2 12h6M16 12h6' },
             echo:   { name: 'Echo',   c: '#D58BB8', w: 6,  desc: 'Every 4th shot repeats once more', icon: 'M6 8a6 6 0 0 0 0 8M10 5a10 10 0 0 0 0 14M14 12h6M17 9v6' },
-            toll:   { name: 'Toll',   c: '#CDBB6A', w: 5,  desc: 'Kills pay 20% more gold', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10h5M9.5 14h5' },
+            toll:   { name: 'Toll',   c: '#CDBB6A', passive: 1, w: 5,  desc: 'Kills pay 20% more gold', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10h5M9.5 14h5' },
             acid:   { name: 'Acid',   c: '#A9C95A', w: 8,  desc: 'Hits also eat 1.5% of current health, up to 6%', icon: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.5 14.5a2.5 2.5 0 0 0 2.5 2.5' },
             mark:   { name: 'Mark',   c: '#E58A9B', w: 8,  desc: 'Each hit makes that enemy take 3% more damage, up to 30%', icon: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 11v2' },
             reaper: { name: 'Reaper', c: '#C3B4E6', w: 7,  desc: 'Finishes off enemies below 8% health', icon: 'M5 21L15 5M15 5C11 2 6 4 4 9c4-3 8-3 11-4z' },
             ambush: { name: 'Ambush', c: '#F0B27A', w: 8,  desc: 'The first hit on each enemy deals +150% damage', icon: 'M12 3l2.4 6.2L21 10l-5 4.2L17.5 21 12 17.3 6.5 21 8 14.2 3 10l6.6-.8z' },
             focus:  { name: 'Focus',  c: '#8FC7E8', w: 8,  desc: 'Each shot at the same target deals 8% more, up to 60%', icon: 'M12 4v16M8 8l4-4 4 4M8 14l4-4 4 4' },
-            slayer: { name: 'Slayer', c: '#D9A5A0', w: 7,  desc: '+40% damage to brutes and bosses', icon: 'M5 19L17 7M14 4h6v6M5 13l6 6M4 20l3-3' },
+            slayer: { name: 'Slayer', c: '#D9A5A0', passive: 1, w: 7,  desc: '+40% damage to brutes and bosses', icon: 'M5 19L17 7M14 4h6v6M5 13l6 6M4 20l3-3' },
             kick:   { name: 'Kickback', c: '#9FD3C7', w: 7, desc: 'Hits have an 8% chance to knock enemies back', icon: 'M20 12H6M11 7l-5 5 5 5M20 6v12' },
             nova:   { name: 'Nova',   c: '#F2D0F0', w: 7,  desc: 'Every 6th shot also bursts, hitting everything in range', icon: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' },
             mines:  { name: 'Mines',  c: '#C9A27E', w: 7,  desc: 'Towers drop a mine on the path every 6 seconds', icon: 'M12 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 7V3M12 3h4' },
             carry:  { name: 'Overkill', c: '#E0C3A0', w: 7, desc: 'Half the extra damage from a kill hits the next enemy', icon: 'M4 12h9M9 7l5 5-5 5M18 5v14' }
         };
-        // Own both halves and the fusion switches on for every tower
+        // Get both halves to level FUSE_AT and they merge into one upgrade. Abilities
+        // are used up, so a pair of them opens a slot. A passive half is kept.
+        const FUSE_AT = 3;
         const FUSIONS = [
             { name: 'Thermal Shock', a: 'ember', b: 'frost', desc: '+75% damage to enemies that are slowed and burning' },
             { name: 'Shatter',       a: 'frost', b: 'blast', desc: 'Slowed enemies explode when they die' },
@@ -432,7 +460,7 @@
             { name: 'Tempest',       a: 'storm', b: 'split', desc: 'Arcs reach 3 more enemies' },
             { name: 'Railgun',       a: 'lance', b: 'heavy', desc: 'Shots pierce everything' },
             { name: 'Barrage',       a: 'echo',  b: 'rapid', desc: 'Repeats twice as often' },
-            { name: 'Deadeye',       a: 'scope', b: 'heavy', desc: 'Crits deal 5x instead of 2.5x' },
+            { name: 'Deadeye',       a: 'mark',  b: 'scope', desc: 'Crits deal 5x instead of 2.5x' },
             { name: 'Plague',        a: 'acid',  b: 'ember', desc: 'Burning deals 60% more damage' },
             { name: 'Death Mark',    a: 'mark',  b: 'reaper', desc: 'Marked enemies are finished off at twice the health' },
             { name: 'Assassin',      a: 'ambush', b: 'scope', desc: 'The first hit on each enemy always crits' },
@@ -442,6 +470,11 @@
             { name: 'Minefield',     a: 'mines', b: 'blast', desc: 'Mines drop twice as fast and hit wider' },
             { name: 'Domino',        a: 'carry', b: 'lance', desc: 'All the extra damage carries over, to 3 enemies' }
         ];
+
+        // Fused upgrades sit in g.mods under their own name and level up like any other
+        const EVOS = {};
+        for (const f of FUSIONS) EVOS[f.name] = { name: f.name, c: '#7CB97E', w: 9, f, desc: f.desc };
+        const def = id => MODS[id] || EVOS[id];
 
         // ---------- Relics: rules for the whole run ----------
         const RELICS = {
@@ -506,8 +539,11 @@
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
         // how fast enemy health climbs each wave
-        const GROWTH = { easy: 1.3, normal: 1.35, hard: 1.38 };
+        const GROWTH = { easy: 1.23, normal: 1.28, hard: 1.31 };
         const FOE_COLOR = '#DB7A78';
+        // Runs have no last wave, so past wave 30 enemies speed up and shrug off
+        // damage based on their own health. Every line breaks eventually.
+        const late = w => Math.max(0, w - 30);
         const hpScale = w => Math.pow(GROWTH[g.mode], w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.02, Math.max(0, w - 10));
 
         function waveList(w) {
@@ -516,46 +552,63 @@
                 const r = Math.random();
                 q.push(w >= 7 && r < 0.09 ? 'mender' : w >= 5 && r < 0.21 ? 'splitter' : w >= 3 && r < 0.36 ? 'brute' : w >= 2 && r < 0.6 ? 'runner' : 'walker');
             }
-            if (w % 5 === 0) { q.splice(Math.floor(n * 0.5), 0, 'boss'); if (w >= 15) q.push('boss'); }
+            if (w % 5 === 0) { q.splice(Math.floor(n * 0.5), 0, 'boss'); for (let i = 15; i <= w; i += 15) q.push('boss'); }
             return q;
         }
 
         // ---------- Run state ----------
-        const GOAL = 20;
-        let state = 'menu';     // menu | build | wave | draft | paused | over | won
+        let state = 'menu';     // menu | build | wave | draft | paused | over
         let back = 'build';     // where pause returns to
         let g = null, hover = null, sel = null, peek = null, after = 'build', speed = 1, cursor = null;
 
-        const KINDS = 5;        // different upgrades one run can hold, so builds stay distinct
+        const KINDS = 5;        // ability slots, so builds stay distinct. Passives are free
         let mode = 'normal', offer = {};
         const deal = () => { for (const k in LEVELS) offer[k] = pick(MAPS.filter(q => q.level === k && q !== offer[k])); };
         deal();
-        const xpNeed = l => Math.round(9 + (l - 1) * 2.4);
+        const xpNeed = l => Math.round(8 + (l - 1) * 1.7);
         const has = id => g.relics[id] || 0;
 
         function newRun() {
             g = {
                 map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], power: 0, stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
-                spawnT: 0, bestBefore: best(0), kills: 0, time: 0, endless: false, bonus: 0
+                towers: [], mods: {}, fused: [], parts: {}, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
+                spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
             sel = peek = null; livesWas = 20;
             retune();
         }
 
         const towerCost = () => Math.round(50 * Math.pow(1.17, Math.max(0, g.towers.length - 1)) * (has('builder') ? 0.65 : 1));
-        const powerCost = () => Math.round(60 * Math.pow(1.32, g.power));
         const towerAt = (x, y) => g.towers.find(t => t.x === x && t.y === y);
         const free = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !g.map.cells.has(x + ',' + y) && !towerAt(x, y);
         const touching = (a, b) => a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 
+        const abilities = () => Object.keys(g.mods).filter(id => !def(id).passive);
+        const passives = () => Object.keys(g.mods).filter(id => def(id).passive);
+        // an ability that went into a fusion is gone for the rest of the run
+        const spent = id => !MODS[id]?.passive && g.fused.some(q => EVOS[q].f.a === id || EVOS[q].f.b === id);
+        const ready = () => FUSIONS.filter(f => !g.mods[f.name] && g.mods[f.a] >= FUSE_AT && g.mods[f.b] >= FUSE_AT);
+        // fusions this upgrade is still working toward with something you hold
+        const toward = id => EVOS[id] ? [] : FUSIONS.filter(f => (f.a === id && g.mods[f.b]) || (f.b === id && g.mods[f.a])).filter(f => !g.mods[f.name] && !spent(id));
+        // a fused upgrade carries the levels of both halves, plus its own
+        function levelOf(id) {
+            let n = g.mods[id] || 0;
+            for (const q of g.fused) { const f = EVOS[q].f; if (f.a === id || f.b === id) n += (g.parts[q][id] || 0) + g.mods[q] - 1; }
+            return n;
+        }
+        function fuse(f) {
+            const part = g.parts[f.name] = {};
+            for (const id of [f.a, f.b]) if (!MODS[id].passive) { part[id] = g.mods[id]; delete g.mods[id]; }
+            g.mods[f.name] = 1;
+        }
+
         // Work out what towers fire. Runs whenever an upgrade or the layout changes.
         function retune() {
-            const n = id => g.mods[id] || 0, s = g.stats, was = g.fused;
-            g.fused = FUSIONS.filter(f => n(f.a) && n(f.b)).map(f => f.name);
+            const n = levelOf, s = g.stats, was = g.fused;
+            g.fused = Object.keys(g.mods).filter(id => EVOS[id]);
             for (const f of g.fused) if (!was.includes(f)) note(COLS / 2 - 0.5, ROWS / 2 - 0.5, f + '!', '#7CB97E', 1.8, g.notes.filter(q => q.max === 1.8).length % 4 + 1);
             const F = name => g.fused.includes(name);
-            s.dmg = 10 * (1 + 0.25 * g.power) * (1 + 0.35 * n('heavy')) * (has('glass') ? 2 : 1);
+            s.dmg = 10 * (1 + 0.35 * n('heavy')) * (has('glass') ? 2 : 1);
             s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
             s.range = 1.95 * (1 + 0.12 * Math.min(8, n('scope')));
             s.crit = Math.min(0.8, 0.08 * n('scope'));
@@ -570,9 +623,9 @@
             s.splashDmg = 0.35 * Math.max(1, Math.sqrt(n('blast')));
             s.pierce = F('Railgun') ? 99 : n('lance');
             s.echo = Math.min(8, n('echo') * (F('Barrage') ? 2 : 1));
-            s.acid = Math.min(0.06, 0.015 * n('acid'));
+            s.acid = Math.min(0.06, 0.015 * n('acid')) / (1 + 0.1 * late(g.wave));
             s.mark = 0.03 * n('mark');
-            s.reap = n('reaper') ? Math.min(0.24, 0.04 + 0.04 * n('reaper')) : 0;
+            s.reap = n('reaper') ? Math.min(0.24, 0.04 + 0.04 * n('reaper')) / (1 + 0.1 * late(g.wave)) : 0;
             s.ambush = 1.5 * n('ambush');
             s.focus = 0.08 * n('focus');
             s.slayer = 0.4 * n('slayer');
@@ -580,7 +633,7 @@
             s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
             s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 3 : 6; s.mineR = F('Minefield') ? 1.15 : 0.8;
             s.carry = n('carry') ? (F('Domino') ? 1 : Math.min(1, 0.5 * n('carry'))) : 0;
-            s.colors = Object.keys(g.mods).filter(k => k !== 'heavy' && k !== 'rapid' && k !== 'toll' && k !== 'slayer').map(k => MODS[k].c);
+            s.colors = Object.keys(MODS).filter(k => !MODS[k].passive && n(k)).map(k => MODS[k].c);
             if (!s.colors.length) s.colors = ['#F5F5F4'];
             for (const t of g.towers) {
                 const near = g.towers.filter(o => touching(t, o)).length;
@@ -600,14 +653,6 @@
             sel = null;
             return true;
         }
-        function powerUp() {
-            const c = powerCost();
-            if (g.gold < c) return false;
-            g.gold -= c; g.power++;
-            for (const t of g.towers) t.pop = 1;
-            retune(); sound('capture');
-            return true;
-        }
         function sell(t) {
             // full price while planning, so you can rethink the whole board
             g.gold += Math.round(t.spent * (state === 'build' ? 1 : 0.6));
@@ -616,7 +661,7 @@
         }
         function startWave() {
             if (state !== 'build') return;
-            g.wave++; g.queue = g.next; g.spawnT = 0.3; peek = null;
+            g.wave++; g.queue = g.next; retune(); g.spawnT = 0.3; peek = null;
             state = 'wave'; sound('powerup'); ui();
         }
 
@@ -625,11 +670,14 @@
             g.gold += income; g.shots.length = 0;
             note(COLS / 2 - 0.5, ROWS / 2 - 0.5, 'Wave clear  +' + income + 'g', '#F5F5F4', 1.8);
             sound('win');
-            if (g.wave % 5 === 0) g.drafts.unshift('relic');
+            if (g.wave % 5 === 0) {
+                g.drafts.unshift('relic');
+                // bosses bring back any fusion you put off
+                g.passed.clear(); if (ready().length) g.drafts.unshift('fuse');
+            }
             g.next = waveList(g.wave + 1);
             state = after = 'build';
             best(g.wave);
-            if (g.wave === GOAL && !g.endless) { state = 'won'; fillEnd('won'); show('won'); return; }
             nextDraft();
         }
 
@@ -643,13 +691,16 @@
             return pool[pool.length - 1];
         }
         function rollCards(kind) {
-            const out = [], mine = new Set(Object.keys(g.mods));
-            const pool = mine.size >= KINDS ? [...mine] : Object.keys(MODS);
+            if (kind === 'fuse') return ready().slice(0, 3).map(f => ({ id: f.name, fuse: f }));
+            const out = [], full = abilities().length >= KINDS;
+            const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused];
+            // what you hold, and what it can fuse with, turns up more often
+            const lean = id => (def(id).passive ? 0.7 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 3 : 1);
             const relics = Object.keys(RELICS).filter(id => RELICS[id].again || !has(id));
             while (out.length < 3) {
                 const relic = relics.length && (kind === 'relic' || (g.level > 2 && Math.random() < 0.16));
                 const id = relic ? weighted(relics, p => RELICS[p].w)
-                    : weighted(pool, p => MODS[p].w * (FUSIONS.some(f => (f.a === p && mine.has(f.b)) || (f.b === p && mine.has(f.a))) ? 2.4 : 1));
+                    : weighted(pool, p => def(p).w * lean(p));
                 if (out.some(c => c.id === id)) { if (relic && relics.length <= 3) break; continue; }
                 out.push({ id, relic: !!relic });
             }
@@ -657,28 +708,45 @@
         }
         function nextDraft() {
             if (!g.drafts.length) { state = after; show(null); last = performance.now(); ui(); return; }
-            state = 'draft'; openedAt = performance.now();
             cards = rollCards(g.drafts[0]);
+            if (!cards.length) { g.drafts.shift(); nextDraft(); return; }
+            state = 'draft'; openedAt = performance.now();
             drawCards(); show('draft');
         }
         function drawCards() {
-            const relic = g.drafts[0] === 'relic', mine = new Set(Object.keys(g.mods));
-            $('draftKicker').textContent = relic ? 'Boss defeated' : 'Level up' + (g.drafts.length > 1 ? ' (' + g.drafts.length + ' picks left)' : '');
-            $('draftTitle').textContent = relic ? 'Choose a relic' : 'Choose an upgrade';
+            const kind = g.drafts[0], relic = kind === 'relic', merge = kind === 'fuse';
+            $('draftKicker').textContent = relic ? 'Boss defeated' : merge ? 'Fusion ready' : 'Level up' + (g.drafts.length > 1 ? ' (' + g.drafts.length + ' picks left)' : '');
+            $('draftTitle').textContent = relic ? 'Choose a relic' : merge ? (cards.length > 1 ? 'Choose a fusion' : 'Combine these two?') : 'Choose an upgrade';
             sheet($('have'), false, true);
             const wrap = $('cards'); wrap.innerHTML = '';
             cards.forEach((c, i) => {
-                const d = c.relic ? RELICS[c.id] : MODS[c.id], col = c.relic ? (d.cursed ? '#E89390' : '#F5F5F4') : d.c;
-                const f = c.relic ? [] : FUSIONS.filter(q => (q.a === c.id && mine.has(q.b)) || (q.b === c.id && mine.has(q.a))).filter(q => !g.fused.includes(q.name));
+                const d = c.relic ? RELICS[c.id] : def(c.id), col = c.relic ? (d.cursed ? '#E89390' : '#F5F5F4') : d.c, lv = g.mods[c.id] || 0;
+                let tag, desc = d.desc, foot = [];
+                if (c.relic) tag = d.cursed ? 'cursed relic' : 'relic';
+                else if (c.fuse) {
+                    const [a, b] = [MODS[c.fuse.a], MODS[c.fuse.b]], kept = a.passive ? a : b.passive ? b : null;
+                    tag = a.name + ' + ' + b.name;
+                    foot = [kept ? `Replaces ${(kept === a ? b : a).name}. You keep ${kept.name}` : 'Opens a slot for a new upgrade'];
+                } else {
+                    tag = (d.passive ? 'passive, ' : '') + (lv ? 'level ' + (lv + 1) : d.passive ? 'no slot' : 'new, slot ' + (abilities().length + 1) + ' of ' + KINDS);
+                    if (d.f) desc = `+1 level of ${MODS[d.f.a].name} and ${MODS[d.f.b].name}`;
+                    foot = toward(c.id).filter(f => lv < FUSE_AT || g.mods[f.a === c.id ? f.b : f.a] < FUSE_AT).map(f => progress(f, c.id));
+                }
                 const b = document.createElement('button');
                 b.className = 'card'; b.style.setProperty('--c', col);
-                b.innerHTML = svg(c.relic ? RELIC_ICON : d.icon) + `<div class="name">${d.name}<small>${c.relic ? (d.cursed ? 'cursed relic' : 'relic') : (g.mods[c.id] ? 'level ' + (g.mods[c.id] + 1) : 'new, ' + (Object.keys(g.mods).length + 1) + ' of ' + KINDS)}</small></div><div class="desc">${d.desc}</div>`
-                    + (f.length ? `<div class="fuse">${svg(FUSE_ICON)}<span>Fuses with ${f.map(q => MODS[q.a === c.id ? q.b : q.a].name + ': ' + q.name).join(', ')}</span></div>` : '') + `<kbd>${i + 1}</kbd>`;
+                b.innerHTML = (c.relic ? svg(RELIC_ICON) : icon(c.id)) + `<div class="name">${d.name}<small>${tag}</small></div><div class="desc">${desc}</div>`
+                    + (foot.length ? `<div class="fuse">${svg(FUSE_ICON)}<span>${foot.join('<br>')}</span></div>` : '') + `<kbd>${i + 1}</kbd>`;
                 b.addEventListener('click', () => choose(i));
                 wrap.appendChild(b);
             });
-            $('reroll').innerHTML = `Reroll<span class="price">${g.rerollCost}<i>gold</i></span>`;
-            $('reroll').disabled = g.gold < g.rerollCost;
+            $('reroll').innerHTML = merge ? 'Not yet' : `Reroll<span class="price">${g.rerollCost}<i>gold</i></span>`;
+            $('reroll').disabled = !merge && g.gold < g.rerollCost;
+        }
+        // "Thermal Shock: Ember 2/3, Frost 1/3", or what this pick would finish
+        function progress(f, id) {
+            const lv = q => Math.min(FUSE_AT, g.mods[q] || 0), other = f.a === id ? f.b : f.a;
+            if (state === 'draft' && lv(id) === FUSE_AT - 1 && lv(other) === FUSE_AT) return `Completes ${f.name} with ${MODS[other].name}`;
+            return `${f.name}: ${[id, other].map(q => `${MODS[q].name} ${lv(q)}/${FUSE_AT}`).join(', ')}`;
         }
         function choose(i, force) {
             if (state !== 'draft' || !cards[i] || (!force && tooSoon())) return;
@@ -686,13 +754,22 @@
             if (c.relic) {
                 g.relics[c.id] = has(c.id) + 1;
                 if (c.id === 'mend') g.lives += 6;
-            } else { g.mods[c.id] = (g.mods[c.id] || 0) + 1; for (const t of g.towers) t.pop = 1; }
+            } else {
+                if (c.fuse) fuse(c.fuse); else g.mods[c.id] = (g.mods[c.id] || 0) + 1;
+                for (const t of g.towers) t.pop = 1;
+            }
             retune();
-            sound(c.relic ? 'win' : 'capture');
+            sound(c.relic || c.fuse ? 'win' : 'capture');
             g.drafts.shift();
+            if (g.drafts[0] !== 'fuse' && ready().some(f => !g.passed.has(f.name))) g.drafts.unshift('fuse');
             nextDraft();
         }
         function reroll() {
+            if (state === 'draft' && g.drafts[0] === 'fuse') {
+                if (tooSoon()) return;
+                for (const f of ready()) g.passed.add(f.name);
+                g.drafts.shift(); sound('click'); nextDraft(); return;
+            }
             if (state !== 'draft' || g.gold < g.rerollCost || tooSoon()) return;
             g.gold -= g.rerollCost; g.rerollCost += 10;
             cards = rollCards(g.drafts[0]); drawCards(); sound('click');
@@ -701,7 +778,7 @@
         // ---------- Combat ----------
         function spawn(type, d = 0) {
             const f = FOES[type], hp = f.hp * 0.85 * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1);
-            const e = { type, d, hp, max: hp, sp: f.sp * (has('redmoon') ? 1.25 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0 };
+            const e = { type, d, hp, max: hp, sp: f.sp * (1 + 0.03 * late(g.wave)) * (has('redmoon') ? 1.25 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0 };
             [e.x, e.y] = along(g.map, d);
             g.foes.push(e);
             return e;
@@ -720,8 +797,9 @@
                 // a share of current health, kept apart from burn and at most 10 times a second
                 if (st.acid && !(e.acidT > g.time)) { e.acidT = g.time + 0.1; e.hp -= Math.max(0, e.hp) * st.acid * (e.type === 'boss' ? 0.25 : 1); }
                 if (st.kick && !(e.kickT > g.time) && Math.random() < st.kick) {
-                    e.kickT = g.time + 1.2; e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
-                    if (g.fused.includes('Lockdown')) { e.slow = e.type === 'boss' ? 0.6 : 0.97; e.slowT = 1; }
+                    e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // each knock makes the next one take longer, so nothing is held forever
+                    e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
+                    if (g.fused.includes('Lockdown')) e.iceT = g.time + 1;
                 }
             }
             if (g.fused.includes('Thermal Shock') && e.slowT > 0 && e.burn > 0) amt *= 1.75;
@@ -868,7 +946,8 @@
                     e.healT = 1.6; ring(e.x, e.y, 1.1, '#C97373');
                     for (const o of g.foes) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 1.1) o.hp = Math.min(o.max, o.hp + o.max * 0.1);
                 }
-                e.d += e.sp * (1 - e.slow) * dt;
+                // frozen runs on its own clock, so later hits cannot stretch it
+                e.d += e.sp * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow)) * dt;
                 if (e.d >= g.map.len) {
                     e.dead = true;
                     g.lives -= FOES[e.type].dmg * (has('glass') ? 2 : 1);
@@ -1066,6 +1145,10 @@
 
         // ---------- HUD and dock ----------
         const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+        // a fused upgrade wears both of its halves
+        const icon = id => MODS[id] ? svg(MODS[id].icon) : '<span class="pair">' + [EVOS[id].f.a, EVOS[id].f.b].map(q => svg(MODS[q].icon).replace('<svg', `<svg style="color:${MODS[q].c}"`)).join('') + '</span>';
+        const PASSIVE_ICON = 'M12 5v14M5 12h14';
+        const named = id => def(id).name + (g.mods[id] > 1 ? ' x' + g.mods[id] : '');
         const FOE_ICON = {
             walker: '<circle cx="12" cy="12" r="8"/>', runner: '<path d="M21 12L6 20.5v-17z"/>', brute: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>',
             splitter: '<path d="M10.8 2.6v18.8L1.6 12zM13.2 2.6v18.8l9.2-9.4z"/>',
@@ -1077,18 +1160,18 @@
         const foeRow = q => `<span class="foes" role="img" aria-label="${waveText(q)}">` + Object.entries(tally(q)).map(([t, k]) => `<span class="foe ${t}" title="${FOES[t].label}">${foeIcon(t)}${t === 'boss' && k === 1 ? 'Boss' : k}</span>`).join('') + '</span>';
         // every upgrade, fusion and relic in the run, with what each one does
         function sheet(el, full, short) {
-            const row = (icon, col, name, desc) => `<div class="line" style="--c:${col}">${icon}<div><b>${name}</b>${full ? `<span>${desc}</span>` : ''}</div></div>`;
+            const row = (pic, col, name, desc) => `<div class="line" style="--c:${col}">${pic}<div><b>${name}</b>${full ? `<span>${desc}</span>` : ''}</div></div>`;
             el.className = full ? 'sheet full' : 'sheet';
-            el.innerHTML = Object.keys(g.mods).map(id => row(svg(MODS[id].icon), MODS[id].c, MODS[id].name + (g.mods[id] > 1 ? ' x' + g.mods[id] : ''), MODS[id].desc)).join('')
-                + (short ? '' : g.fused.map(n => row(svg(FUSE_ICON), '#7CB97E', n, FUSIONS.find(f => f.name === n).desc)).join('')
-                + Object.keys(g.relics).filter(id => id !== 'mend').map(id => row(svg(RELIC_ICON), RELICS[id].cursed ? '#C97373' : '#F5F5F4', RELICS[id].name, RELICS[id].desc)).join(''));
+            const about = id => EVOS[id] ? `${MODS[EVOS[id].f.a].name} and ${MODS[EVOS[id].f.b].name}, fused. ${def(id).desc}` : def(id).desc + (full ? toward(id).map(f => `. <em>${progress(f, id)}</em>`).join('') : '');
+            el.innerHTML = [...abilities(), ...passives()].map(id => row(icon(id), def(id).c, named(id), about(id))).join('')
+                + (short ? '' : Object.keys(g.relics).filter(id => id !== 'mend').map(id => row(svg(RELIC_ICON), RELICS[id].cursed ? '#C97373' : '#F5F5F4', RELICS[id].name, RELICS[id].desc)).join(''));
         }
         let hudKey = '', livesWas = 20;
         function hud() {
             const key = [g.gold, g.lives, g.wave, g.level, g.xp, state, speed].join();
             if (key === hudKey) return;
             hudKey = key;
-            $('hWave').textContent = Math.max(1, g.wave + (state === 'wave' || state === 'paused' && back === 'wave' ? 0 : 1)) + (g.endless ? '' : '/' + GOAL);
+            $('hWave').textContent = Math.max(1, g.wave + (state === 'wave' || state === 'paused' && back === 'wave' ? 0 : 1));
             $('hGold').textContent = g.gold; $('hLives').textContent = g.lives;
             if (g.lives < livesWas) { const l = $('hLives').parentNode; l.classList.remove('hurt'); void l.offsetWidth; l.classList.add('hurt'); }
             livesWas = g.lives;
@@ -1107,9 +1190,9 @@
         }
         function chip(id, extra, fn, label) {
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'chip ' + extra; b.style.setProperty('--c', MODS[id].c);
-            b.innerHTML = svg(MODS[id].icon) + (label || '');
-            b.title = MODS[id].name + ': ' + MODS[id].desc; b.setAttribute('aria-label', b.title);
+            b.type = 'button'; b.className = 'chip ' + extra; b.style.setProperty('--c', def(id).c);
+            b.innerHTML = icon(id) + (label || '');
+            b.title = def(id).name + ': ' + def(id).desc; b.setAttribute('aria-label', b.title);
             b.addEventListener('click', () => { fn(); ui(); });
             return b;
         }
@@ -1125,8 +1208,16 @@
             let say = '';
             const done = () => { info.innerHTML = '<div>' + say + '</div>'; };
             row.innerHTML = ''; acts.innerHTML = '';
-            for (const id in g.mods) row.appendChild(chip(id, peek === id ? 'on' : '', () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${MODS[id].name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${MODS[id].desc}</span>`));
-            for (let i = Object.keys(g.mods).length; i < KINDS; i++) { const d = document.createElement('span'); d.className = 'chip slot empty'; d.innerHTML = '<span class="nm">Open slot</span>'; row.appendChild(d); }
+            const slots = abilities(), pas = passives();
+            for (const id of slots) row.appendChild(chip(id, (EVOS[id] ? 'evo ' : '') + (peek === id ? 'on' : ''), () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${def(id).name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${def(id).desc}</span>`));
+            for (let i = slots.length; i < KINDS; i++) { const d = document.createElement('span'); d.className = 'chip slot empty'; d.innerHTML = '<span class="nm">Open slot</span>'; row.appendChild(d); }
+            if (pas.length) {
+                const b = document.createElement('button'), all = pas.map(named).join(', ');
+                b.type = 'button'; b.className = 'chip' + (peek === 'passives' ? ' on' : ''); b.style.setProperty('--c', '#B0AEA6');
+                b.innerHTML = svg(PASSIVE_ICON) + `<span class="nm">Passives</span><em>${pas.length}</em><span class="ds">${all}</span>`; b.setAttribute('aria-label', 'Passives: ' + all);
+                b.addEventListener('click', () => { peek = peek === 'passives' ? null : 'passives'; sel = null; ui(); });
+                row.appendChild(b);
+            }
             const relics = Object.keys(g.relics).filter(id => id !== 'mend');
             if (relics.length) {
                 const b = document.createElement('button');
@@ -1148,19 +1239,19 @@
                 done(); return;
             }
             if (peek === 'relics') say = '<b>Relics</b> ' + relics.map(id => RELICS[id].name).join(', ') + '. Pause to read them';
-            else if (peek) {
-                const f = FUSIONS.filter(q => g.fused.includes(q.name) && (q.a === peek || q.b === peek));
-                say = `<b>${MODS[peek].name}${g.mods[peek] > 1 ? ' x' + g.mods[peek] : ''}</b> ${MODS[peek].desc}` + (f.length ? `. <span class="fused">${f.map(q => q.name).join(', ')}</span>` : '');
+            else if (peek === 'passives') say = '<b>Passives</b> ' + pas.map(named).join(', ');
+            else if (peek && g.mods[peek]) {
+                const f = toward(peek)[0];
+                say = `<b>${named(peek)}</b> ${def(peek).desc}` + (f ? `. <span class="fused">${progress(f, peek)}</span>` : '');
             } else if (state === 'build') say = g.towers.length ? foeRow(g.next) : '<b>Place your first tower</b><br>Pick a spot where it can reach the path twice';
             else say = g.fused.length ? `<span class="fused">${g.fused.join(', ')}</span>` : 'Kills fill the bar. Each level is an upgrade for every tower';
             if (state === 'build') { const b = button('Start wave ' + (g.wave + 1), 'go start', startWave); b.disabled = !g.towers.length; acts.appendChild(b); }
-            const p = button('+25% damage', state === 'build' ? 'small' : '', powerUp, powerCost()); p.title = 'Every tower deals 25% more damage'; acts.appendChild(p);
             const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
             done();
         }
 
         // ---------- Flow ----------
-        const overlays = ['menu', 'draft', 'pause', 'over', 'won'];
+        const overlays = ['menu', 'draft', 'pause', 'over'];
         function show(id) {
             overlays.forEach(o => $(o).classList.toggle('show', o === id));
             document.body.classList.toggle('covered', !!id);
@@ -1199,7 +1290,7 @@
         function resume() { if (state === 'paused') { state = back; show(null); last = performance.now(); ui(); } }
         function fillEnd(id) {
             const top = [...g.towers].sort((a, b) => b.kills - a.kills)[0];
-            const cleared = id === 'won' ? g.wave : Math.max(0, g.wave - 1);
+            const cleared = Math.max(0, g.wave - 1);
             $(id + 'Stats').innerHTML = [[cleared, cleared === 1 ? 'wave' : 'waves'], [g.kills, 'kills'], [g.level, 'level'], [top ? top.kills : 0, 'best tower']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
             sheet($(id + 'Build'), false);
         }
@@ -1213,10 +1304,8 @@
         }
 
         $('startBtn').addEventListener('click', begin);
-        for (const id of ['overMenu', 'wonMenu']) $(id).addEventListener('click', home);
+        $('overMenu').addEventListener('click', home);
         $('againBtn').addEventListener('click', begin);
-        $('wonAgain').addEventListener('click', begin);
-        $('endless').addEventListener('click', () => { if (state !== 'won') return; g.endless = true; after = 'build'; nextDraft(); });
         $('resumeBtn').addEventListener('click', resume);
         $('quitBtn').addEventListener('click', () => { if (state === 'paused') { g.wave = Math.max(1, g.wave); lose(); } });
         $('reroll').addEventListener('click', reroll);
@@ -1292,8 +1381,8 @@ if (LEVELS[read('bridgeTowerMode')]) mode = read('bridgeTowerMode');
 
         // test hook for automated checks
         window.__td = {
-            get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, MAPS, COLS, ROWS,
-            begin, startWave, build, sell, powerUp, powerCost, free, towerCost, tap, retune, choose: i => choose(i, true), ui, endless() { g.endless = true; after = 'build'; nextDraft(); },
+            get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, EVOS, levelOf, ready, skip: reroll, set opened(v) { openedAt = v; }, MAPS, COLS, ROWS,
+            begin, startWave, build, sell, free, towerCost, tap, retune, choose: i => choose(i, true), ui, nextDraft,
             step(dt) { if (state === 'wave') { update(dt); fade(dt); } }, get wide() { return wide; }, get cell() { return cell; }
         };
     })();

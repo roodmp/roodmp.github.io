@@ -23,7 +23,7 @@ This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed v
 - Gravity Run (games/gravity-run.html): Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
 - Agent Workflow Visualizer (agent-workflow-visualizer.html): interactive agent pipeline diagram
 - Design System v2 preview (design-system-v2.html): living style guide for the site's design tokens
-- Fuseline (games/fuseline.html): minimalist roguelite tower defense. One tower type; stackable upgrades (`MODS`, max `KINDS` different ones per run) apply to every tower, pairs fuse (`FUSIONS`), relics change the rules (`RELICS`), kills give XP for drafts, 20 waves then endless. Difficulty picks the map (`MAPS` by `level`): longer paths are easier
+- Fuseline (games/fuseline.html): minimalist roguelite tower defense. One tower type; upgrades (`MODS`) stack and apply to every tower. Abilities fill `KINDS` slots; `passive` ones are free. Two halves at level `FUSE_AT` merge into one (`FUSIONS`), using up the abilities and opening a slot. Relics change the rules (`RELICS`), kills give XP for drafts, waves are endless, and gold only buys towers and rerolls (no paid damage). Difficulty picks the map (`MAPS` by `level`): longer paths are easier
 - Easter egg game - Red Panda Flappy (games/red-panda-flappy.html)
 
 ## Architecture & Structure
