@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Bridge Defender: roguelike wave shooter: hold the bridge, grow your squad through gates, collect XP, level up and fuse runes into a build -->
+<!-- Page: Bridge Defender: roguelike wave shooter: hold the bridge, bend your shots through prisms, free prisoners, collect XP, level up and fuse runes into a build -->
 <html lang="en" class="dark">
 
 <head>
@@ -472,11 +472,11 @@
                     <p>Hold the bridge. Your squad fires on its own. You steer it, collect XP, and fuse runes into a build that breaks the bridge.</p>
                     <div class="how">
                         <b>MOVE</b><span>Drag, mouse, or &larr; &rarr; / A D</span>
-                        <b>GATES</b><span>Walk through blue to grow. Shoot gates to raise their number.</span>
+                        <b>PRISMS</b><span>Fire through one to change your shots. Walk through it to keep the effect.</span>
+                        <b>CAGES</b><span>Shoot cages open to free soldiers who join you.</span>
                         <b>LEVEL</b><span>Kills drop green XP. Steer over it to level up and pick a rune.</span>
                         <b>FUSE</b><span>Certain pairs of runes unlock a fusion. Watch for the green hints.</span>
                         <b>LOSE</b><span>Anything that gets past costs you soldiers. Zero soldiers ends the run.</span>
-                        <b>PAUSE</b><span>P, Esc, or the pause button. M mutes.</span>
                     </div>
                     <button class="btn" id="startBtn">Defend</button>
                     <p id="bestLine" style="font-family: var(--font-mono); font-size: var(--text-xs);"></p>
@@ -544,7 +544,7 @@
             deck: '#2A2A27', plank: 'rgba(255,255,255,0.035)', rail: '#3D566E', post: '#4A6785',
             squad: '#B9C9D7', squadCore: '#F0F4F7', bullet: '#DCE4EB',
             enemy: '#E8845A', runner: '#F4A989', brute: '#C97373', splitter: '#D4A857', boss: '#B54E2A',
-            gateGood: '#6B8CAE', gateBad: '#C97373', gateMul: '#7CB97E',
+           
             text: '#F5F5F4', dim: '#A8A8A4', faint: '#6B6B67'
         };
 
@@ -571,7 +571,7 @@
             const fx = x => BRIDGE_L + (x - old.L) / (old.R - old.L) * (BRIDGE_R - BRIDGE_L);
             const fy = y => y * H / old.H;
             g.x = fx(g.x); g.targetX = fx(g.targetX); pointerX = null;
-            for (const list of [g.enemies, g.bullets, g.gems, g.particles, g.floats]) for (const o of list) { o.x = fx(o.x); o.y = fy(o.y); }
+            for (const list of [g.enemies, g.bullets, g.gems, g.cages, g.freed, g.particles, g.floats]) for (const o of list) { o.x = fx(o.x); o.y = fy(o.y); }
             for (const gt of g.gates) { gt.x0 = fx(gt.x0); gt.x1 = fx(gt.x1); gt.y = fy(gt.y); }
             g.arcs.length = 0;
         }
@@ -646,8 +646,8 @@
               desc: 'Shots spread and bounce off the railings, +30% damage per bounce', apply: s => s.bounce += 1 },
             { id: 'chain', name: 'Arc Rounds', glyph: 'ϟ', rarity: 'rare', max: 3,
               desc: 'Hits can arc lightning to 2 nearby enemies', apply: s => s.chain += 1 },
-            { id: 'gate', name: 'Gate Engineer', glyph: '▥', rarity: 'rare', max: 3,
-              desc: 'Gates spawn +3 higher and grow 2× faster when shot', apply: s => s.gateLvl += 1 },
+            { id: 'gate', name: 'Prism Engineer', glyph: '▥', rarity: 'rare', max: 3,
+              desc: 'Prism effects are 40% stronger and stay with you 3s longer', apply: s => s.gateLvl += 1 },
             { id: 'recruit', name: 'Recruiter', glyph: '☺', rarity: 'rare', max: 4,
               desc: 'Every 10 kills adds a soldier (stacks faster)', apply: s => s.recruit += 1 },
             { id: 'boom', name: 'Explosive Rounds', glyph: '✹', rarity: 'epic', max: 3,
@@ -657,8 +657,8 @@
             { id: 'wall', name: 'Barricade', glyph: '▬', rarity: 'epic', max: 99,
               desc: g => `A wall across the bridge soaks the next ${wallHp(g)} soldiers of damage`, apply: (s, g) => g.barricade += wallHp(g) },
             // cursed: big upside, real cost
-            { id: 'pact', name: 'Red Pact', glyph: '⛧', rarity: 'cursed', max: 1,
-              desc: 'Red gates now give soldiers. Half your squad leaves right now', apply: (s, g) => { s.pact = 1; g.soldiers = Math.max(1, Math.ceil(g.soldiers / 2)); } },
+            { id: 'pact', name: 'Dark Prism', glyph: '⛧', rarity: 'cursed', max: 1,
+              desc: 'Prism effects stay with you twice as long. Enemies gain twice as much from prisms', apply: s => s.pact = 1 },
             { id: 'glass', name: 'Glass Cannon', glyph: '◇', rarity: 'cursed', max: 1,
               desc: 'Double damage. You also lose twice as many soldiers', apply: s => s.glass = 1 },
             { id: 'skeleton', name: 'Skeleton Crew', glyph: '☠', rarity: 'cursed', max: 1,
@@ -697,10 +697,10 @@
                          burn: 0, bounce: 0, chain: 0, magnet: 0, xpMul: 1 },
                 picks: {},
                 level: 1, xp: 0, need: xpNeed(1), gold: 0, gems: [], arcs: [], ring: 0, clearT: 0, shops: 0,
-                enemies: [], bullets: [], gates: [], particles: [], floats: [],
+                enemies: [], bullets: [], gates: [], cages: [], freed: [], infuse: {}, row: 0, particles: [], floats: [],
                 fireTimer: 0, sentryTimer: 0, scroll: 0, scrollPost: 0, shake: 0, flash: 0,
                 barricade: 0, rerolls: 1, recruitCount: 0,
-                spawnQueue: [], spawnTimer: 0, gateTimes: [], waveTime: 0, waveActive: false, banner: 0,
+                spawnQueue: [], spawnTimer: 0, prismTimes: [], cageTimes: [], waveTime: 0, waveActive: false, banner: 0,
                 addSoldiers(n) {
                     this.soldiers = Math.max(0, Math.round(this.soldiers + n));
                     this.peak = Math.max(this.peak, this.soldiers);
@@ -780,8 +780,9 @@
             g.spawnTimer = 1.2;
             g.waveTime = 0;
             const dur = count * g.spawnGap;
-            g.gateTimes = [1.5, dur * 0.45 + 1.5];
-            if (w >= 6) g.gateTimes.push(dur * 0.8 + 1.5);
+            g.prismTimes = []; g.cageTimes = [];
+            for (let t = 0.6; t < dur; t += 10) g.prismTimes.push(t);
+            for (let t = 5.6; t < dur + 3; t += 10) g.cageTimes.push(t);
             g.waveActive = true;
             g.banner = 2.2;
         }
@@ -797,28 +798,117 @@
             });
         }
 
-        function spawnGatePair() {
-            const lvl = g.stats.gateLvl;
-            const w = g.wave;
-            const mk = (good) => {
-                if (good && Math.random() < 0.22 && w >= 2) return { kind: 'mul', val: Math.random() < 0.8 ? 2 : 3 };
-                if (good) return { kind: 'add', val: randi(2, 4 + Math.floor(w * 0.6)) + lvl * 3 };
-                return { kind: 'add', val: -randi(2 + Math.floor(w * 0.4), 5 + Math.floor(w * 1.1)) + lvl * 3 };
-            };
-            // usually one good + one bad; sometimes two good with very different payoffs
-            let a, b;
-            if (Math.random() < 0.3) { a = mk(true); b = mk(true); }
-            else { a = mk(true); b = mk(false); }
-            if (Math.random() < 0.5) [a, b] = [b, a];
-            const mid = (BRIDGE_L + BRIDGE_R) / 2;
+        // ---------- Prisms ----------
+        // Shots that cross a prism are changed by it. Walk through one and the
+        // effect stays with the squad for a while. Enemies can use them too.
+        const PRISM = {
+            split: { name: 'SPLIT', col: '#9A6BE8', light: '#E3D0FF', dark: '#3F2272' },
+            ember: { name: 'EMBER', col: '#F0742E', light: '#FFD9A8', dark: '#75290C' },
+            frost: { name: 'FROST', col: '#46B4EA', light: '#D3F3FF', dark: '#14506F' }
+        };
+        const PRISM_KINDS = Object.keys(PRISM);
+        const DRIFT = 38;
+        const prismPower = () => 1 + 0.4 * g.stats.gateLvl;
+        const infuseTime = () => (9 + 3 * g.stats.gateLvl) * (g.stats.pact ? 2 : 1);
+
+        function spawnPrisms() {
+            const a = pick(PRISM_KINDS), b = pick(PRISM_KINDS.filter(k => k !== a));
+            const mid = (BRIDGE_L + BRIDGE_R) / 2, row = ++g.row;
             g.gates.push(
-                { x0: BRIDGE_L, x1: mid - 3, y: -40, h: 34, ...a, used: false, pulse: 0, grown: 0 },
-                { x0: mid + 3, x1: BRIDGE_R, y: -40, h: 34, ...b, used: false, pulse: 0, grown: 0 }
+                { x0: BRIDGE_L, x1: mid - 3, y: -30, h: 24, kind: a, row, pulse: 0 },
+                { x0: mid + 3, x1: BRIDGE_R, y: -30, h: 24, kind: b, row, pulse: 0 }
             );
         }
 
-        // ---------- Combat ----------
-        function mulCap() { return 6 + g.wave * 2; }
+        // returns extra bullets when a shot is split
+        function bend(b, kind) {
+            if (kind === 'ember') b.ember = (b.ember || 0) + 0.6 * prismPower();
+            else if (kind === 'frost') b.frost = Math.max(b.frost || 0, Math.min(0.6, 0.35 * prismPower()));
+            else {
+                const share = 0.55 + 0.1 * g.stats.gateLvl;
+                if (g.bullets.length > 900) { b.dmg *= share * 3; return []; }
+                b.dmg *= share;
+                const v = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vx, -b.vy);
+                return [-0.17, 0.17].map(d => ({ ...b, vx: Math.sin(a + d) * v, vy: -Math.cos(a + d) * v, hitSet: b.hitSet && new Set(b.hitSet), cages: b.cages && new Set(b.cages) }));
+            }
+            return [];
+        }
+
+        function prismBoon(e, kind) {
+            const m = g.stats.pact ? 2 : 1;
+            e.boon = kind;
+            if (kind === 'ember') { e.speed *= 1 + 0.35 * m; e.dmg = Math.ceil(e.dmg * (1 + 0.5 * m)); }
+            else if (kind === 'frost') { e.maxHp *= 1 + 0.35 * m; e.hp += e.maxHp * (1 - 1 / (1 + 0.35 * m)); }
+            else if (e.type !== 'boss') {
+                const share = Math.min(1, 0.6 * m);
+                e.hp *= share; e.maxHp *= share;
+                spawnEnemy(e.type, clamp(e.x + (e.x > g.x ? -1 : 1) * e.r * 1.8, BRIDGE_L + e.r, BRIDGE_R - e.r), e.y);
+                const twin = g.enemies[g.enemies.length - 1];
+                Object.assign(twin, { hp: e.hp, maxHp: e.maxHp, boon: 'split', twin: true, row: e.row });
+            }
+            burst(e.x, e.y, PRISM[kind].col, 8, 110);
+        }
+
+        function updatePrisms(dt) {
+            for (const k of PRISM_KINDS) if (g.infuse[k] > 0) g.infuse[k] = Math.max(0, g.infuse[k] - dt);
+            for (const gt of g.gates) {
+                gt.y += DRIFT * pace() * dt;
+                gt.pulse = Math.max(0, gt.pulse - dt);
+                if (gt.used) { gt.fade -= dt; if (gt.fade <= 0) gt.dead = true; continue; }
+                for (const e of g.enemies.slice()) {
+                    if (e.dead || (e.row || 0) >= gt.row || e.y < gt.y || e.y < 0) continue;
+                    if (e.x < gt.x0 - 3 || e.x > gt.x1 + 3) continue;
+                    e.row = gt.row;
+                    prismBoon(e, gt.kind);
+                }
+                if (gt.y >= SQUAD_Y - 24 && g.x >= gt.x0 - 3 && g.x <= gt.x1 + 3) {
+                    for (const o of g.gates) if (o.row === gt.row) { o.used = true; o.fade = o === gt ? 0.12 : 0.4; }
+                    g.infuse[gt.kind] = infuseTime();
+                    sound('capture'); GameKit.haptic('light');
+                    g.floats.push({ x: g.x, y: SQUAD_Y - 62, t: 1.2, text: PRISM[gt.kind].name + '!', color: PRISM[gt.kind].light, big: true });
+                    burst(g.x, SQUAD_Y - 20, PRISM[gt.kind].col, 26, 190);
+                }
+            }
+        }
+
+        // ---------- Cages ----------
+        // Shots pass through a cage while they break it, so it never shields enemies.
+        function spawnCage() {
+            const n = 4 + Math.round(g.wave * 1.3);
+            g.cages.push({ x: rand(BRIDGE_L + 34, BRIDGE_R - 34), y: -34, n, hp: 1, hit: 0 });
+        }
+
+        function updateCages(dt) {
+            // about five aimed volleys to open, whatever the squad size
+            const chip = 1 / (5 * Math.max(3, gunnerCount()) * (1 + g.stats.multi));
+            for (const c of g.cages) {
+                c.y += DRIFT * pace() * dt;
+                c.hit = Math.max(0, c.hit - dt);
+                for (const b of g.bullets) {
+                    if (b.dead || b.sentry || Math.abs(b.x - c.x) > 25 || Math.abs(b.y - c.y) > 24 || (b.cages && b.cages.has(c))) continue;
+                    (b.cages ||= new Set()).add(c);
+                    c.hp -= chip; c.hit = 0.06;
+                }
+                if (c.hp <= 0) {
+                    c.dead = true;
+                    sound('powerup'); burst(c.x, c.y, '#C9A06A', 22, 170);
+                    g.floats.push({ x: c.x, y: c.y - 26, t: 1, text: '+' + c.n, color: '#CFE3F2', big: true });
+                    const runners = Math.min(c.n, 8);
+                    for (let i = 0; i < runners; i++) {
+                        g.freed.push({ x: c.x + rand(-16, 16), y: c.y + rand(-10, 10), val: Math.floor(c.n / runners) + (i < c.n % runners ? 1 : 0), wait: i * 0.05 });
+                    }
+                } else if (c.y > H + 30) c.dead = true;
+            }
+            for (const f of g.freed) {
+                if ((f.wait -= dt) > 0) continue;
+                const dx = g.x - f.x, dy = SQUAD_Y - f.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, 330 * dt);
+                f.x += dx / d * v; f.y += dy / d * v;
+                if (d - v < 16) { f.dead = true; g.addSoldiers(f.val); }
+            }
+            g.cages = g.cages.filter(c => !c.dead);
+            g.freed = g.freed.filter(f => !f.dead);
+        }
+
         function gunnerCount() { return Math.min(g.soldiers, 36); }
         // soldiers past the 36 gunners add damage with diminishing returns
         function overflowMul() { return g.soldiers > 36 ? Math.sqrt(g.soldiers / 36) : 1; }
@@ -857,6 +947,7 @@
             const s = g.stats;
             const n = gunnerCount();
             const pts = formation(n);
+            const first = g.bullets.length;
             const dmg = shotDamage();
             for (let i = 0; i < n; i++) {
                 const [ox, oy] = pts[i];
@@ -867,6 +958,13 @@
                     const ang = (s.bounce ? 0.2 : 0.07) * m * side;
                     addBullet(bx, by, ang, dmg * 0.7);
                 }
+            }
+            // the squad carries its prism effects: shots leave the barrel already changed
+            for (const k of PRISM_KINDS) {
+                if (!(g.infuse[k] > 0)) continue;
+                const extra = [];
+                for (const b of g.bullets.slice(first)) extra.push(...bend(b, k));
+                g.bullets.push(...extra);
             }
         }
 
@@ -880,7 +978,7 @@
         }
 
         function shotDamage() { return g.stats.dmgMul * overflowMul() * (g.stats.glass ? 2 : 1); }
-        function isShocked(e) { return g.stats.thermal && e.slowT > 0 && e.burn > 0; }
+        function isShocked(e) { return (g.stats.thermal || e.prismT > 0) && e.slowT > 0 && e.burn > 0; }
 
         function near(e, range, cb) {
             for (const o of g.enemies) {
@@ -903,8 +1001,8 @@
             if (isShocked(e)) amount *= 1.75;
             e.hp -= amount;
             e.hit = 0.08;
-            if (g.stats.frost) { e.slow = Math.min(0.6, 0.18 * g.stats.frost + 0.08); e.slowT = 1.4; }
-            if (crit) g.floats.push({ x: e.x + rand(-6, 6), y: e.y - e.r, t: 0.6, text: fmt(amount), color: '#D4A857' });
+            if (g.stats.frost) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, Math.min(0.6, 0.18 * g.stats.frost + 0.08)); e.slowT = 1.4; }
+            if (crit && (e.critT || 0) < g.waveTime && g.floats.length < 12 && (e.critT = g.waveTime + 0.25)) g.floats.push({ x: e.x + rand(-6, 6), y: e.y - e.r, t: 0.6, text: fmt(amount), color: '#D4A857' });
         }
 
         function killEnemy(e) {
@@ -912,8 +1010,7 @@
             if (e.type === 'boss') { sound('boom'); GameKit.haptic('heavy'); }
             else if (e.type === 'brute') sound('boom', 0, 250);
             else sound('hit', randi(-3, 3), 90);
-            g.gold += GOLD[e.type];
-            dropGem(e);
+            if (!e.twin) { g.gold += GOLD[e.type]; dropGem(e); }
             if (e.burn > 0) { let n = 3; near(e, 55, o => { o.burn += Math.min(e.burn, e.maxHp) * 0.3; return --n > 0; }); }
             if (g.stats.shatter && e.slowT > 0 && g.bullets.length < 1500) {
                 const a0 = rand(0, 1);
@@ -974,13 +1071,6 @@
             return n >= 10 ? Math.round(n) + '' : (Math.round(n * 10) / 10) + '';
         }
 
-        function gateVal(gt) { const v = Math.floor(gt.val); return g.stats.pact ? Math.abs(v) : v; }
-        function gateLabel(gt) {
-            if (gt.kind === 'mul') return '×' + gt.val;
-            const v = gateVal(gt);
-            return (v >= 0 ? '+' : '') + v;
-        }
-
         // ---------- Update ----------
         function update(dt) {
             const s = g.stats;
@@ -1008,9 +1098,14 @@
                     // packs: sometimes immediately spawn a buddy
                     g.spawnTimer += (Math.random() < 0.25 ? 0.12 : g.spawnGap * rand(0.6, 1.4));
                 }
-                while (g.gateTimes.length && g.waveTime >= g.gateTimes[0]) {
-                    g.gateTimes.shift();
-                    spawnGatePair();
+                // never more than two rows of prisms at once
+                if (g.prismTimes.length && g.waveTime >= g.prismTimes[0] && new Set(g.gates.map(q => q.row)).size < 2) {
+                    g.prismTimes.shift();
+                    spawnPrisms();
+                }
+                if (g.cageTimes.length && g.waveTime >= g.cageTimes[0]) {
+                    g.cageTimes.shift();
+                    spawnCage();
                 }
             }
 
@@ -1051,26 +1146,19 @@
                 if (b.y < -20 || b.x < 0 || b.x > W || b.y > H) b.dead = true;
             }
 
-            // bullets vs gates: shots pass through, charging each gate once on the way
+            // bullets vs prisms
+            const split = [];
             for (const gt of g.gates) {
                 if (gt.used) continue;
                 for (const b of g.bullets) {
-                    if (b.dead || b.sentry || b.lastGate === gt) continue;
-                    if (b.x >= gt.x0 && b.x <= gt.x1 && b.y <= gt.y + gt.h / 2 && b.y >= gt.y - gt.h / 2) {
-                        b.lastGate = gt;
-                        // shooting an add-gate grows it ~+0.4 per full volley, up to a per-gate cap
-                        const cap = 2 + g.wave * 0.6 + g.stats.gateLvl * 3;
-                        if (gt.kind === 'add' && gt.grown < cap) {
-                            const prev = Math.floor(gt.val);
-                            const inc = Math.min(cap - gt.grown,
-                                0.4 / (Math.max(4, gunnerCount()) * (1 + g.stats.multi)) * (1 + g.stats.gateLvl));
-                            gt.val += s.pact && gt.val < 0 ? -inc : inc;
-                            gt.grown += inc;
-                            if (Math.floor(gt.val) !== prev) gt.pulse = 0.15;
-                        }
-                    }
+                    if (b.dead || b.life < 1 || (b.row || 0) >= gt.row) continue;
+                    if (b.x < gt.x0 || b.x > gt.x1 || b.y > gt.y + gt.h / 2 || b.y < gt.y - gt.h / 2 - 8) continue;
+                    b.row = gt.row;
+                    gt.pulse = 0.1;
+                    split.push(...bend(b, gt.kind));
                 }
             }
+            if (split.length) g.bullets.push(...split);
 
             // bullets vs enemies
             for (const b of g.bullets) {
@@ -1084,6 +1172,8 @@
                     const amt = b.dmg * (crit ? 2.5 : 1);
                     damageEnemy(e, amt, crit);
                     if (s.burn) e.burn += amt * 0.35 * s.burn;
+                    if (b.ember) { e.burn += amt * b.ember; e.prismT = 1.4; }
+                    if (b.frost) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, b.frost); e.slowT = 1.4; e.prismT = 1.4; }
                     if (s.chain && ((s.storm && crit) || Math.random() < 0.06 + s.chain * 0.07)) arcFrom(e, amt);
                     if (s.boom) {
                         const br = 30 + s.boom * 8;
@@ -1112,6 +1202,7 @@
                     e.burn -= tick;
                     e.hp -= tick * (isShocked(e) ? 1.75 : 1);
                 }
+                if (e.prismT > 0) e.prismT -= dt;
                 if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slow = 0; }
                 const sp = e.speed * pace() * (1 - e.slow);
                 e.y += sp * dt;
@@ -1138,30 +1229,8 @@
                 }
             }
 
-            // gates move & trigger
-            for (const gt of g.gates) {
-                gt.y += 60 * pace() * dt;
-                gt.pulse = Math.max(0, gt.pulse - dt);
-                if (!gt.used && gt.y >= SQUAD_Y - 6) {
-                    gt.dead = true;
-                    if (g.x >= gt.x0 && g.x <= gt.x1) {
-                        // the twin gate also expires
-                        for (const o of g.gates) if (o !== gt && Math.abs(o.y - gt.y) < 1) { o.used = true; o.fade = 0.4; }
-                        const before = g.soldiers;
-                        // multipliers are capped so a run can't snowball past the wave curve
-                        if (gt.kind === 'mul') g.addSoldiers(Math.min(g.soldiers * (gt.val - 1), mulCap()));
-                        else g.addSoldiers(gateVal(gt));
-                        const diff = g.soldiers - before;
-                        sound(diff >= 0 ? 'capture' : 'bump');
-                        const col = diff >= 0 ? C.squad : '#C97373';
-                        g.floats.push({ x: g.x, y: SQUAD_Y - 40, t: 1.1, text: (diff >= 0 ? '+' : '') + diff, color: col, big: true });
-                        burst(g.x, SQUAD_Y - 10, diff >= 0 ? '#8BA7BD' : '#C97373', 18, 160);
-                        gt.dead = true;
-                    }
-                }
-                if (gt.used) { gt.fade = (gt.fade ?? 0.4) - dt; if (gt.fade <= 0) gt.dead = true; }
-            }
-
+            updatePrisms(dt);
+            updateCages(dt);
             updateGems(dt);
             g.ring = Math.max(0, g.ring - dt);
             for (const a of g.arcs) a.t -= dt;
@@ -1507,36 +1576,64 @@
             solid(k, lit(k, 0, -8, 9, '#DCE7EF', '#87A2B8', '#4A667E'), box(-9, -12, 18, 7, 2.5), 1.8);
         });
 
-        function drawGate(gt) {
-            const good = gt.kind === 'mul' || gt.val >= 0 || g.stats.pact;
-            const [col, light, dark] = gt.kind === 'mul' ? ['#58B35C', '#B4F0AE', '#24592A']
-                : good ? ['#4C93D9', '#BFE0FF', '#1E4870'] : ['#DB5650', '#FFC0B8', '#6E211F'];
-            ctx.globalAlpha = gt.used ? Math.max(0, gt.fade / 0.4) * 0.5 : 1;
-            const pad = gt.pulse > 0 ? 3 : 0;
-            const x = gt.x0, w = gt.x1 - gt.x0, h = gt.h + 8 + pad * 2, y = gt.y - h / 2;
-            shadow(x + w / 2, y + h + 5, w / 2, 5);
-            // energy panel
-            const gr = ctx.createLinearGradient(0, y, 0, y + h);
-            gr.addColorStop(0, col + 'E6'); gr.addColorStop(1, col + '73');
-            ctx.fillStyle = gr; ctx.fillRect(x + 6, y, w - 12, h);
-            ctx.fillStyle = 'rgba(255,255,255,0.16)';
-            const slide = (t0 * 40) % 34;
-            ctx.save(); ctx.beginPath(); ctx.rect(x + 6, y, w - 12, h); ctx.clip();
-            for (let sx = x - 40 + slide; sx < x + w; sx += 34) {
-                ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.lineTo(sx + 18, y); ctx.lineTo(sx + 28, y); ctx.lineTo(sx + 10, y + h); ctx.fill();
+        function prismIcon(kind, x, y, r) {
+            const p = PRISM[kind];
+            if (kind === 'split') {
+                for (const a of [-0.6, 0, 0.6]) {
+                    ctx.save(); ctx.translate(x, y + r * 0.8); ctx.rotate(a);
+                    solid(ctx, p.light, poly([0, -r * 1.9], [r * 0.42, -r * 1.05], [r * 0.16, -r * 1.05], [r * 0.16, 0], [-r * 0.16, 0], [-r * 0.16, -r * 1.05], [-r * 0.42, -r * 1.05]), 1);
+                    ctx.restore();
+                }
+            } else if (kind === 'ember') {
+                solid(ctx, '#FFB13D', c => { c.moveTo(x - r * 0.8, y + r * 0.2); c.quadraticCurveTo(x - r * 0.7, y - r * 0.5, x, y - r * 1.2); c.quadraticCurveTo(x + r, y - r * 0.3, x + r * 0.8, y + r * 0.3); c.quadraticCurveTo(x, y + r * 1.4, x - r * 0.8, y + r * 0.2); }, 1.3);
+                solid(ctx, '#FFF0B8', oval(x, y + r * 0.3, r * 0.32, r * 0.45), 0);
+            } else {
+                for (const [w, c] of [[r * 0.7, INK], [r * 0.32, '#FFFFFF']]) {
+                    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 6; ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+                    ctx.stroke();
+                }
+                ctx.lineCap = 'butt';
             }
-            ctx.restore();
-            // frame: beams and pillars
-            solid(ctx, dark, box(x + 4, y - 4, w - 8, 6, 2), 1.8);
-            solid(ctx, dark, box(x + 4, y + h - 2, w - 8, 5, 2), 1.8);
-            for (const px of [x, x + w - 12]) {
-                const pg = ctx.createLinearGradient(px, 0, px + 12, 0);
-                pg.addColorStop(0, light); pg.addColorStop(0.45, col); pg.addColorStop(1, dark);
-                solid(ctx, pg, box(px, y - 9, 12, h + 17, 3), 2);
-                solid(ctx, light, box(px - 1, y - 13, 14, 6, 2.5), 1.8);
+        }
+
+        function drawPrism(gt) {
+            const p = PRISM[gt.kind];
+            ctx.globalAlpha = gt.used ? Math.max(0, gt.fade / 0.4) : 1;
+            const x = gt.x0, w = gt.x1 - gt.x0, y = gt.y, h = gt.h;
+            shadow(x + w / 2, y + 17, w / 2, 4);
+            // a thin sheet of light between two crystals, not a wall
+            const gr = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+            gr.addColorStop(0, p.col + '30'); gr.addColorStop(0.5, p.col + (gt.pulse > 0 ? 'E0' : 'A0')); gr.addColorStop(1, p.col + '30');
+            ctx.fillStyle = gr; ctx.fillRect(x + 7, y - h / 2, w - 14, h);
+            ctx.fillStyle = p.light; ctx.fillRect(x + 7, y - 1, w - 14, 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            for (let i = 0; i < 5; i++) {
+                const fx = x + 12 + ((i * 47 + t0 * 26) % (w - 24)), fy = y + Math.sin(t0 * 3 + i * 2) * h * 0.32;
+                ctx.fillRect(fx, fy, 2.2, 2.2);
             }
-            inkText(gateLabel(gt), x + w / 2, y + h / 2 + 1, gt.pulse > 0 ? 29 : 25, '#FFFFFF');
+            for (const cx of [x + 8, x + w - 8]) {
+                solid(ctx, p.dark, box(cx - 8, y + 10, 16, 7, 2), 1.7);
+                solid(ctx, p.col, poly([cx, y - 24], [cx + 7, y - 8], [cx + 5, y + 12], [cx - 5, y + 12], [cx - 7, y - 8]), 1.9);
+                solid(ctx, p.light, poly([cx - 1, y - 20], [cx - 1, y + 10], [cx - 4, y + 10], [cx - 5.4, y - 8]), 0);
+            }
+            prismIcon(gt.kind, x + w / 2 - 34, y, 8);
+            inkText(p.name, x + w / 2 - 19, y + 1, 16, '#FFFFFF', 'left');
             ctx.globalAlpha = 1;
+        }
+
+        function drawCage(c) {
+            const x = c.x + (c.hit > 0 ? rand(-1.2, 1.2) : 0), y = c.y;
+            shadow(x, y + 21, 26, 6);
+            solid(ctx, '#2B2119', box(x - 23, y - 17, 46, 36, 3), 2);
+            for (const dx of [-12, 0, 12]) stamp(ART.soldier[Math.sin(t0 * 6 + dx) > 0 ? 0 : 1], x + dx, y + 3);
+            for (let i = -2; i <= 2; i++) solid(ctx, '#A7B0B7', box(x + i * 10 - 1.6, y - 18, 3.2, 36, 1), 1);
+            solid(ctx, '#8A6844', box(x - 26, y - 23, 52, 8, 2.5), 1.9);
+            solid(ctx, '#8A6844', box(x - 26, y + 14, 52, 8, 2.5), 1.9);
+            solid(ctx, '#2A2724', box(x - 24, y - 33, 48, 6, 2), 1.6);
+            solid(ctx, '#CFE3F2', box(x - 24, y - 33, 48 * clamp(1 - c.hp, 0.02, 1), 6, 2), 0);
+            inkText('+' + c.n, x, y + 32, 16, '#CFE3F2');
         }
 
         function drawEnemy(e) {
@@ -1545,6 +1642,10 @@
             const sp = frames[Math.sin(phase * 1.6) > 0 ? 0 : 1];
             const bob = Math.abs(Math.sin(phase * 1.6)) * (e.type === 'boss' ? 2 : 1.5);
             shadow(e.x, e.y + sp.h * 0.42, sp.w * 0.34, sp.w * 0.11);
+            if (e.boon) {
+                ctx.strokeStyle = PRISM[e.boon].col; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.ellipse(e.x, e.y + sp.h * 0.4, sp.w * 0.46, sp.w * 0.18, 0, 0, Math.PI * 2); ctx.stroke();
+            }
             stamp(sp, e.x, e.y - bob, e.hit > 0 ? 'hit' : e.slow > 0 ? 'ice' : 'img');
             if (e.burn > 0.2) {
                 for (let i = 0; i < 3; i++) {
@@ -1651,8 +1752,9 @@
         function drawWorld() {
             const s = g.stats;
 
-            // gates
-            for (const gt of g.gates) drawGate(gt);
+            for (const gt of g.gates) drawPrism(gt);
+            for (const c of g.cages) drawCage(c);
+            for (const f of g.freed) stamp(ART.soldier[Math.sin(t0 * 20 + f.x) > 0 ? 0 : 1], f.x, f.y);
 
             // barricade: sandbags
             if (g.barricade > 0) {
@@ -1701,8 +1803,9 @@
             }
 
             // bullets: dark casing, hot core
-            const shots = g.bullets.filter(b => !b.sentry);
-            for (const [width, len, color] of [[4.6, 11, 'rgba(17,16,14,0.75)'], [2.8, 9, '#FFC84D'], [1.3, 6, '#FFFFFF']]) {
+            const groups = [[], [], [], []];
+            for (const b of g.bullets) if (!b.sentry) groups[(b.ember ? 1 : 0) + (b.frost ? 2 : 0)].push(b);
+            groups.forEach((shots, kind) => { if (shots.length) for (const [width, len, color] of [[4.6, 11, 'rgba(17,16,14,0.75)'], [kind ? 3.4 : 2.8, 9, ['#FFC84D', '#FF6A1F', '#5CCBFF', '#F07BE0'][kind]], [1.3, 6, '#FFFFFF']]) {
                 ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
                 ctx.beginPath();
                 for (const b of shots) {
@@ -1710,7 +1813,7 @@
                     ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx / v * len, b.y - b.vy / v * len);
                 }
                 ctx.stroke();
-            }
+            } });
             ctx.lineCap = 'butt';
             for (const b of g.bullets) {
                 if (!b.sentry) continue;
@@ -1745,6 +1848,16 @@
             // squad count
             const last = squad.length ? squad[squad.length - 1][1] + 25 : 34;
             inkText(fmt(g.soldiers), g.x, SQUAD_Y + last, 20, '#FFFFFF');
+            const live = PRISM_KINDS.filter(k => g.infuse[k] > 0);
+            live.forEach((k, i) => {
+                const side = g.x > W / 2 ? -1 : 1;
+                const x = g.x + side * (34 + i * 27), y = heroY - 4, left = g.infuse[k] / infuseTime();
+                if (left < 0.25 && Math.sin(t0 * 18) > 0.3) return;
+                solid(ctx, PRISM[k].dark, oval(x, y, 11.5, 11.5), 1.8);
+                ctx.strokeStyle = PRISM[k].light; ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left)); ctx.stroke();
+                prismIcon(k, x, y, 5.5);
+            });
 
             // particles
             for (const p of g.particles) {
