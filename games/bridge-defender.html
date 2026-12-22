@@ -277,6 +277,7 @@
         #shop .card { padding: var(--space-2) var(--space-3); }
 
         .card .rar {
+            display: inline-block;
             font-family: var(--font-mono);
             font-size: 10px;
             letter-spacing: 0.08em;
@@ -329,7 +330,7 @@
             color: var(--text-secondary);
         }
         /* Mute and pause sit over the water, clear of the bridge */
-        .stage-btn { position: absolute; top: 54px; width: 34px; height: 34px; }
+        .stage-btn { position: absolute; top: calc(var(--hud-h, 47px) + 6px); width: 34px; height: 34px; }
         #muteBtn { left: 6px; }
         #pauseBtn { right: 6px; }
 
@@ -337,17 +338,88 @@
             .canvas-container { padding-bottom: calc(52px + var(--space-4) + var(--space-2) + env(safe-area-inset-bottom, 0px)); }
         }
 
-        /* Short stages (a phone on its side): keep overlays compact and scrollable */
-        @media (max-height: 540px) {
-            .overlay { gap: var(--space-2); padding: var(--space-3); }
-            .overlay h1 { font-size: var(--text-xl); }
+        /* Overlays follow the stage, not the window: one column on a phone,
+           cards side by side once there is room. */
+        .stage { container: stage / size; }
+        .overlay > * { flex-shrink: 0; }
+        .card > span:nth-child(2) { min-width: 0; }
+
+        @container stage (max-width: 440px) {
+            .card .key { display: none; }
+            .overlay { padding: var(--space-4) var(--space-3); gap: var(--space-3); }
+        }
+
+        @container stage (max-width: 440px) and (max-height: 560px) {
+            .overlay { padding: var(--space-3); gap: var(--space-2); }
+            .overlay h1 { font-size: var(--text-2xl); }
             .overlay h2 { font-size: var(--text-lg); }
-            .card { padding: var(--space-2); gap: var(--space-2); }
+            #menu > p:not(#bestLine) { display: none; }
+            .how { font-size: 13px; gap: 4px 10px; line-height: 1.4; }
             .cards { gap: 6px; }
-            #menu .how { display: none; }
+            .card { padding: 7px 10px; }
+            #shop .card { padding: 5px 10px; }
+            #shop .glyph { width: 28px; height: 28px; font-size: 15px; }
+            #shop .fuse { margin-top: 1px; }
+        }
+
+        @container stage (min-width: 480px) {
+            .cards, #shop .cards { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; max-width: 900px; gap: var(--space-2); }
+            .card { position: relative; flex: 1 1 0; flex-direction: column; align-items: flex-start; min-width: 140px; max-width: 250px; }
+            .card:hover, .card:focus-visible { transform: translateY(-3px); }
+            .card .key { position: absolute; top: 12px; right: 12px; }
+            .card .price { margin: auto 0 0; }
+            .how { grid-template-columns: auto 1fr auto 1fr; max-width: 680px; }
+            .overlay p { max-width: 460px; }
+            .build { max-width: 600px; }
+        }
+
+        @container stage (min-width: 480px) and (min-height: 420px) {
+            #shop .card { min-width: 150px; }
+        }
+
+        @container stage (min-width: 900px) and (min-height: 620px) {
+            .overlay h1 { font-size: 3rem; }
+            .card { padding: var(--space-5); }
+            .card .name { font-size: var(--text-base); }
+            .card .desc { font-size: var(--text-sm); }
+        }
+
+        @container stage (min-width: 1700px) and (min-height: 900px) {
+            .overlay > * { zoom: 1.45; }
+        }
+
+        /* a phone on its side: every pixel counts */
+        @container stage (min-width: 480px) and (max-height: 419px) {
+            .overlay, #shop { padding: var(--space-2) var(--space-3); gap: 6px; }
+            .overlay h1 { font-size: var(--text-xl); }
+            .overlay h2 { font-size: var(--text-base); }
+            #shop h2, #menu > p:not(#bestLine), .card .glyph, .card .key { display: none; }
+            .how { font-size: 12px; gap: 3px 10px; line-height: 1.35; }
+            .card, #shop .card { padding: 6px 10px; gap: 4px; }
+            .card .fuse { line-height: 1.25; }
+            #shop .cards { gap: 5px; }
+            #shop .card { min-width: 30%; }
+            #shop .card .price { position: absolute; top: 6px; right: 8px; font-size: var(--text-xs); }
+            #shop .card .rar { display: none; }
+            .btn { padding: var(--space-2) var(--space-6); font-size: var(--text-sm); }
+            .stat { padding: var(--space-2); }
         }
     </style>
     <link rel="stylesheet" href="game-kit.css" />
+    <style>
+        /* Short landscape windows (open foldables, small laptops): drop the
+           floating nav and give its height to the bridge. */
+        @media (orientation: landscape) and (max-height: 700px) {
+            .game-header, .bottom-tab-bar { display: none !important; }
+            .game-back { display: flex; position: fixed; z-index: 60; width: 36px; height: 36px; align-items: center; justify-content: center;
+                top: max(8px, env(safe-area-inset-top, 0px)); left: max(8px, env(safe-area-inset-left, 0px));
+                color: var(--text-secondary); background: rgba(34, 34, 31, 0.9); border: 1px solid var(--surface-border); border-radius: var(--radius-full); }
+            .game-back svg { width: 18px; height: 18px; }
+            .canvas-container {
+                padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) calc(52px + env(safe-area-inset-left, 0px));
+            }
+        }
+    </style>
     <script src="game-kit.js"></script>
     <script src="../main.js" defer></script>
 </head>
@@ -453,9 +525,14 @@
         'use strict';
 
         // ---------- Setup ----------
-        const W = 420, H = 740;                 // logical playfield
-        const BRIDGE_L = 70, BRIDGE_R = 350;    // bridge deck edges
-        const SQUAD_Y = H - 110;                // squad centre line
+        // The field takes the shape of the screen: tall on a phone, wide on a
+        // desktop or an unfolded foldable. Speeds scale with H (see pace), so a
+        // run plays the same everywhere.
+        let W = 420, H = 740;                   // logical playfield
+        let BRIDGE_L = 70, BRIDGE_R = 350;      // bridge deck edges
+        let SQUAD_Y = H - 110;                  // squad centre line
+        let BARRICADE_Y = SQUAD_Y - 70;
+        const pace = () => H / 740;
         const canvas = document.getElementById('game');
         const ctx = canvas.getContext('2d');
         const stage = document.getElementById('stage');
@@ -471,13 +548,45 @@
             text: '#F5F5F4', dim: '#A8A8A4', faint: '#6B6B67'
         };
 
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+        let g = null;             // run state
+        const keys = {};
+        let pointerX = null;
+        let uiScale = 1;    // keeps the HUD readable when the field is drawn small
+
+        function shapeField(aspect, px) {
+            const old = { W, H, L: BRIDGE_L, R: BRIDGE_R };
+            H = Math.round(clamp(420 / aspect, px < 420 ? 480 : 560, 860));
+            W = Math.round(Math.max(420, H * aspect));
+            const deck = clamp(W - 140, 280, 380);
+            BRIDGE_L = Math.round((W - deck) / 2);
+            BRIDGE_R = BRIDGE_L + deck;
+            SQUAD_Y = H - 110;
+            BARRICADE_Y = SQUAD_Y - 70;
+            if (g && (old.W !== W || old.H !== H)) moveRun(old);
+        }
+
+        // fold, rotate or resize mid-run: carry everything to the new field
+        function moveRun(old) {
+            const fx = x => BRIDGE_L + (x - old.L) / (old.R - old.L) * (BRIDGE_R - BRIDGE_L);
+            const fy = y => y * H / old.H;
+            g.x = fx(g.x); g.targetX = fx(g.targetX); pointerX = null;
+            for (const list of [g.enemies, g.bullets, g.gems, g.particles, g.floats]) for (const o of list) { o.x = fx(o.x); o.y = fy(o.y); }
+            for (const gt of g.gates) { gt.x0 = fx(gt.x0); gt.x1 = fx(gt.x1); gt.y = fy(gt.y); }
+            g.arcs.length = 0;
+        }
+
         function resize() {
             const r = container.getBoundingClientRect();
             const cs = getComputedStyle(container);
             const aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
             const ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-            scale = Math.max(0.3, Math.min(aw / W, ah / H));
+            const aspect = clamp(aw / ah, 0.45, 2.4);
+            shapeField(aspect, ah);
+            scale = Math.min(aw / W, ah / H);
             const cw = Math.floor(W * scale), ch = Math.floor(H * scale);
+            uiScale = clamp(0.95 / scale, 1, 1.5);
+            stage.style.setProperty('--hud-h', Math.ceil(47 * uiScale * scale) + 'px');
             const dpr = GameKit.pixelRatio(2.5);
             canvas.style.width = cw + 'px';
             canvas.style.height = ch + 'px';
@@ -488,7 +597,6 @@
             ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
         }
         GameKit.onViewportChange(info => { resize(); if (info.major) pause(); });
-        resize();
 
         // the same sound many times a second is just noise, so space them out
         const lastPlayed = {};
@@ -501,7 +609,6 @@
 
         const rand = (a, b) => a + Math.random() * (b - a);
         const randi = (a, b) => Math.floor(rand(a, b + 1));
-        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
         const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
         // ---------- Upgrades ----------
@@ -581,9 +688,6 @@
 
         // ---------- State ----------
         let state = 'menu';       // menu | playing | draft | shop | paused | over
-        let g = null;             // run state
-        const keys = {};
-        let pointerX = null;
 
         function newRun() {
             g = {
@@ -625,7 +729,7 @@
                     m.x += dx / d * v; m.y += dy / d * v;
                     if (d - v < 12) { m.dead = true; g.xp += m.val; sound('coin', Math.min(12, Math.floor(g.xp / g.need * 12)), 70); }
                 } else {
-                    m.y += 105 * dt;
+                    m.y += 105 * pace() * dt;
                     if (m.y > H + 10) m.dead = true;
                 }
             }
@@ -640,7 +744,7 @@
             GameKit.haptic('light');
             // a shove buys breathing room after the pause
             g.ring = 0.5;
-            for (const e of g.enemies) if (e.type !== 'boss' && e.y > 0) e.y -= 28;
+            for (const e of g.enemies) if (e.type !== 'boss' && e.y > 0) e.y -= 28 * pace();
             openDraft();
         }
 
@@ -841,8 +945,6 @@
             burst(x, y, '#C97373', 10, 140);
         }
 
-        const BARRICADE_Y = SQUAD_Y - 70;
-
         function burst(x, y, color, n, sp) {
             for (let i = 0; i < n; i++) {
                 const a = rand(0, Math.PI * 2), v = rand(sp * 0.3, sp);
@@ -871,12 +973,12 @@
             g.banner = Math.max(0, g.banner - dt);
             g.shake = Math.max(0, g.shake - dt);
             g.flash = Math.max(0, g.flash - dt);
-            g.scroll = (g.scroll + dt * 60) % 40;
-            g.scrollPost = (g.scrollPost + dt * 60) % 80;
+            g.scroll = (g.scroll + dt * 60 * pace()) % 40;
+            g.scrollPost = (g.scrollPost + dt * 60 * pace()) % 80;
 
             // movement
             const kdir = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0);
-            if (kdir) { g.targetX += kdir * 330 * dt; pointerX = null; }
+            if (kdir) { g.targetX += kdir * 330 * (BRIDGE_R - BRIDGE_L) / 280 * dt; pointerX = null; }
             else if (pointerX !== null) g.targetX = pointerX;
             const rad = Math.min(squadRadius(), (BRIDGE_R - BRIDGE_L) / 2 - 10);
             g.targetX = clamp(g.targetX, BRIDGE_L + rad, BRIDGE_R - rad);
@@ -996,7 +1098,7 @@
                     e.hp -= tick * (isShocked(e) ? 1.75 : 1);
                 }
                 if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slow = 0; }
-                const sp = e.speed * (1 - e.slow);
+                const sp = e.speed * pace() * (1 - e.slow);
                 e.y += sp * dt;
                 e.rot += dt * (e.type === 'runner' ? 4 : 0.8);
                 if (e.type === 'runner') { e.wob += dt * 5; e.x = clamp(e.x + Math.sin(e.wob) * 40 * dt, BRIDGE_L + e.r, BRIDGE_R - e.r); }
@@ -1023,7 +1125,7 @@
 
             // gates move & trigger
             for (const gt of g.gates) {
-                gt.y += 60 * dt;
+                gt.y += 60 * pace() * dt;
                 gt.pulse = Math.max(0, gt.pulse - dt);
                 if (!gt.used && gt.y >= SQUAD_Y - 6) {
                     gt.dead = true;
@@ -1338,8 +1440,11 @@
         }
 
         // the bridge tile repeats every 40px and scrolls
-        const deckTile = (() => {
-            const w = BRIDGE_R - BRIDGE_L + 24, c = document.createElement('canvas');
+        let deckImg = null, deckW = 0;
+        function deckTile() {
+            const w = BRIDGE_R - BRIDGE_L + 24;
+            if (deckW === w) return deckImg;
+            const c = document.createElement('canvas');
             c.width = w * 3; c.height = 120;
             const k = c.getContext('2d');
             k.scale(3, 3);
@@ -1351,7 +1456,7 @@
                 k.fillStyle = 'rgba(255,235,205,0.10)'; k.fillRect(0, y, w, 1.2);
                 k.fillStyle = '#1C1814'; k.fillRect(0, y + 18.4, w, 1.6);
                 k.strokeStyle = 'rgba(20,14,8,0.35)'; k.lineWidth = 0.8;
-                for (let i = 0; i < 3; i++) {
+                for (let i = 0; i < Math.floor(w / 95); i++) {
                     k.beginPath(); k.moveTo(12 + i * 92 + r * 40, y + 6 + i * 3);
                     k.bezierCurveTo(40 + i * 92, y + 3 + i * 4, 60 + i * 80, y + 13, 84 + i * 84, y + 8 + i * 2); k.stroke();
                 }
@@ -1360,8 +1465,9 @@
                 k.fillStyle = '#8D8A82';
                 for (const nx of [9, jx - 5, jx + 6, w - 10]) { k.beginPath(); k.arc(nx, y + 9.5, 1.3, 0, 7); k.fill(); }
             }
-            return c;
-        })();
+            deckW = w;
+            return deckImg = c;
+        }
 
         const railPost = sprite(20, 26, k => {
             solid(k, lit(k, 0, 2, 11, '#A9BCCB', '#5F7B94', '#2F4355'), box(-7, -8, 14, 19, 2.5), 1.8);
@@ -1486,7 +1592,7 @@
             // deck
             ctx.fillStyle = 'rgba(0,0,0,0.35)';
             ctx.fillRect(BRIDGE_L - 26, -20, BRIDGE_R - BRIDGE_L + 52, H + 40);
-            for (let y = -40 + sc; y < H + 40; y += 40) ctx.drawImage(deckTile, BRIDGE_L - 12, y, BRIDGE_R - BRIDGE_L + 24, 40);
+            for (let y = -40 + sc; y < H + 40; y += 40) ctx.drawImage(deckTile(), BRIDGE_L - 12, y, BRIDGE_R - BRIDGE_L + 24, 40);
             // railings
             for (const x of [BRIDGE_L - 14, BRIDGE_R + 14]) {
                 const gr = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
@@ -1632,8 +1738,11 @@
         }
 
         function drawHud() {
+            const w = W / uiScale;
+            ctx.save();
+            ctx.scale(uiScale, uiScale);
             ctx.fillStyle = 'rgba(26,26,24,0.94)';
-            ctx.fillRect(0, 0, W, 40);
+            ctx.fillRect(0, 0, w, 40);
             ctx.font = `600 12px ${getFont()}`;
             ctx.textBaseline = 'middle';
             ctx.fillStyle = C.dim;
@@ -1655,18 +1764,19 @@
             ctx.textAlign = 'right';
             ctx.font = `600 12px ${getFont()}`;
             ctx.fillStyle = C.dim;
-            ctx.fillText('GOLD', W - 60, 20);
+            ctx.fillText('GOLD', w - 60, 20);
             ctx.fillStyle = '#D4A857';
             ctx.font = `700 16px ${getFont()}`;
-            ctx.fillText(g.gold, W - 14, 20);
+            ctx.fillText(g.gold, w - 14, 20);
             // level + xp
             ctx.textAlign = 'center';
             ctx.fillStyle = '#7CB97E';
-            ctx.fillText('LV ' + g.level, W / 2 + 20, 20);
+            ctx.fillText('LV ' + g.level, w / 2 + (w < 520 ? 20 : 0), 20);
             ctx.fillStyle = 'rgba(26,26,24,0.85)';
-            ctx.fillRect(0, 40, W, 7);
+            ctx.fillRect(0, 40, w, 7);
             ctx.fillStyle = '#7CB97E';
-            ctx.fillRect(0, 40, W * clamp(g.xp / g.need, 0, 1), 7);
+            ctx.fillRect(0, 40, w * clamp(g.xp / g.need, 0, 1), 7);
+            ctx.restore();
         }
 
         function roundRect(x, y, w, h, r) {
@@ -1931,12 +2041,14 @@
             requestAnimationFrame(loop);
         }
 
+        resize();
         updateBestLine();
         requestAnimationFrame(loop);
 
         // test hook for automated checks
         window.__bridge = {
             get g() { return g; }, get state() { return state; },
+            get field() { return { W, H, BRIDGE_L, BRIDGE_R }; },
             step(dt) { if (state === 'playing' && g) update(dt); },
             steer(x) { pointerX = x; }, pick: i => choose(i, true), begin,
             get options() { return draftOptions; }, get stock() { return stock; }, buy: i => buy(i, true), leaveShop: () => leaveShop(true)

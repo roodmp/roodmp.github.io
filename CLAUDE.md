@@ -215,13 +215,17 @@ Consider moving to a component-based navigation when:
 5. **Push to `main`**: GitHub Actions auto-deploys to roodmp.github.io.
 ## Games: Screen Sizes & Foldables
 
-All games must work on the iPhone foldable's two displays as well as ordinary phones/desktops. Test at these CSS viewports (estimated from leaked panel specs at 3x scale, adjust once real device numbers are known):
-- Outer (cover) screen: ~474x696 portrait, ~696x474 landscape
-- Inner screen: ~640x904 portrait, ~904x640 landscape
+All games must work on both iPhone Duo displays as well as ordinary phones and desktops. Test at the CSS viewports Safari 27.1 really gives a page (published by WebKit, browser controls showing). They are smaller than the screen sizes in device tables:
+- Outer screen: 382x580 portrait, 594x368 landscape
+- Inner screen: 669x867 portrait, 951x585 landscape (how it opens)
+- Inner screen, two windows side by side: 385x571
+
+Bridge Defender is tested at these sizes. The other games were built to earlier estimates and still need a check.
 
 Rules the games follow:
 - Size boards from BOTH available width and height (never width breakpoints alone); canvases back-buffer at devicePixelRatio for sharpness.
 - Canvas games pick the field shape from the screen: portrait screens get a portrait field (Brick Breaker grows taller, JezzBall swaps to 24x32, Gravity Run widens its FOV) instead of a letterboxed landscape strip.
+- Bridge Defender reshapes its whole field (`shapeField`) and lays out menus with container queries on `.stage`, so one layout covers phone to desktop.
 - Use `GameKit.onViewportChange` (games/game-kit.js) for re-layout; it reports `major` for fold/unfold/rotation, which auto-pauses action games.
 - Short landscape (`orientation: landscape and max-height: 540px`) hides the floating header and bottom tab bar; a `.game-back` link replaces them.
 - Pages use `viewport-fit=cover`, so pad with `env(safe-area-inset-*)`.
