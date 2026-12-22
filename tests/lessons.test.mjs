@@ -80,6 +80,18 @@ const rules = [
     files: /^index\.html$/,
     pattern: /coming soon|coming in|upcoming/i,
   },
+  {
+    name: 'Bridge Defender text is at least 13px',
+    why: 'Smaller labels were hard to read on phones. Use 13px or more.',
+    files: /^games\/bridge-defender\.html$/,
+    pattern: /(?:font-size:\s*|font:\s*\d+\s+)(?:\d|1[0-2])(?:\.\d+)?px/,
+  },
+  {
+    name: 'Bridge Defender dialogs do not rely on "safe center"',
+    why: 'Browsers without it pin the dialog to the top. Center with auto margins on ::before and ::after.',
+    files: /^games\/bridge-defender\.html$/,
+    pattern: /safe center/,
+  },
 ];
 
 const BINARY = /\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|otf|mp3|wav|mp4|webm|pdf|zip)$/i;

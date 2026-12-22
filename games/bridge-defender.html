@@ -50,11 +50,11 @@
         }
 
         /* Portrait: HUD, board, dock. Landscape: board with the dock beside it. */
-        .stage { position: relative; display: grid; container: stage / inline-size; gap: 8px; }
+        .stage { position: relative; display: grid; gap: 8px; }
         .stage.tall { grid-template: auto auto 1fr / 1fr; grid-template-areas: "hud" "board" "dock"; }
         .stage.wide { grid-template: auto 1fr / auto 1fr; grid-template-areas: "board hud" "board dock"; column-gap: 14px; }
 
-        .hud { grid-area: hud; display: flex; align-items: center; gap: 12px; min-height: 34px; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+        .hud { grid-area: hud; display: flex; align-items: center; gap: 12px; min-height: 34px; font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
         .hud .stat { display: inline-flex; align-items: center; line-height: 1; gap: 5px; color: var(--text-primary); font-weight: 600; white-space: nowrap; }
         .hud .stat span { color: var(--text-secondary); font-weight: 500; }
         .hud .gold { color: var(--warning); }
@@ -67,15 +67,15 @@
         .wide .info { font-size: 14px; }
 
         .board { grid-area: board; position: relative; line-height: 0; }
-        .board canvas { display: block; border-radius: var(--radius-lg); background: var(--bg-secondary); touch-action: manipulation; cursor: pointer; }
+        .board canvas { display: block; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09); border-radius: var(--radius-lg); background: var(--bg-secondary); touch-action: manipulation; cursor: pointer; }
         .board canvas:focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
 
         .dock { grid-area: dock; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
         .wide .dock { overflow-y: auto; }
-        .lvl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; font: 500 12px var(--font-mono); color: var(--text-secondary); white-space: nowrap; }
+        .lvl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; font: 500 13px var(--font-mono); color: var(--text-secondary); white-space: nowrap; }
         .xp { flex: 1; height: 6px; border-radius: 3px; background: var(--bg-elevated); overflow: hidden; }
         .xp i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--success); transition: width 0.2s; }
-        .info { display: flex; align-items: center; min-height: 37px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+        .info { display: flex; align-items: center; min-height: 40px; font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
         .foes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 600 14px var(--font-mono); color: var(--text-primary); }
         .foe { display: inline-flex; align-items: center; gap: 6px; }
         .foe svg { width: 16px; height: 16px; color: var(--error); }
@@ -88,7 +88,7 @@
         .wide .row.act { flex-wrap: wrap; }
 
         .btn {
-            font: 600 14px var(--font-sans); height: 42px; padding: 0 16px; border: 1px solid var(--surface-border); border-radius: var(--radius-lg);
+            font: 600 14px var(--font-sans); height: 42px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--radius-lg);
             background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; white-space: nowrap; flex: 1 1 auto; touch-action: manipulation;
             display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background var(--transition-fast), transform 80ms;
         }
@@ -96,7 +96,7 @@
         .btn.go { background: var(--panda-400); color: var(--text-inverse); border-color: transparent; }
         .btn.go:hover { background: var(--panda-300); }
         .btn:active:not(:disabled), .chip:active, .card:active { transform: scale(0.98); }
-        .btn:disabled, .btn.go:disabled { background: var(--bg-secondary); color: var(--text-tertiary); border-color: var(--surface-border); cursor: default; }
+        .btn:disabled, .btn.go:disabled { background: var(--bg-secondary); color: var(--text-secondary); border-color: var(--surface-border); cursor: default; }
         .price { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); color: var(--warning); }
         .price::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
         .price i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -116,8 +116,8 @@
         .chip.on { border-color: var(--c); background: var(--bg-hover); }
         .chip.slot { padding: 0; width: 38px; justify-content: center; }
         .chip .nm, .chip .ds { display: none; }
-        .chip.empty { border-style: dashed; border-color: rgba(255, 255, 255, 0.16); background: transparent; color: var(--text-tertiary); cursor: default; }
-        .chip em { font: 500 11px var(--font-mono); color: var(--text-secondary); }
+        .chip.empty { border-style: dashed; border-color: rgba(255, 255, 255, 0.26); background: transparent; color: var(--text-secondary); cursor: default; }
+        .chip em { font: 600 13px var(--font-mono); color: var(--text-primary); }
         /* Wide screens: actions stay put under the wave preview, the build is listed below */
         .wide .acts { order: 1; }
         .wide .pouch { order: 2; }
@@ -132,7 +132,7 @@
         .roomy .chip { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; justify-content: stretch; gap: 0 8px; width: 100%; height: auto; min-height: 46px; padding: 6px 12px; text-align: left; font-size: 14px; }
         .roomy .chip svg { width: 20px; height: 20px; grid-row: span 2; }
         .roomy .chip .nm { display: block; font-weight: 600; }
-        .roomy .chip .ds { display: block; grid-column: 2 / -1; font-size: 12.5px; font-weight: 400; line-height: 1.35; color: var(--text-secondary); }
+        .roomy .chip .ds { display: block; grid-column: 2 / -1; font-size: 13.5px; font-weight: 400; line-height: 1.35; color: var(--text-secondary); }
         .roomy .chip.empty { min-height: 34px; }
         .snug .chip { min-height: 36px; padding: 4px 10px; }
         .snug .chip .ds { display: none; }
@@ -146,37 +146,65 @@
 
         /* Overlays */
         .overlay {
-            position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px;
-            padding: 16px; box-sizing: border-box; overflow-y: auto; background: rgba(20, 20, 18, 0.97); text-align: center; outline: none;
+            position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; gap: 14px;
+            padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box; overflow-y: auto; background: rgba(20, 20, 18, 0.97); text-align: center; outline: none;
         }
         .overlay.show { display: flex; animation: appear 0.16s ease-out; }
         @keyframes appear { from { opacity: 0; } }
         /* the start screen stands alone; other dialogs keep the board faintly behind them */
         #menu { background: var(--bg-primary); }
+        /* auto margins center short dialogs and still let tall ones scroll from the top */
+        .overlay::before, .overlay::after { content: ''; margin: auto; }
         .overlay > * { flex-shrink: 0; }
         .overlay h1 { margin: 0; font-size: clamp(1.75rem, 6vw, 2.75rem); font-weight: 700; letter-spacing: -0.03em; }
         .overlay h2 { margin: 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; }
-        .overlay p { margin: 0; max-width: 420px; font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+        .overlay p { margin: 0; max-width: 420px; font-size: 15px; line-height: 1.55; color: var(--text-secondary); }
         .overlay .btn { flex: 0 0 auto; padding: 0 32px; }
-        .kicker { font: 500 12px var(--font-mono); color: var(--panda-400); }
+        .kicker { font: 500 14px var(--font-mono); color: var(--panda-400); }
         .cards { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
         .card {
             position: relative; display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; text-align: left; padding: 12px 14px; font-family: var(--font-sans);
-            border: 1px solid var(--surface-border); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; touch-action: manipulation;
+            border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--radius-lg); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer; touch-action: manipulation;
         }
-        .card:hover { background: var(--bg-tertiary); border-color: var(--c); }
+        .card:hover { background: var(--bg-elevated); border-color: var(--c); }
         .card svg { width: 28px; height: 28px; grid-row: span 2; }
-        .card .name { font-size: 15px; font-weight: 600; }
-        .card .name small { margin-left: 6px; font: 500 11px var(--font-mono); color: var(--c); }
-        .card .desc { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
-        .card .fuse { grid-column: 2; display: flex; gap: 6px; margin-top: 4px; font-size: 12.5px; font-weight: 500; line-height: 1.4; color: var(--success); }
+        .card .name { font-size: 16px; font-weight: 600; }
+        .card .name small { margin-left: 8px; font: 500 13px var(--font-mono); color: var(--c); white-space: nowrap; }
+        .card .desc { font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+        .card .fuse { grid-column: 2; display: flex; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--success); }
         .card .fuse svg { width: 16px; height: 16px; color: inherit; flex-shrink: 0; }
         .card kbd { display: none; }
-        @media (hover: hover) { .card kbd { display: block; position: absolute; top: 12px; right: 12px; padding: 1px 7px; border: 1px solid var(--surface-border); border-radius: var(--radius-sm); font: 500 12px var(--font-mono); color: var(--text-secondary); } }
+        @media (hover: hover) { .card kbd { display: block; position: absolute; top: 12px; right: 12px; padding: 1px 7px; border: 1px solid var(--surface-border); border-radius: var(--radius-sm); font: 500 13px var(--font-mono); color: var(--text-secondary); } }
         .how { display: grid; gap: 14px; max-width: 360px; margin: 6px 0; text-align: left; }
-        .how div { display: grid; grid-template-columns: 40px 1fr; gap: 0 14px; align-items: center; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+        .how div { display: grid; grid-template-columns: 40px 1fr; gap: 0 14px; align-items: center; font-size: 15px; line-height: 1.45; color: var(--text-secondary); }
         .how svg { width: 40px; height: 40px; }
-        .how b { display: block; color: var(--text-primary); font-weight: 600; font-size: 15px; }
+        .how b { display: block; color: var(--text-primary); font-weight: 600; font-size: 16px; }
+
+        /* Difficulty: each option shows its path */
+        .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 400px; }
+        .mode { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--radius-lg); background: var(--bg-secondary); color: var(--text-secondary); font: 400 13px var(--font-sans); cursor: pointer; touch-action: manipulation; }
+        .mode svg { height: 62px; margin-bottom: 4px; color: #6F6F68; }
+        .mode b { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+        .mode:hover { background: var(--bg-tertiary); }
+        .mode.on { border-color: var(--panda-400); background: var(--bg-tertiary); box-shadow: 0 0 0 1px var(--panda-400); }
+        .mode.on svg { color: #B9B9B2; }
+        .mode:focus-visible { outline: 2px solid var(--accent-300); outline-offset: 3px; }
+        /* short phones: the steps give way to the difficulty choice */
+        @media (max-width: 559px) and (max-height: 700px) {
+            #menu { gap: 10px; }
+            #menu > p { display: none; }
+            .how { gap: 8px; margin: 0; }
+            .how div { grid-template-columns: 30px 1fr; font-size: 14px; line-height: 1.35; }
+            .how svg { width: 30px; height: 30px; }
+            .how b { font-size: 15px; }
+            .mode svg { height: 50px; }
+        }
+
+        @media (min-width: 560px) and (max-height: 700px) {
+            .how { grid-template-columns: repeat(3, 1fr); max-width: 780px; gap: 20px; }
+            .how div { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 14px; }
+            .how svg { width: 34px; height: 34px; }
+        }
 
         /* The build, as compact tags or as a readable list */
         .sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 460px; }
@@ -185,39 +213,83 @@
         .sheet svg { width: 16px; height: 16px; color: var(--c); flex-shrink: 0; }
         .sheet b { font-weight: 500; }
         .sheet.full { display: grid; gap: 0; width: 100%; max-width: 380px; text-align: left; }
-        .sheet.full .line { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 9px 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--surface-border); font-size: 14px; }
+        #pause > .sheet { flex-shrink: 1; min-height: 130px; overflow-y: auto; padding-bottom: 28px; box-sizing: border-box; -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+        .sheet.full .line { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 9px 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--surface-border); font-size: 15px; }
         .sheet.full .line:last-child { border-bottom: 0; }
         .sheet.full svg { width: 22px; height: 22px; }
         .sheet.full b { display: block; font-weight: 600; }
-        .sheet.full span { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+        .sheet.full span { font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
         .tiles { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 380px; }
         .tiles div { padding: 4px 6px; }
         .tiles div + div { border-left: 1px solid var(--surface-border); }
         .tiles b { display: block; font: 600 24px/1.2 var(--font-mono); }
-        .tiles span { font-size: 12.5px; color: var(--text-secondary); }
+        .tiles span { font-size: 13px; color: var(--text-secondary); }
         .duo { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
         @media (min-width: 560px) {
             .cards { flex-direction: row; max-width: 820px; }
-            .card { flex: 1 1 0; grid-template-columns: 1fr; align-content: start; row-gap: 6px; padding: 16px; }
+            #have { max-width: 820px; }
+            .card { flex: 1 1 0; grid-template-columns: 1fr; align-content: start; justify-items: center; text-align: center; row-gap: 6px; padding: 18px 16px; }
+            .card .fuse { justify-content: center; }
+            .card .name small { display: block; margin: 3px 0 0; }
             .card .fuse { grid-column: 1; }
             .card svg { grid-row: auto; }
             .sheet.full { max-width: 760px; grid-template-columns: 1fr 1fr; column-gap: 32px; }
             .sheet.full .line:last-child { border-bottom: 1px solid var(--surface-border); }
         }
         @media (max-height: 420px) {
-            .overlay { gap: 8px; padding: 8px; }
+            .overlay { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
             .overlay h2 { font-size: 1.1rem; }
             .card { padding: 10px 12px; row-gap: 3px; }
             .card svg { width: 22px; height: 22px; }
             .overlay .btn { height: 36px; }
             #menu > p, #draft .sheet, .kicker { display: none; }
-            .how { grid-template-columns: repeat(3, 1fr); max-width: 560px; gap: 12px; margin: 0; }
-            .how div { grid-template-columns: 1fr; gap: 4px; font-size: 13px; }
-            .how svg { width: 30px; height: 30px; }
+            .how { max-width: 570px; gap: 14px; margin: 0; }
+            .how div { gap: 2px; font-size: 13px; line-height: 1.35; }
+            .how svg { width: 26px; height: 26px; }
+            .wide .info { min-height: 34px; }
+            .wide .dock { gap: 6px; }
+            .wide .pouch { gap: 4px; }
+            .wide .pouch .chip { height: 32px; min-width: 32px; padding: 0 5px; gap: 3px; }
+            .wide .pouch .chip svg { width: 15px; height: 15px; }
+            .wide .acts .btn { height: 38px; }
             .sheet.full .line { padding: 5px 2px; }
+            .mode { padding: 5px; grid-template-columns: auto 1fr; column-gap: 8px; justify-items: start; text-align: left; }
+            .mode svg { height: 38px; margin: 0; grid-row: span 2; }
+            .modes { max-width: 500px; }
         }
         @media (prefers-reduced-motion: reduce) { .overlay.show, .hud .hurt { animation: none; } .xp i { transition: none; } }
+        /* narrow phones: tighten the dock so nothing runs off the side */
+        @media (max-width: 365px) {
+            .hud { gap: 8px; }
+            .acts .btn { padding: 0 9px; gap: 5px; font-size: 13px; }
+            .tall .chip { padding: 0 5px; gap: 3px; min-width: 34px; }
+            .tall .chip svg { width: 16px; height: 16px; }
+            .tall .chip.slot { width: 34px; }
+            .acts .speed { min-width: 38px; }
+        }
+        /* big monitors: read comfortably from further away */
+        @media (min-width: 1100px) and (min-height: 760px) {
+            .roomy .hud { font-size: 17px; }
+            .roomy .lvl { font-size: 14px; }
+            .roomy .info { font-size: 16px; }
+            .roomy .foes { font-size: 16px; }
+            .roomy .chip .nm { font-size: 15px; }
+            .roomy .chip .ds { font-size: 14px; }
+            .overlay { gap: 20px; }
+            .overlay h2 { font-size: 1.9rem; }
+            .kicker { font-size: 15px; }
+            .cards { max-width: 960px; gap: 14px; }
+            .card { padding: 26px 22px; row-gap: 8px; }
+            .card svg { width: 36px; height: 36px; }
+            .card .name { font-size: 19px; }
+            .card .name small { font-size: 14px; }
+            .card .desc { font-size: 16px; }
+            .card .fuse { font-size: 15px; }
+            .overlay p, .how div { font-size: 16px; }
+            .how { max-width: 440px; gap: 18px; }
+            .overlay .btn { height: 48px; font-size: 16px; }
+        }
     </style>
     <script src="game-kit.js"></script>
     <script src="../main.js" defer></script>
@@ -283,8 +355,8 @@
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Every upgrade changes how all your towers fire. You can hold 5 kinds.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Some pairs combine into something stronger. Survive 20 waves.</span></div>
         </div>
+        <div class="modes" id="modes" role="group" aria-label="Difficulty"></div>
         <button class="btn go" id="startBtn" type="button">Play</button>
-        <p id="bestLine"></p>
     </div>
 
     <div class="overlay" id="draft" role="dialog" aria-modal="true" aria-label="Choose an upgrade" tabindex="-1">
@@ -302,11 +374,12 @@
     </div>
 
     <div class="overlay" id="over" role="dialog" aria-modal="true" aria-label="Run over" tabindex="-1">
+        <div class="kicker" id="overKicker"></div>
         <h2 id="overTitle">Fell on wave 1</h2>
         <p id="overBest"></p>
         <div class="tiles" id="overStats"></div>
         <div id="overBuild"></div>
-        <button class="btn go" id="againBtn" type="button">Run it back</button>
+        <div class="duo"><button class="btn go" id="againBtn" type="button">Run it back</button><button class="btn" id="overMenu" type="button">Change difficulty</button></div>
     </div>
 
     <div class="overlay" id="won" role="dialog" aria-modal="true" aria-label="Victory" tabindex="-1">
@@ -314,7 +387,7 @@
         <h2>The bridge holds</h2>
         <div class="tiles" id="wonStats"></div>
         <div id="wonBuild"></div>
-        <div class="duo"><button class="btn go" id="endless" type="button">Keep going</button><button class="btn" id="wonAgain" type="button">New run</button></div>
+        <div class="duo"><button class="btn go" id="endless" type="button">Keep going</button><button class="btn" id="wonAgain" type="button">New run</button><button class="btn" id="wonMenu" type="button">Change difficulty</button></div>
     </div>
 
     <script>
@@ -339,7 +412,17 @@
             heavy:  { name: 'Heavy',  c: '#B0AEA6', w: 10, desc: '+35% damage, fires 5% slower', icon: 'M5 10h14v10H5zM9 10V6h6v4' },
             scope:  { name: 'Scope',  c: '#8BA7BD', w: 8,  desc: '+12% range, +8% crit chance', icon: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v6M12 16v6M2 12h6M16 12h6' },
             echo:   { name: 'Echo',   c: '#D58BB8', w: 6,  desc: 'Every 4th shot repeats once more', icon: 'M6 8a6 6 0 0 0 0 8M10 5a10 10 0 0 0 0 14M14 12h6M17 9v6' },
-            toll:   { name: 'Toll',   c: '#CDBB6A', w: 5,  desc: 'Kills pay 20% more gold', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10h5M9.5 14h5' }
+            toll:   { name: 'Toll',   c: '#CDBB6A', w: 5,  desc: 'Kills pay 20% more gold', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10h5M9.5 14h5' },
+            acid:   { name: 'Acid',   c: '#A9C95A', w: 8,  desc: 'Hits also eat 1.5% of current health, up to 6%', icon: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.5 14.5a2.5 2.5 0 0 0 2.5 2.5' },
+            mark:   { name: 'Mark',   c: '#E58A9B', w: 8,  desc: 'Each hit makes that enemy take 3% more damage, up to 30%', icon: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 11v2' },
+            reaper: { name: 'Reaper', c: '#C3B4E6', w: 7,  desc: 'Finishes off enemies below 8% health', icon: 'M5 21L15 5M15 5C11 2 6 4 4 9c4-3 8-3 11-4z' },
+            ambush: { name: 'Ambush', c: '#F0B27A', w: 8,  desc: 'The first hit on each enemy deals +150% damage', icon: 'M12 3l2.4 6.2L21 10l-5 4.2L17.5 21 12 17.3 6.5 21 8 14.2 3 10l6.6-.8z' },
+            focus:  { name: 'Focus',  c: '#8FC7E8', w: 8,  desc: 'Each shot at the same target deals 8% more, up to 60%', icon: 'M12 4v16M8 8l4-4 4 4M8 14l4-4 4 4' },
+            slayer: { name: 'Slayer', c: '#D9A5A0', w: 7,  desc: '+40% damage to brutes and bosses', icon: 'M5 19L17 7M14 4h6v6M5 13l6 6M4 20l3-3' },
+            kick:   { name: 'Kickback', c: '#9FD3C7', w: 7, desc: 'Hits have an 8% chance to knock enemies back', icon: 'M20 12H6M11 7l-5 5 5 5M20 6v12' },
+            nova:   { name: 'Nova',   c: '#F2D0F0', w: 7,  desc: 'Every 6th shot also bursts, hitting everything in range', icon: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' },
+            mines:  { name: 'Mines',  c: '#C9A27E', w: 7,  desc: 'Towers drop a mine on the path every 6 seconds', icon: 'M12 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 7V3M12 3h4' },
+            carry:  { name: 'Overkill', c: '#E0C3A0', w: 7, desc: 'Half the extra damage from a kill hits the next enemy', icon: 'M4 12h9M9 7l5 5-5 5M18 5v14' }
         };
         // Own both halves and the fusion switches on for every tower
         const FUSIONS = [
@@ -349,7 +432,15 @@
             { name: 'Tempest',       a: 'storm', b: 'split', desc: 'Arcs reach 3 more enemies' },
             { name: 'Railgun',       a: 'lance', b: 'heavy', desc: 'Shots pierce everything' },
             { name: 'Barrage',       a: 'echo',  b: 'rapid', desc: 'Repeats twice as often' },
-            { name: 'Deadeye',       a: 'scope', b: 'heavy', desc: 'Crits deal 5x instead of 2.5x' }
+            { name: 'Deadeye',       a: 'scope', b: 'heavy', desc: 'Crits deal 5x instead of 2.5x' },
+            { name: 'Plague',        a: 'acid',  b: 'ember', desc: 'Burning deals 60% more damage' },
+            { name: 'Death Mark',    a: 'mark',  b: 'reaper', desc: 'Marked enemies are finished off at twice the health' },
+            { name: 'Assassin',      a: 'ambush', b: 'scope', desc: 'The first hit on each enemy always crits' },
+            { name: 'Giant Killer',  a: 'slayer', b: 'focus', desc: 'Focus builds 3 times as fast on brutes and bosses' },
+            { name: 'Lockdown',      a: 'kick',  b: 'frost', desc: 'Enemies knocked back freeze for a second' },
+            { name: 'Supernova',     a: 'nova',  b: 'split', desc: 'Bursts happen twice as often' },
+            { name: 'Minefield',     a: 'mines', b: 'blast', desc: 'Mines drop twice as fast and hit wider' },
+            { name: 'Domino',        a: 'carry', b: 'lance', desc: 'All the extra damage carries over, to 3 enemies' }
         ];
 
         // ---------- Relics: rules for the whole run ----------
@@ -374,11 +465,17 @@
         // Cells on an 8 by 9 board. Wide screens show the same board turned on
         // its side, so a run survives a fold or a rotation.
         const COLS = 8, ROWS = 9;
+        // The path is the difficulty: a longer one gives towers more time to shoot.
         const MAPS = [
-            { name: 'Switchback', pts: [[1, -1], [1, 1], [6, 1], [6, 4], [1, 4], [1, 7], [5, 7], [5, 9]] },
-            { name: 'Spiral', pts: [[6, -1], [6, 7], [1, 7], [1, 2], [4, 2], [4, 5]] },
-            { name: 'Zigzag', pts: [[3, -1], [3, 1], [6, 1], [6, 3], [1, 3], [1, 6], [6, 6], [6, 9]] },
-            { name: 'Crossroads', pts: [[2, -1], [2, 6], [6, 6], [6, 2], [-1, 2]] }
+            { level: 'easy', name: 'Switchbacks', pts: [[1, -1], [1, 1], [6, 1], [6, 3], [1, 3], [1, 5], [6, 5], [6, 7], [1, 7], [1, 9]] },
+            { level: 'easy', name: 'Coil', pts: [[0, -1], [0, 7], [6, 7], [6, 1], [2, 1], [2, 5], [4, 5], [4, 3]] },
+            { level: 'normal', name: 'Bends', pts: [[1, -1], [1, 1], [6, 1], [6, 4], [1, 4], [1, 7], [5, 7], [5, 9]] },
+            { level: 'normal', name: 'Spiral', pts: [[6, -1], [6, 7], [1, 7], [1, 2], [4, 2], [4, 5]] },
+            { level: 'normal', name: 'Zigzag', pts: [[3, -1], [3, 1], [6, 1], [6, 3], [1, 3], [1, 6], [6, 6], [6, 9]] },
+            { level: 'normal', name: 'Crossroads', pts: [[2, -1], [2, 6], [6, 6], [6, 2], [-1, 2]] },
+            { level: 'hard', name: 'Step', pts: [[2, -1], [2, 4], [5, 4], [5, 9]] },
+            { level: 'hard', name: 'Corner', pts: [[1, -1], [1, 5], [8, 5]] },
+            { level: 'hard', name: 'Shortcut', pts: [[-1, 2], [4, 2], [4, 6], [8, 6]] }
         ];
         for (const m of MAPS) {
             m.segs = []; m.len = 0; m.cells = new Set();
@@ -388,6 +485,7 @@
                 for (let k = 0; k <= l; k++) m.cells.add((ax + (bx - ax) / l * k) + ',' + (ay + (by - ay) / l * k));
                 m.len += l;
             }
+            m.spots = [];
         }
         function along(map, d) {
             let s = map.segs[0];
@@ -395,6 +493,8 @@
             const k = d - s.at;
             return [s.ax + s.dx * k, s.ay + s.dy * k];
         }
+        for (const m of MAPS) for (let d = 1; d < m.len - 0.5; d += 0.3) { const q = along(m, d); if (q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS) m.spots.push(q); }
+        const LEVELS = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
         // ---------- Enemies ----------
         const FOES = {
@@ -405,8 +505,10 @@
             mender:   { r: 0.22, hp: 45,  sp: 0.8,  gold: 8, xp: 2, dmg: 1, label: 'mender' },
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
-        const FOE_COLOR = '#C97373';
-        const hpScale = w => Math.pow(1.38, w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.02, Math.max(0, w - 10));
+        // how fast enemy health climbs each wave
+        const GROWTH = { easy: 1.3, normal: 1.35, hard: 1.38 };
+        const FOE_COLOR = '#DB7A78';
+        const hpScale = w => Math.pow(GROWTH[g.mode], w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.02, Math.max(0, w - 10));
 
         function waveList(w) {
             const n = Math.round(8 + w * 1.7), q = [];
@@ -425,13 +527,16 @@
         let g = null, hover = null, sel = null, peek = null, after = 'build', speed = 1, cursor = null;
 
         const KINDS = 5;        // different upgrades one run can hold, so builds stay distinct
+        let mode = 'normal', offer = {};
+        const deal = () => { for (const k in LEVELS) offer[k] = pick(MAPS.filter(q => q.level === k && q !== offer[k])); };
+        deal();
         const xpNeed = l => Math.round(9 + (l - 1) * 2.4);
         const has = id => g.relics[id] || 0;
 
         function newRun() {
             g = {
-                map: pick(MAPS), wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], power: 0, stats: {}, relics: {}, foes: [], shots: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
+                map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
+                towers: [], mods: {}, fused: [], power: 0, stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, endless: false, bonus: 0
             };
             sel = peek = null; livesWas = 20;
@@ -448,7 +553,7 @@
         function retune() {
             const n = id => g.mods[id] || 0, s = g.stats, was = g.fused;
             g.fused = FUSIONS.filter(f => n(f.a) && n(f.b)).map(f => f.name);
-            for (const f of g.fused) if (!was.includes(f)) note(COLS / 2 - 0.5, ROWS / 2 - 0.5, f + '!', '#7CB97E', 1.8);
+            for (const f of g.fused) if (!was.includes(f)) note(COLS / 2 - 0.5, ROWS / 2 - 0.5, f + '!', '#7CB97E', 1.8, g.notes.filter(q => q.max === 1.8).length % 4 + 1);
             const F = name => g.fused.includes(name);
             s.dmg = 10 * (1 + 0.25 * g.power) * (1 + 0.35 * n('heavy')) * (has('glass') ? 2 : 1);
             s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
@@ -465,14 +570,24 @@
             s.splashDmg = 0.35 * Math.max(1, Math.sqrt(n('blast')));
             s.pierce = F('Railgun') ? 99 : n('lance');
             s.echo = Math.min(8, n('echo') * (F('Barrage') ? 2 : 1));
-            s.colors = Object.keys(g.mods).filter(k => k !== 'heavy' && k !== 'rapid' && k !== 'toll').map(k => MODS[k].c);
+            s.acid = Math.min(0.06, 0.015 * n('acid'));
+            s.mark = 0.03 * n('mark');
+            s.reap = n('reaper') ? Math.min(0.24, 0.04 + 0.04 * n('reaper')) : 0;
+            s.ambush = 1.5 * n('ambush');
+            s.focus = 0.08 * n('focus');
+            s.slayer = 0.4 * n('slayer');
+            s.kick = Math.min(0.32, 0.08 * n('kick'));
+            s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
+            s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 3 : 6; s.mineR = F('Minefield') ? 1.15 : 0.8;
+            s.carry = n('carry') ? (F('Domino') ? 1 : Math.min(1, 0.5 * n('carry'))) : 0;
+            s.colors = Object.keys(g.mods).filter(k => k !== 'heavy' && k !== 'rapid' && k !== 'toll' && k !== 'slayer').map(k => MODS[k].c);
             if (!s.colors.length) s.colors = ['#F5F5F4'];
             for (const t of g.towers) {
                 const near = g.towers.filter(o => touching(t, o)).length;
                 t.boost = (has('keystone') && !near ? 1.7 : 1) * (1 + (has('phalanx') ? 0.14 * near : 0));
             }
         }
-        const power = t => g.stats.dmg * t.boost * (1 + (has('veteran') ? Math.min(1.2, t.kills * 0.01) : 0));
+        const power = t => g.stats.dmg * t.boost * (1 + (has('veteran') ? Math.min(1.2, t.kills * 0.01) : 0)) * (1 + (t.streak ? Math.min(g.stats.focus * 7.5, g.stats.focus * t.streak) : 0));
 
         // ---------- Player actions ----------
         function build(x, y) {
@@ -534,7 +649,7 @@
             while (out.length < 3) {
                 const relic = relics.length && (kind === 'relic' || (g.level > 2 && Math.random() < 0.16));
                 const id = relic ? weighted(relics, p => RELICS[p].w)
-                    : weighted(pool, p => MODS[p].w * (FUSIONS.some(f => (f.a === p && mine.has(f.b)) || (f.b === p && mine.has(f.a))) ? 1.8 : 1));
+                    : weighted(pool, p => MODS[p].w * (FUSIONS.some(f => (f.a === p && mine.has(f.b)) || (f.b === p && mine.has(f.a))) ? 2.4 : 1));
                 if (out.some(c => c.id === id)) { if (relic && relics.length <= 3) break; continue; }
                 out.push({ id, relic: !!relic });
             }
@@ -553,7 +668,7 @@
             sheet($('have'), false, true);
             const wrap = $('cards'); wrap.innerHTML = '';
             cards.forEach((c, i) => {
-                const d = c.relic ? RELICS[c.id] : MODS[c.id], col = c.relic ? (d.cursed ? '#C97373' : '#F5F5F4') : d.c;
+                const d = c.relic ? RELICS[c.id] : MODS[c.id], col = c.relic ? (d.cursed ? '#E89390' : '#F5F5F4') : d.c;
                 const f = c.relic ? [] : FUSIONS.filter(q => (q.a === c.id && mine.has(q.b)) || (q.b === c.id && mine.has(q.a))).filter(q => !g.fused.includes(q.name));
                 const b = document.createElement('button');
                 b.className = 'card'; b.style.setProperty('--c', col);
@@ -585,7 +700,7 @@
 
         // ---------- Combat ----------
         function spawn(type, d = 0) {
-            const f = FOES[type], hp = f.hp * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1);
+            const f = FOES[type], hp = f.hp * 0.85 * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1);
             const e = { type, d, hp, max: hp, sp: f.sp * (has('redmoon') ? 1.25 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0 };
             [e.x, e.y] = along(g.map, d);
             g.foes.push(e);
@@ -594,14 +709,29 @@
 
         function strike(t, e, amt, opt = {}) {
             if (e.dead) return;
-            const crit = !opt.weak && Math.random() < g.stats.crit;
-            if (crit) amt *= g.stats.critX;
+            const st = g.stats, big = e.type === 'boss' || e.type === 'brute', opener = !opt.weak && !e.opened;
+            const crit = !opt.weak && (Math.random() < st.crit || (opener && g.fused.includes('Assassin')));
+            if (crit) amt *= st.critX;
+            if (opener) { e.opened = true; amt *= 1 + st.ambush; }
+            if (big) amt *= 1 + st.slayer;
+            if (e.mark) amt *= 1 + e.mark;
+            if (!opt.weak) {
+                if (st.mark) e.mark = Math.min(st.mark * 10, (e.mark || 0) + st.mark);
+                // a share of current health, kept apart from burn and at most 10 times a second
+                if (st.acid && !(e.acidT > g.time)) { e.acidT = g.time + 0.1; e.hp -= Math.max(0, e.hp) * st.acid * (e.type === 'boss' ? 0.25 : 1); }
+                if (st.kick && !(e.kickT > g.time) && Math.random() < st.kick) {
+                    e.kickT = g.time + 1.2; e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
+                    if (g.fused.includes('Lockdown')) { e.slow = e.type === 'boss' ? 0.6 : 0.97; e.slowT = 1; }
+                }
+            }
             if (g.fused.includes('Thermal Shock') && e.slowT > 0 && e.burn > 0) amt *= 1.75;
             if (has('coldfront') && e.slowT > 0) amt *= 1.3;
             e.hp -= amt; if (e.hit <= -0.12) e.hit = 0.06; e.by = t;
             if (g.stats.slow) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.type === 'boss' ? g.stats.slow * 0.5 : g.stats.slow); e.slowT = 1.6; }
-            if (g.stats.burn && !opt.dry) e.burn += amt * g.stats.burn * (has('wildfire') ? 2 : 1);
+            if (g.stats.burn && !opt.dry) e.burn += amt * g.stats.burn * (has('wildfire') ? 2 : 1) * (g.fused.includes('Plague') ? 1.6 : 1);
             if (crit && g.notes.length < 14) note(e.x, e.y - 0.3, String(Math.round(amt)), '#E3D26F', 0.6);
+            const line = st.reap * (e.type === 'boss' ? 0.5 : 1) * (e.mark && g.fused.includes('Death Mark') ? 2 : 1);
+            if (e.hp > 0 && e.hp < e.max * line) { e.hp = 0; ring(e.x, e.y, 0.4, MODS.reaper.c); }
             if (e.hp <= 0) kill(e, t);
         }
 
@@ -614,6 +744,14 @@
             while (g.xp >= xpNeed(g.level)) {
                 g.xp -= xpNeed(g.level); g.level++; g.drafts.push('mod');
                 note(COLS / 2 - 0.5, 0.2, 'Level ' + g.level, '#7CB97E', 1.4); sound('powerup');
+            }
+            if (t && g.stats.carry && e.hp < -1) {
+                let left = g.fused.includes('Domino') ? 3 : 1;
+                for (const o of [...g.foes].filter(o => !o.dead).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))) {
+                    if (!left-- || Math.hypot(o.x - e.x, o.y - e.y) > 2) break;
+                    o.pending = (o.pending || 0) - e.hp * g.stats.carry; o.pendBy = t;
+                    if (g.arcs.length < 50) g.arcs.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, t: 0.14, c: MODS.carry.c });
+                }
             }
             puff(e.x, e.y, FOE_COLOR, e.type === 'boss' ? 26 : 7);
             sound(e.type === 'boss' ? 'boom' : 'hit', Math.floor(rand(-3, 4)), 70);
@@ -656,6 +794,14 @@
             const near = g.foes.filter(e => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= g.stats.range + e.r).sort((a, b) => b.d - a.d);
             if (!near.length) return false;
             t.ang = Math.atan2(near[0].y - t.y, near[0].x - t.x); t.kick = 1;
+            if (g.stats.focus) {
+                const big = near[0].type === 'boss' || near[0].type === 'brute';
+                t.streak = t.aim === near[0] ? t.streak + (big && g.fused.includes('Giant Killer') ? 3 : 1) : 0; t.aim = near[0];
+            }
+            if (g.stats.nova && (t.novaN = (t.novaN || 0) + 1) >= g.stats.novaAt) {
+                t.novaN = 0; ring(t.x, t.y, g.stats.range, MODS.nova.c);
+                for (const e of near) strike(t, e, power(t) * g.stats.nova, { weak: 1, dry: 1 });
+            }
             shoot(t, near[0], false);
             for (let i = 0; i < g.stats.extra; i++) shoot(t, near[(i + 1) % near.length], true);
             sound('bump', 6, 120);
@@ -669,6 +815,18 @@
                 spawn(type);
                 g.spawnT = type === 'boss' ? 1.6 : Math.max(0.34, 0.85 - g.wave * 0.022) * (type === 'runner' ? 0.7 : 1);
             }
+            if (g.stats.mine) for (const t of g.towers) {
+                if ((t.mineT = (t.mineT ?? rand(0.5, g.stats.mineEvery)) - dt) > 0 || g.mines.length >= 40) continue;
+                t.mineT = g.stats.mineEvery;
+                const spots = g.map.spots.filter(q => Math.hypot(q[0] - t.x, q[1] - t.y) < g.stats.range);
+                if (spots.length) { const q = pick(spots); g.mines.push({ x: q[0], y: q[1], t }); }
+            }
+            for (const q of g.mines) {
+                if (!g.foes.some(e => !e.dead && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 0.12)) continue;
+                q.gone = true; ring(q.x, q.y, g.stats.mineR, MODS.mines.c); puff(q.x, q.y, MODS.mines.c, 6); sound('boom', 5, 160);
+                for (const e of g.foes.slice()) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) < g.stats.mineR + e.r) strike(q.t, e, power(q.t) * g.stats.mine, { weak: 1 });
+            }
+            g.mines = g.mines.filter(q => !q.gone);
             for (const t of g.towers) {
                 t.cd -= dt;
                 if (t.again > 0 && (t.againT -= dt) <= 0) { t.again--; t.againT = 0.07; volley(t); }
@@ -734,7 +892,7 @@
             for (const t of g.towers) { t.kick = Math.max(0, t.kick - dt * 9); t.pop = Math.max(0, t.pop - dt * 4); }
             g.shake = Math.max(0, (g.shake || 0) - dt);
         }
-        const note = (x, y, text, color, t) => g.notes.push({ x, y, text, color, t, max: t, vx: 0, vy: -0.35 });
+        const note = (x, y, text, color, t, line = 0) => g.notes.push({ x, y, text, color, t, max: t, line });
         const ring = (x, y, r, color) => { if (g.sparks.length < 160) g.sparks.push({ x, y, r, color, t: 0.22, max: 0.22 }); };
         function puff(x, y, color, n) {
             for (let i = 0; i < n && g.sparks.length < 220; i++) { const a = rand(0, TAU), v = rand(0.6, 2.4); g.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, t: rand(0.2, 0.45), max: 0.45 }); }
@@ -767,7 +925,7 @@
             stage.style.height = wide ? bh + 'px' : 'auto';
             $('board').style.justifySelf = 'center';
         }
-        const DOCK = 164;
+        const DOCK = 168;
         const X = (x, y) => ((wide ? y : x) + 0.5) * cell;
         const Y = (x, y) => ((wide ? x : y) + 0.5) * cell;
         const turn = a => wide ? Math.PI / 2 - a : a;
@@ -786,15 +944,15 @@
             const bw = cell * (wide ? ROWS : COLS), bh = cell * (wide ? COLS : ROWS);
             ctx.save();
             ctx.clearRect(0, 0, bw, bh);
-            const map = g ? g.map : MAPS[0];
+            const map = g ? g.map : offer[mode];
             if (g && g.shake > 0 && !CALM) ctx.translate(rand(-1, 1) * g.shake * 14, rand(-1, 1) * g.shake * 14);
 
             // path
             const trace = () => { ctx.beginPath(); map.pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x, y), Y(x, y))); };
             ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-            ctx.strokeStyle = '#33332F'; ctx.lineWidth = cell * 0.66; trace(); ctx.stroke();
+            ctx.strokeStyle = '#3F3F3A'; ctx.lineWidth = cell * 0.66; trace(); ctx.stroke();
             // chevrons drift toward home, so the direction is never in doubt
-            ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = Math.max(1.5, cell * 0.045);
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = Math.max(1.6, cell * 0.045);
             const drift = CALM ? 0 : (now / 2600) % 1, u = cell * 0.09;
             for (let d = drift; d < map.len - 1.3; d++) {
                 const [ax, ay] = along(map, d), [bx, by] = along(map, d + 0.02), x = X(ax, ay), y = Y(ax, ay), a = Math.atan2(Y(bx, by) - y, X(bx, by) - x), co = Math.cos(a), si = Math.sin(a);
@@ -809,8 +967,8 @@
             for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) {
                 if (map.cells.has(x + ',' + y) || (g && towerAt(x, y))) continue;
                 const px = X(x, y), py = Y(x, y);
-                if (can) { ctx.fillStyle = 'rgba(255,255,255,0.028)'; ctx.beginPath(); ctx.roundRect(px - cell * 0.42, py - cell * 0.42, cell * 0.84, cell * 0.84, cell * 0.12); ctx.fill(); }
-                ctx.fillStyle = can ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.13)';
+                if (can) { ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.beginPath(); ctx.roundRect(px - cell * 0.42, py - cell * 0.42, cell * 0.84, cell * 0.84, cell * 0.12); ctx.fill(); }
+                ctx.fillStyle = can ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.24)';
                 ctx.beginPath(); ctx.arc(px, py, Math.max(1.3, cell * 0.035), 0, TAU); ctx.fill();
             }
             if (g) scene(now);
@@ -825,12 +983,17 @@
             if (cursor) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(X(cursor.x, cursor.y) - cell * 0.46, Y(cursor.x, cursor.y) - cell * 0.46, cell * 0.92, cell * 0.92); }
             if (at) {
                 const r = g.stats.range * cell, x = X(at.x, at.y), y = Y(at.x, at.y);
-                ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
+                ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
                 if (!t) {
                     ctx.strokeStyle = g.gold >= towerCost() ? '#F5F5F4' : '#C97373'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
                     ctx.beginPath(); ctx.roundRect(x - cell * 0.32, y - cell * 0.32, cell * 0.64, cell * 0.64, cell * 0.12); ctx.stroke(); ctx.setLineDash([]);
                 }
+            }
+            for (const q of g.mines) {
+                const x = X(q.x, q.y), y = Y(q.x, q.y);
+                ctx.fillStyle = '#22221F'; ctx.beginPath(); ctx.arc(x, y, cell * 0.12, 0, TAU); ctx.fill();
+                ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * 0.08, 0, TAU); ctx.fill();
             }
             // enemies: one color, told apart by shape
             for (const e of [...g.foes].sort((a, b) => a.d - b.d)) {
@@ -866,7 +1029,7 @@
                 ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx * k, y - vy * k); ctx.stroke();
             }
             for (const a of g.arcs) {
-                ctx.globalAlpha = a.t / 0.14; ctx.strokeStyle = MODS.storm.c; ctx.lineWidth = Math.max(1.5, cell * 0.045);
+                ctx.globalAlpha = a.t / 0.14; ctx.strokeStyle = a.c || MODS.storm.c; ctx.lineWidth = Math.max(1.5, cell * 0.045);
                 const x1 = X(a.x1, a.y1), y1 = Y(a.x1, a.y1), x2 = X(a.x2, a.y2), y2 = Y(a.x2, a.y2);
                 ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo((x1 + x2) / 2 + rand(-0.12, 0.12) * cell, (y1 + y2) / 2 + rand(-0.12, 0.12) * cell); ctx.lineTo(x2, y2); ctx.stroke();
             }
@@ -878,10 +1041,10 @@
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
             for (const n of g.notes) {
                 ctx.globalAlpha = Math.min(1, n.t / n.max * 2);
-                ctx.font = `600 ${Math.max(12, cell * (n.max > 1 ? 0.34 : 0.27))}px ${FONT}`;
+                ctx.font = `600 ${Math.max(n.max > 1 ? 18 : 13, cell * (n.max > 1 ? 0.34 : 0.27))}px ${FONT}`;
                 ctx.strokeStyle = '#1A1A18'; ctx.lineWidth = 4;
                 const bw = cell * (wide ? ROWS : COLS), half = ctx.measureText(n.text).width / 2 + 4;
-                const x = clamp(X(n.x, n.y), half, bw - half), y = Math.max(12, Y(n.x, n.y));
+                const x = clamp(X(n.x, n.y), half, bw - half), y = Math.max(12, Y(n.x, n.y) - (n.max - n.t) * 0.35 * cell + n.line * Math.max(24, cell * 0.44));
                 ctx.strokeText(n.text, x, y); ctx.fillStyle = n.color; ctx.fillText(n.text, x, y);
             }
             ctx.globalAlpha = 1;
@@ -1005,12 +1168,28 @@
             // move keyboard focus into the dialog, without lighting up a button
             if (id) $(id).focus({ preventScroll: true });
         }
-        function best(w) {
-            let b = 0;
-            try { b = +(localStorage.getItem('bridgeTowerBest') || 0); if (w > b) localStorage.setItem('bridgeTowerBest', w); } catch (e) { /* storage blocked */ }
+        const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+        const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+        function best(w, k = mode) {
+            const b = +(read('bridgeTowerBest_' + k) || (k === 'normal' && read('bridgeTowerBest')) || 0);
+            if (w > b) save('bridgeTowerBest_' + k, w);
             return Math.max(b, w || 0);
         }
-        function begin() { newRun(); state = 'build'; show(null); ui(); }
+        // the start screen shows the exact path each difficulty will use
+        function drawModes() {
+            const wrap = $('modes'); wrap.innerHTML = '';
+            for (const k in LEVELS) {
+                const b = document.createElement('button'), q = offer[k], done = best(0, k);
+                b.type = 'button'; b.className = 'mode' + (k === mode ? ' on' : ''); b.setAttribute('aria-pressed', k === mode);
+                const pts = q.pts.map(([x, y]) => (wide ? [y, x] : [x, y]).map(v => v + 0.5).join(',')).join(' '), last = q.pts[q.pts.length - 1];
+                const ex = clamp(last[0], 0, COLS - 1) + 0.5, ey = clamp(last[1], 0, ROWS - 1) + 0.5;
+                b.innerHTML = `<svg viewBox="0 0 ${wide ? '9 8' : '8 9'}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/><circle cx="${wide ? ey : ex}" cy="${wide ? ex : ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : 'Not played'}</span>`;
+                b.addEventListener('click', () => { mode = k; save('bridgeTowerMode', k); drawModes(); sound('click'); });
+                wrap.appendChild(b);
+            }
+        }
+        function home() { g = null; deal(); state = 'menu'; drawModes(); show('menu'); }
+        function begin() { if (g) deal(); newRun(); state = 'build'; show(null); ui(); }
         function pause() {
             if (state !== 'build' && state !== 'wave') return;
             back = state; state = 'paused';
@@ -1026,13 +1205,14 @@
         function lose() {
             state = 'over'; sound('gameover'); GameKit.haptic('error');
             const prev = g.bestBefore, b = best(g.wave - 1);
-            $('overTitle').textContent = 'Fell on wave ' + g.wave;
+            $('overTitle').textContent = 'Fell on wave ' + g.wave; $('overKicker').textContent = LEVELS[g.mode] + ', ' + g.map.name;
             fillEnd('over');
             $('overBest').textContent = g.wave - 1 > prev ? 'New best run' : b > 0 ? 'Best run: ' + b + (b === 1 ? ' wave' : ' waves') : '';
             show('over');
         }
 
         $('startBtn').addEventListener('click', begin);
+        for (const id of ['overMenu', 'wonMenu']) $(id).addEventListener('click', home);
         $('againBtn').addEventListener('click', begin);
         $('wonAgain').addEventListener('click', begin);
         $('endless').addEventListener('click', () => { if (state !== 'won') return; g.endless = true; after = 'build'; nextDraft(); });
@@ -1088,7 +1268,7 @@
                 cursor = cursor ? { x: clamp(cursor.x + dx, 0, COLS - 1), y: clamp(cursor.y + dy, 0, ROWS - 1) } : { x: 3, y: 3 };
             } else if (k === 'Enter' && cursor && document.activeElement?.tagName !== 'BUTTON') tap(cursor.x, cursor.y);
         });
-        GameKit.onViewportChange(info => { resize(); ui(); if (info.major && state === 'wave') pause(); });
+        GameKit.onViewportChange(info => { resize(); ui(); drawModes(); if (info.major && state === 'wave') pause(); });
         document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'wave') pause(); });
 
         // ---------- Loop ----------
@@ -1105,12 +1285,13 @@
             requestAnimationFrame(frame);
         }
         resize();
-        { const b = best(0); $('bestLine').textContent = b ? 'Best run: ' + b + (b === 1 ? ' wave cleared' : ' waves cleared') : ''; }
+if (LEVELS[read('bridgeTowerMode')]) mode = read('bridgeTowerMode');
+        drawModes();
         requestAnimationFrame(frame);
 
         // test hook for automated checks
         window.__td = {
-            get g() { return g; }, get state() { return state; }, get cards() { return cards; }, MODS, RELICS, FUSIONS, MAPS, COLS, ROWS,
+            get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, MAPS, COLS, ROWS,
             begin, startWave, build, sell, powerUp, powerCost, free, towerCost, tap, retune, choose: i => choose(i, true), ui, endless() { g.endless = true; after = 'build'; nextDraft(); },
             step(dt) { if (state === 'wave') { update(dt); fade(dt); } }, get wide() { return wide; }, get cell() { return cell; }
         };
