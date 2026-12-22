@@ -192,6 +192,7 @@
         .detail .opt b { font-weight: 600; color: var(--text-primary); }
         .detail .opt em { margin-left: 6px; font: 500 13px var(--font-mono); font-style: normal; color: var(--success); white-space: nowrap; }
         .detail .opt span { display: block; }
+        .detail .opt i { display: block; font-style: normal; color: var(--success); }
         .mine { position: relative; width: 100%; display: flex; justify-content: center; }
         .mine .detail { top: calc(100% + 6px); bottom: auto; left: 50%; right: auto; width: min(400px, 100%); max-height: 60vh; max-height: 60dvh; transform: translateX(-50%); }
         #have .line { border: 1px solid transparent; color: inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
@@ -490,6 +491,7 @@
         // Get both halves to level FUSE_AT and they merge into one upgrade. Abilities
         // are used up, so a pair of them opens a slot. A passive half is kept.
         const FUSE_AT = 3;
+        // Every upgrade belongs to at least 2 of these, and one half is always an ability
         const FUSIONS = [
             { name: 'Thermal Shock', a: 'ember', b: 'frost', pre: 'Thermo', suf: 'shock', desc: 'Slowed, burning enemies take 50% more and burst into steam, hitting everyone close' },
             { name: 'Shatter',       a: 'frost', b: 'blast', pre: 'Shatter', suf: 'shatter', desc: 'Slowed enemies burst into ice shards that fly off and hit others' },
@@ -507,7 +509,19 @@
             { name: 'Minefield',     a: 'mines', b: 'blast', pre: 'Boom', suf: 'mine', desc: 'Mines throw out 2 smaller mines when they blow' },
             { name: 'Domino',        a: 'carry', b: 'lance', pre: 'Bowl', suf: 'roller', desc: 'Overkilled enemies become bowling balls and roll back up the path' },
             { name: 'Rockslide',    a: 'blast', b: 'caliber', pre: 'Rock', suf: 'slide', desc: 'Every 5th shot is a boulder that rolls up the path, crushing everything' },
-            { name: 'Halo',          a: 'nova',  b: 'area', pre: 'Holy', suf: 'halo', desc: 'Every tower glows, burning everything in range twice a second' }
+            { name: 'Halo',          a: 'nova',  b: 'area', pre: 'Holy', suf: 'halo', desc: 'Every tower glows, burning everything in range twice a second' },
+            { name: 'Thunderstrike', a: 'storm', b: 'reach', pre: 'Thunder', suf: 'bolt', desc: 'Every 2.5 seconds, lightning hits the 3 toughest enemies anywhere on the board' },
+            { name: 'Boomerang', a: 'echo', b: 'reach', pre: 'Boomer', suf: 'rang', desc: 'Shots turn around and fly home, hitting everyone on the way back' },
+            { name: 'Acid Rain', a: 'acid', b: 'area', pre: 'Acid', suf: 'rain', desc: 'Every 7 seconds it rains on the whole board, melting everyone at once' },
+            { name: 'Payday', a: 'reaper', b: 'toll', pre: 'Cash', suf: 'payday', desc: 'Finished off enemies burst into flying coins and pay double' },
+            { name: 'Piggy Bank', a: 'mines', b: 'toll', pre: 'Piggy', suf: 'bank', desc: 'Mines fatten up while they wait, up to 4x damage, and pay gold when they blow' },
+            { name: 'Dogpile', a: 'ambush', b: 'rapid', pre: 'Dog', suf: 'pile', desc: 'The first hit on an enemy makes every tower fire at it, from any distance' },
+            { name: 'Meteor', a: 'focus', b: 'caliber', pre: 'Meteo', suf: 'meteor', desc: 'Every 12th shot calls down a meteor' },
+            { name: 'Shockwave', a: 'kick', b: 'heavy', pre: 'Quake', suf: 'wave', desc: 'Knockbacks send out a wave that shoves everyone close by' },
+            { name: 'Piñata', a: 'carry', b: 'slayer', pre: 'Party', suf: 'piñata', desc: 'Brutes and bosses burst when they die, hurting everyone near and paying double' },
+            { name: 'Blizzard', a: 'frost', b: 'storm', pre: 'Snow', suf: 'blizzard', desc: 'Every 9 seconds a blizzard freezes everyone on the board' },
+            { name: 'Kaleidoscope', a: 'echo', b: 'split', pre: 'Disco', suf: 'scope', desc: 'Repeated shots also spray 8 more in every direction' },
+            { name: 'Vampire', a: 'reaper', b: 'acid', pre: 'Vampi', suf: 'vamp', desc: 'Every 25 enemies finished off gives back a life, up to 20' }
         ];
 
         // Fused upgrades sit in g.mods under their own name and level up like any other
@@ -590,7 +604,7 @@
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
         // how fast enemy health climbs each wave
-        const GROWTH = { easy: 1.23, normal: 1.28, hard: 1.3 };
+        const GROWTH = { easy: 1.23, normal: 1.26, hard: 1.3 };
         const FOE_COLOR = '#DB7A78';
         // Runs have no last wave, so past wave 30 enemies speed up and shrug off
         // damage based on their own health. Every line breaks eventually.
@@ -623,7 +637,7 @@
         function newRun() {
             g = {
                 map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
+                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], falls: [], pile: [], blood: 0, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
             sel = peek = null; livesWas = 20; held = false;
@@ -698,6 +712,7 @@
             s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
             s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 4.5 : 6; s.mineR = (F('Minefield') ? 1 : 0.8) * s.wide;
             s.carry = n('carry') ? Math.min(1, 0.5 * n('carry')) : 0;
+            s.toll = 0.2 * n('toll');
             s.colors = Object.keys(MODS).filter(k => !MODS[k].passive && n(k)).map(k => MODS[k].c);
             if (!s.colors.length) s.colors = ['#F5F5F4'];
             for (const t of g.towers) {
@@ -745,7 +760,7 @@
 
         function endWave() {
             const income = 22 + g.wave * 3 + (has('interest') ? Math.min(60, Math.round(g.gold * 0.15)) : 0);
-            g.gold += income; g.shots.length = g.rollers.length = g.zones.length = g.clouds.length = 0; g.frenzy = false;
+            g.gold += income; g.shots.length = g.rollers.length = g.zones.length = g.clouds.length = g.falls.length = g.pile.length = 0; g.rainT = g.snowT = 0; g.frenzy = false;
             note(COLS / 2 - 0.5, ROWS / 2 - 0.5, 'Wave clear  +' + income + 'g', '#F5F5F4', 1.8);
             sound('win');
             if (g.wave % 5 === 0) {
@@ -896,13 +911,26 @@
         // ghosts and bowling balls travel back up the path, hitting each enemy once
         function roll(kind, e, dmg, t) { if (g.rollers.length < 30) g.rollers.push({ kind, d: e.d, x: e.x, y: e.y, dmg, t, seen: new Set([e]), life: 4 }); }
 
+        const brawny = e => e.type === 'boss' || e.type === 'brute';
+        // a ring of small shots that hit whatever they meet
+        function spray(e, t, n, color, dmg, skip) {
+            const a0 = rand(0, TAU);
+            for (let i = 0; i < n && g.shots.length < 240; i++) {
+                const a = a0 + i * TAU / n;
+                g.shots.push({ t, e: null, gone: true, shard: 1, color: color || g.stats.colors[i % g.stats.colors.length], x: e.x, y: e.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, dmg, left: 0, side: true, life: 0.3, seen: new Set(skip ? [skip] : []), bend: 0 });
+            }
+        }
+
         function strike(t, e, amt, opt = {}) {
             if (e.dead) return;
             const base = amt;
-            const st = g.stats, big = e.type === 'boss' || e.type === 'brute', opener = !opt.weak && !e.opened;
+            const st = g.stats, big = brawny(e), opener = !opt.weak && !e.opened;
             const crit = !opt.weak && (Math.random() < st.crit || (opener && on('Assassin')));
             if (crit) amt *= st.critX;
-            if (opener) { e.opened = true; amt *= 1 + st.ambush; }
+            if (opener) {
+                e.opened = true; amt *= 1 + st.ambush;
+                if (on('Dogpile')) for (const o of g.towers) if (o !== t) g.pile.push([o, e]);
+            }
             if (big) amt *= 1 + st.slayer;
             if (e.mark) amt *= 1 + e.mark;
             if (!opt.weak) {
@@ -912,6 +940,13 @@
                 if (st.kick && !(e.kickT > g.time) && (e.kicks || 0) < 4 && Math.random() < st.kick) {
                     e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // four knocks at most, further apart each time
                     e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
+                    if (on('Shockwave')) {
+                        ring(e.x, e.y, 1.3 * st.wide, MODS.kick.c);
+                        for (const o of g.foes) if (o !== e && near(o, e, 1.3 * st.wide)) {
+                            hurt(o, power(t) * 1.5, t);
+                            if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.15 : 0.5)); }
+                        }
+                    }
                     if (on('Lockdown')) { e.ballT = g.time + (e.type === 'boss' ? 0.3 : 0.7); e.ballBy = t; e.bumped = new Set([e]); }
                 }
             }
@@ -934,19 +969,29 @@
                 if (o) { bolt(e, o, '#E3D26F'); strike(t, o, base, { hop: (opt.hop || 0) + 1 }); if (e.dead) return; }
             }
             const line = st.reap * (e.type === 'boss' ? 0.5 : 1) * (e.mark && on('Death Mark') ? 1.5 : 1);
-            if (e.hp > 0 && e.hp < e.max * line) { e.hp = 0; ring(e.x, e.y, 0.4, MODS.reaper.c); }
+            if (e.hp > 0 && e.hp < e.max * line) {
+                e.hp = 0; e.reaped = true; ring(e.x, e.y, 0.4, MODS.reaper.c);
+                if (on('Payday')) spray(e, t, 6, '#E3C04F', power(t) * 0.8, e);
+                if (on('Vampire') && ++g.blood >= 25) { g.blood = 0; if (g.lives < 20) { g.lives++; note(e.x, e.y - 0.4, '+1 life', '#E58A9B', 1.2); sound('capture', 0, 200); } }
+            }
             if (e.hp <= 0) kill(e, t);
         }
 
         function kill(e, t) {
             if (e.dead) return;
             e.dead = true; g.kills++;
-            const f = FOES[e.type], pay = f.gold * (e.child ? 0.4 : 1) * (has('redmoon') ? 2 : 1) * (e.gold ? 3 : 1) * (1 + 0.2 * (g.mods.toll || 0));
+            const f = FOES[e.type], pay = f.gold * (e.child ? 0.4 : 1) * (has('redmoon') ? 2 : 1) * (e.gold ? 3 : 1) * (1 + g.stats.toll)
+                * (e.reaped && on('Payday') ? 2 : 1) * (brawny(e) && on('Piñata') ? 2 : 1);
             g.bonus += pay; const whole = Math.floor(g.bonus); g.gold += whole; g.bonus -= whole;
             g.xp += e.child ? 0.5 : f.xp;
             while (g.xp >= xpNeed(g.level)) {
                 g.xp -= xpNeed(g.level); g.level++; g.drafts.push('mod');
                 note(COLS / 2 - 0.5, 0.2, 'Level ' + g.level, '#7CB97E', 1.4); sound('powerup');
+            }
+            if (t && brawny(e) && on('Piñata')) {
+                const r = 1.6 * g.stats.wide; ring(e.x, e.y, r, '#F5F5F4');
+                for (const c of ['#E58A9B', '#E3D26F', '#7FB8DC', '#A9C95A', '#A78BDB']) puff(e.x, e.y, c, 6);
+                for (const o of g.foes) if (near(o, e, r)) hurt(o, e.max * 0.3 / (1 + 0.1 * late(g.wave)), t);
             }
             if (t && on('Domino') && e.hp < -1) roll('ball', e, Math.max(power(t) * 1.5, -e.hp * g.stats.carry), t);
             if (t && e.mark && on('Death Mark')) roll('ghost', e, power(t) * 3, t);
@@ -966,11 +1011,7 @@
             if (e.burn > 1) { let n = 2; for (const o of g.foes) if (n && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 0.9) { o.burn += e.burn * 0.35; o.by = t; n--; } }
             if (t && on('Shatter') && e.slowT > 0) {
                 ring(e.x, e.y, 0.5, MODS.frost.c);
-                const a0 = rand(0, TAU);
-                for (let i = 0; i < 6 && g.shots.length < 240; i++) {
-                    const a = a0 + i * TAU / 6;
-                    g.shots.push({ t, e: null, gone: true, shard: 1, color: MODS.frost.c, x: e.x, y: e.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, dmg: power(t) * 0.7, left: 0, side: true, life: 0.3, seen: new Set([e]), bend: 0 });
-                }
+                spray(e, t, 6, MODS.frost.c, power(t) * 0.7, e);
             }
         }
 
@@ -1008,6 +1049,7 @@
                     const dx = o.x - t.x, dy = o.y - t.y;
                     if (o !== e && !o.dead && dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < o.r + (big ? 0.35 : 0.1 * g.stats.size)) strike(t, o, dmg, { hop: 9 });
                 }
+                if (on('Boomerang') && g.shots.length < 240) g.shots.push({ t, e: null, back: true, color: MODS.echo.c, x: e.x, y: e.y, vx: 0, vy: 0, dmg, left: 0, life: 1.4, seen: new Set([e]), bend: 0 });
                 return;
             }
             g.shots.push({ big, t, e, color: cs[t.tint = ((t.tint || 0) + 1) % cs.length], x: t.x + Math.cos(a) * 0.3, y: t.y + Math.sin(a) * 0.3, vx: Math.cos(a) * 10, vy: Math.sin(a) * 10, dmg: power(t) * (side ? g.stats.side : big ? 5 : 1), left: big ? 99 : g.stats.pierce, side, life: 1.1, seen: null, bend: side ? rand(-3, 3) : 0 });
@@ -1027,6 +1069,7 @@
                 for (const e of seen) strike(t, e, power(t) * g.stats.nova, { weak: 1, dry: 1 });
             }
             if (on('Rockslide') && (t.rockN = (t.rockN || 0) + 1) % 5 === 0) { roll('rock', { d: seen[0].d + 0.6, x: seen[0].x, y: seen[0].y }, power(t) * 1.5, t); }
+            if (on('Meteor') && (t.metN = (t.metN || 0) + 1) % 12 === 0) g.falls.push({ e: seen[0], x: seen[0].x, y: seen[0].y, t: 0.55, by: t });
             const first = seen[0];
             shoot(t, first, false);
             for (let i = 0; i < g.stats.extra; i++) shoot(t, seen[(i + 1) % seen.length], true);
@@ -1069,6 +1112,34 @@
                 g.haloT = g.time + 0.5;
                 for (const t of g.towers) for (const o of [...g.foes]) if (near(o, t, g.stats.range * 0.85)) strike(t, o, power(t) * 0.22, { weak: 1, dry: 1 });
             }
+            if (on('Thunderstrike') && g.towers.length && g.foes.length && !(g.thunderT > g.time)) {
+                g.thunderT = g.time + 2.5; sound('boom', 7, 200);
+                for (const o of [...g.foes].sort((a, b) => b.hp - a.hp).slice(0, 3)) {
+                    const t = pick(g.towers);
+                    bolt({ x: o.x + 0.5, y: -0.6 }, o, MODS.storm.c); bolt({ x: o.x - 0.3, y: -0.6 }, o, '#F5F5F4'); ring(o.x, o.y, 0.7, MODS.storm.c); puff(o.x, o.y, MODS.storm.c, 6);
+                    strike(t, o, power(t) * (1.5 + 0.35 * g.towers.length), { weak: 1, dry: 1 });
+                }
+            }
+            // weather covers the whole board: rain melts, snow freezes
+            if (on('Acid Rain') && g.towers.length) {
+                if (!(g.rainNext > g.time)) { g.rainNext = g.time + 7; g.rainT = g.time + 1.5; }
+                if (g.rainT > g.time && !(g.dripT > g.time)) {
+                    g.dripT = g.time + 0.25;
+                    for (const o of [...g.foes]) { const t = pick(g.towers); if (o.dead) continue; o.hp -= Math.max(0, o.hp) * 0.025 / (1 + 0.1 * late(g.wave)) * (o.type === 'boss' ? 0.25 : 1); strike(t, o, power(t) * 0.45, { weak: 1, dry: 1 }); }
+                }
+            }
+            if (on('Blizzard') && g.towers.length && !(g.snowNext > g.time)) {
+                g.snowNext = g.time + 9; g.snowT = g.time + 1.3;
+                for (const o of g.foes) { freeze(o, 1); hurt(o, power(pick(g.towers)) * 1.5, pick(g.towers)); }
+            }
+            for (const q of g.falls) {
+                if (!q.e.dead) { q.x = q.e.x; q.y = q.e.y; }
+                if ((q.t -= dt) > 0) continue;
+                const r = 1.1 * g.stats.wide; ring(q.x, q.y, r, MODS.ember.c); puff(q.x, q.y, MODS.ember.c, 12); sound('boom', -2, 160);
+                for (const o of [...g.foes]) if (near(o, q, r)) strike(q.by, o, power(q.by) * 6, { weak: 1 });
+            }
+            g.falls = g.falls.filter(q => q.t > 0);
+            for (const [t, e] of g.pile.splice(0, 60)) if (!e.dead) { t.ang = Math.atan2(e.y - t.y, e.x - t.x); shoot(t, e, false); }
             if (on('Barrage')) {
                 const now = g.time % 8 < 2.5;
                 if (now && !g.frenzy) { if (g.cried !== g.wave) { g.cried = g.wave; shout('Barrage!', MODS.echo.c); } sound('powerup', 4, 500); }
@@ -1095,9 +1166,13 @@
                 if (spots.length) { const q = pick(spots); g.mines.push({ x: q[0], y: q[1], t }); }
             }
             for (const q of [...g.mines]) {
+                if (on('Piggy Bank')) q.fat = Math.min(1, (q.fat || 0) + dt / 10);
                 if (q.arm > g.time || !g.foes.some(e => !e.dead && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 0.12)) continue;
-                q.gone = true; ring(q.x, q.y, g.stats.mineR, MODS.mines.c); puff(q.x, q.y, MODS.mines.c, 6); sound('boom', 5, 160);
-                for (const e of g.foes.slice()) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) < g.stats.mineR + e.r) strike(q.t, e, power(q.t) * g.stats.mine * (q.small ? 0.6 : 1), { weak: 1 });
+                q.gone = true;
+                const fat = q.fat || 0, reach = g.stats.mineR * (1 + 0.5 * fat);
+                if (fat > 0.3) { const pay = Math.round(3 * fat); g.gold += pay; if (g.notes.length < 14) note(q.x, q.y - 0.3, '+' + pay, '#E3C04F', 0.7); }
+                ring(q.x, q.y, reach, MODS.mines.c); puff(q.x, q.y, MODS.mines.c, 6); sound('boom', 5, 160);
+                for (const e of g.foes.slice()) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) < reach + e.r) strike(q.t, e, power(q.t) * g.stats.mine * (q.small ? 0.6 : 1) * (1 + 3 * fat), { weak: 1 });
                 if (on('Minefield') && !q.small && g.mines.length < 60) {
                     const spots = g.map.spots.filter(p => { const l = Math.hypot(p[0] - q.x, p[1] - q.y); return l > 0.5 && l < 1.8; });
                     for (let i = 0; i < 2 && spots.length; i++) { const p = pick(spots); g.mines.push({ x: p[0], y: p[1], t: q.t, small: 1, arm: g.time + 0.35 }); }
@@ -1106,7 +1181,7 @@
             g.mines = g.mines.filter(q => !q.gone);
             for (const t of g.towers) {
                 t.cd -= dt * (g.frenzy ? 3 : 1);
-                if (t.again > 0 && (t.againT -= dt) <= 0) { t.again--; t.againT = 0.07; volley(t); }
+                if (t.again > 0 && (t.againT -= dt) <= 0) { t.again--; t.againT = 0.07; if (volley(t) && on('Kaleidoscope')) spray(t, t, 8, null, power(t) * 0.6); }
                 if (t.cd > 0) continue;
                 if (volley(t)) {
                     t.cd += 1 / g.stats.rate; if (t.cd < 0) t.cd = 0;
@@ -1115,6 +1190,13 @@
             }
             for (const s of g.shots) {
                 s.life -= dt;
+                if (s.back) {
+                    const dx = s.t.x - s.x, dy = s.t.y - s.y, l = Math.hypot(dx, dy) || 1;
+                    s.x += dx / l * 9 * dt; s.y += dy / l * 9 * dt; s.vx = dx / l * 9; s.vy = dy / l * 9;
+                    if (l < 0.35) { s.life = 0; continue; }
+                    for (const e of g.foes) if (!e.dead && !s.seen.has(e) && Math.hypot(e.x - s.x, e.y - s.y) < e.r + 0.14 * g.stats.size) { s.seen.add(e); strike(s.t, e, s.dmg * 0.8); }
+                    continue;
+                }
                 if (s.e && !s.e.dead && !s.gone) {
                     const a = Math.atan2(s.e.y - s.y, s.e.x - s.x) + s.bend * Math.max(0, s.life - 0.85);
                     s.vx = Math.cos(a) * 10; s.vy = Math.sin(a) * 10;
@@ -1131,8 +1213,9 @@
                     }
                     hitWith(s, e);
                     if (e === s.e) s.gone = true;
-                    if (s.left-- > 0) (s.seen ||= new Set()).add(e); else { s.life = 0; break; }
+                    if (s.left-- > 0) (s.seen ||= new Set()).add(e); else { s.life = 0; s.last = e; break; }
                 }
+                if (s.life <= 0 && !s.side && on('Boomerang')) { s.back = true; s.life = 1.4; s.seen = new Set(s.last ? [s.last] : []); }
             }
             g.shots = g.shots.filter(s => s.life > 0 && s.x > -1.5 && s.y > -1.5 && s.x < COLS + 0.5 && s.y < ROWS + 0.5);
 
@@ -1300,7 +1383,7 @@
             for (const q of g.mines) {
                 const x = X(q.x, q.y), y = Y(q.x, q.y);
                 ctx.fillStyle = '#22221F'; ctx.beginPath(); ctx.arc(x, y, cell * 0.12, 0, TAU); ctx.fill();
-                ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * (q.small ? 0.05 : 0.08), 0, TAU); ctx.fill();
+                ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * ((q.small ? 0.05 : 0.08) + 0.14 * (q.fat || 0)), 0, TAU); ctx.fill();
             }
             // enemies: one color, told apart by shape
             for (const e of [...g.foes].sort((a, b) => a.d - b.d)) {
@@ -1349,6 +1432,24 @@
                 const x = X(c.x, c.y), y = Y(c.x, c.y) - cell * 0.1;
                 ctx.globalAlpha = 0.82; ctx.fillStyle = '#8E8E9C';
                 ctx.beginPath(); for (const [a, b, q] of [[-0.3, 0.05, 0.2], [0, -0.1, 0.28], [0.3, 0.05, 0.2]]) { ctx.moveTo(x + a * cell + q * cell, y + b * cell); ctx.arc(x + a * cell, y + b * cell, q * cell, 0, TAU); } ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+            for (const q of g.falls) {
+                const x = X(q.x, q.y), y = Y(q.x, q.y), k = q.t / 0.55, mx = x + k * cell * 2.2, my = y - k * cell * 5, u = cell * 0.26;
+                ctx.globalAlpha = 0.35 * (1 - k); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, cell * 0.6 * (1.3 - k), 0, TAU); ctx.fill();
+                ctx.globalAlpha = 0.45; ctx.strokeStyle = MODS.ember.c; ctx.lineWidth = u * 1.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + cell * 0.5, my - cell * 1.1); ctx.stroke();
+                ctx.globalAlpha = 1; ctx.fillStyle = '#F0B27A'; ctx.beginPath(); ctx.arc(mx, my, u, 0, TAU); ctx.fill();
+            }
+            // weather
+            if (g.rainT > g.time || g.snowT > g.time) {
+                const snow = g.snowT > g.time, W = cell * COLS, H = cell * ROWS;
+                ctx.fillStyle = snow ? 'rgba(127, 184, 220, 0.13)' : 'rgba(169, 201, 90, 0.09)'; ctx.fillRect(0, 0, W, H);
+                ctx.strokeStyle = MODS.acid.c; ctx.fillStyle = '#E6F2FA'; ctx.lineWidth = Math.max(1.5, cell * 0.035); ctx.lineCap = 'round'; ctx.globalAlpha = 0.75; ctx.beginPath();
+                for (let i = 0; i < 70; i++) {
+                    const v = (snow ? 0.35 : 1) * (0.8 + (i % 5) * 0.12), y = ((i * 0.618 + (CALM ? 0 : now / 700 * v)) % 1) * H, x = ((i * 0.377 + (snow && !CALM ? now / 2600 : 0)) % 1) * W;
+                    if (snow) { ctx.moveTo(x, y); ctx.arc(x, y, cell * (0.03 + (i % 3) * 0.015), 0, TAU); } else { ctx.moveTo(x, y); ctx.lineTo(x - cell * 0.05, y + cell * 0.24); }
+                }
+                if (snow) ctx.fill(); else ctx.stroke();
                 ctx.globalAlpha = 1;
             }
             // shots
@@ -1416,14 +1517,14 @@
         function fillDetail(el, id) {
             const list = id === 'passives' || id === 'relics';
             if (!id || (!list && !g.mods[id])) { el.hidden = true; return; }
-            const opt = (pic, col, name, tag, desc) => `<div class="opt" style="--c:${col}">${pic}<div><b>${name}</b>${tag ? `<em>${tag}</em>` : ''}<span>${desc}</span></div></div>`;
+            const opt = (pic, col, name, tag, desc, foot) => `<div class="opt" style="--c:${col}">${pic}<div><b>${name}</b>${tag ? `<em>${tag}</em>` : ''}<span>${desc}</span>${foot ? `<i>${foot}</i>` : ''}</div></div>`;
             const lv = q => Math.min(FUSE_AT, g.mods[q] || 0) + '/' + FUSE_AT;
             const tile = q => EVOS[q] ? svg(FUSE_ICON) : svg(MODS[q].icon);
             let html;
             if (id === 'relics') html = '<h3>Relics</h3>' + Object.keys(g.relics).filter(q => q !== 'mend').map(q => opt(svg(RELIC_ICON), RELICS[q].cursed ? '#E89390' : '#F5F5F4', RELICS[q].name, '', RELICS[q].desc)).join('');
             else if (id === 'passives') html = '<h3>Passives</h3>' + passives().map(q => {
-                const to = FUSIONS.filter(f => (f.a === q || f.b === q) && !g.on.has(f.name)).map(f => MODS[f.a === q ? f.b : f.a].name + ' for ' + f.name);
-                return opt(svg(MODS[q].icon), MODS[q].c, MODS[q].name, 'level ' + g.mods[q], MODS[q].desc + (to.length ? '. Fuses with ' + to.join(', or ') : ''));
+                const to = FUSIONS.filter(f => (f.a === q || f.b === q) && !g.on.has(f.name)).map(f => `${MODS[f.a === q ? f.b : f.a].name}: ${f.name}`);
+                return opt(svg(MODS[q].icon), MODS[q].c, MODS[q].name, 'level ' + g.mods[q], MODS[q].desc, to.join(', '));
             }).join('');
             else {
                 const d = def(id), e = EVOS[id];
@@ -1438,8 +1539,9 @@
                 if (!e && !FUSIONS.some(f => f.a === id || f.b === id)) html = html.replace(/<h4>.*$/, '');
             }
             el.classList.remove('brief', 'scrolls'); el.innerHTML = html; el.hidden = false; el.scrollTop = 0;
-            if (tooLong(el) && id !== 'relics' && id !== 'passives') el.classList.add('brief');
-            if (tooLong(el)) el.classList.add('scrolls');
+            if (tooLong(el) && id !== 'relics') el.classList.add('brief');
+            // if it has to scroll regardless, it may as well say everything
+            if (tooLong(el)) { if (id === 'passives') el.classList.remove('brief'); el.classList.add('scrolls'); }
         }
         let hudKey = '', livesWas = 20;
         function hud() {

@@ -158,3 +158,16 @@ for (const rule of rules) {
     assert.equal(hits.length, 0, `${rule.why}\n${hits.join('\n')}`);
   });
 }
+
+// Owner's rule: every Fuseline upgrade needs at least 2 fusions, or it can end up a dead pick.
+test('Every Fuseline upgrade has at least 2 fusions', () => {
+  const html = readFileSync('games/fuseline.html', 'utf8');
+  const block = (name, end) => html.split(`const ${name} = `)[1].split(end)[0];
+  const mods = [...block('MODS', '\n        };').matchAll(/^ +(\w+): *\{ name: (.*)$/gm)].map((m) => ({ id: m[1], passive: /passive: 1/.test(m[2]) }));
+  const pairs = [...block('FUSIONS', '\n        ];').matchAll(/ a: '(\w+)', +b: '(\w+)'/g)].map((m) => [m[1], m[2]]);
+  assert.ok(mods.length > 20 && pairs.length > 20, 'Could not read the upgrade or fusion list');
+  const few = mods.filter((m) => pairs.filter((p) => p.includes(m.id)).length < 2).map((m) => m.id);
+  assert.deepEqual(few, [], 'These upgrades have fewer than 2 fusions');
+  const passive = new Set(mods.filter((m) => m.passive).map((m) => m.id));
+  assert.deepEqual(pairs.filter((p) => p.every((id) => passive.has(id))), [], 'Two passives cannot fuse: the result would take a slot without freeing one');
+});
