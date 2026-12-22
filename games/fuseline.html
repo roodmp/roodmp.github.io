@@ -72,9 +72,10 @@
 
         .dock { grid-area: dock; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
         .wide .dock { overflow-y: auto; }
-        .lvl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; font: 500 13px var(--font-mono); color: var(--text-secondary); white-space: nowrap; }
-        .xp { flex: 1; height: 6px; border-radius: 3px; background: var(--bg-elevated); overflow: hidden; }
-        .xp i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--success); transition: width 0.2s; }
+        .hud .lvl span { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
+        /* progress to the next level: a thin line along the top of the board */
+        .xp { position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; pointer-events: none; }
+        .xp i { display: block; height: 100%; width: 0; background: var(--success); opacity: 0.75; transition: width 0.2s; }
         .info { display: flex; align-items: center; min-height: 40px; font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
         .foes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 600 14px var(--font-mono); color: var(--text-primary); }
         .foe { display: inline-flex; align-items: center; gap: 6px; }
@@ -102,6 +103,11 @@
         .price i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
         .btn.go .price { color: inherit; }
         .btn:disabled .price { color: var(--error); }
+        .btn.play { flex: 0 0 auto; width: 60px; padding: 0; }
+        .btn.play svg { width: 20px; height: 20px; }
+        .btn.auto { color: var(--text-secondary); }
+        .btn.auto.on { color: var(--panda-300); border-color: var(--panda-400); background: var(--bg-hover); }
+        .tall .acts { justify-content: center; }
         .btn.speed { min-width: 48px; font-family: var(--font-mono); }
         .btn.small { flex: 0 0 auto; padding: 0 12px; }
         .btn:focus-visible, .chip:focus-visible, .card:focus-visible { outline: 2px solid var(--accent-300); outline-offset: 2px; }
@@ -136,9 +142,8 @@
         /* Wide screens: actions stay put under the wave preview, the build is listed below */
         .wide .acts { order: 1; }
         .wide .pouch { order: 2; }
-        .wide .acts .start { flex: 1 1 0; }
         .wide .acts .btn.small { flex: 1 1 auto; }
-        .wide .acts .btn.speed { flex: 0 0 auto; }
+        .wide .acts .btn.speed, .wide .acts .btn.auto { flex: 0 0 auto; }
         .roomy .hud { font-size: 15px; gap: 16px; min-height: 40px; }
         .roomy .dock { gap: 12px; }
         .roomy .info { font-size: 15px; min-height: 44px; }
@@ -304,7 +309,6 @@
         /* big monitors: read comfortably from further away */
         @media (min-width: 1100px) and (min-height: 760px) {
             .roomy .hud { font-size: 17px; }
-            .roomy .lvl { font-size: 14px; }
             .roomy .info { font-size: 16px; }
             .roomy .foes { font-size: 16px; }
             .roomy .chip .nm { font-size: 15px; }
@@ -364,14 +368,14 @@
                 <div class="stat"><span>Wave</span><b id="hWave">1</b></div>
                 <div class="stat lives" title="Lives"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><b id="hLives" aria-label="Lives">20</b></div>
                 <div class="stat gold" title="Gold"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><b id="hGold" aria-label="Gold">0</b></div>
+                <div class="stat lvl"><span id="hLevel">Lv 1</span></div>
                 <div class="ends">
                 <button class="hud-icon-btn" id="muteBtn" type="button" aria-label="Mute sound"></button>
-                <button class="hud-icon-btn" id="pauseBtn" type="button" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></button>
+                <button class="hud-icon-btn" id="pauseBtn" type="button" aria-label="Menu" title="Menu (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"></path></svg></button>
                 </div>
             </div>
-            <div class="board" id="board"><canvas id="game" tabindex="0" aria-label="Game board. Use the arrow keys to move and Enter to select or build"></canvas></div>
+            <div class="board" id="board"><canvas id="game" tabindex="0" aria-label="Game board. Use the arrow keys to move and Enter to select or build"></canvas><div class="xp" aria-hidden="true"><i id="xp"></i></div></div>
             <div class="dock">
-                <div class="lvl"><span id="hLevel">Level 1</span><div class="xp"><i id="xp"></i></div></div>
                 <div class="info" id="info" aria-live="polite"></div>
                 <div class="pouch" id="pouch"></div>
                 <div class="row act acts" id="acts"></div>
@@ -560,6 +564,7 @@
         let state = 'menu';     // menu | build | wave | draft | paused | over
         let back = 'build';     // where pause returns to
         let g = null, hover = null, sel = null, peek = null, after = 'build', speed = 1, cursor = null;
+        let held = false, auto = false, autoT = 0;   // held freezes a wave but leaves the board open for building
 
         const KINDS = 5;        // ability slots, so builds stay distinct. Passives are free
         let mode = 'normal', offer = {};
@@ -574,7 +579,7 @@
                 towers: [], mods: {}, fused: [], parts: {}, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
-            sel = peek = null; livesWas = 20;
+            sel = peek = null; livesWas = 20; held = false;
             retune();
         }
 
@@ -661,9 +666,16 @@
         }
         function startWave() {
             if (state !== 'build') return;
-            g.wave++; g.queue = g.next; retune(); g.spawnT = 0.3; peek = null;
+            g.wave++; g.queue = g.next; retune(); g.spawnT = 0.3; peek = null; held = false;
             state = 'wave'; sound('powerup'); ui();
         }
+
+        // one button: start the wave, then hold or resume it
+        function playPause() {
+            if (state === 'build') { if (g.towers.length) startWave(); }
+            else if (state === 'wave') { held = !held; sound('click'); ui(); }
+        }
+        function toggleAuto() { auto = !auto; save('fuselineAuto', auto ? 1 : 0); sound('click'); ui(); }
 
         function endWave() {
             const income = 22 + g.wave * 3 + (has('interest') ? Math.min(60, Math.round(g.gold * 0.15)) : 0);
@@ -1004,7 +1016,7 @@
             stage.style.height = wide ? bh + 'px' : 'auto';
             $('board').style.justifySelf = 'center';
         }
-        const DOCK = 168;
+        const DOCK = 144;
         const X = (x, y) => ((wide ? y : x) + 0.5) * cell;
         const Y = (x, y) => ((wide ? x : y) + 0.5) * cell;
         const turn = a => wide ? Math.PI / 2 - a : a;
@@ -1175,7 +1187,7 @@
             $('hGold').textContent = g.gold; $('hLives').textContent = g.lives;
             if (g.lives < livesWas) { const l = $('hLives').parentNode; l.classList.remove('hurt'); void l.offsetWidth; l.classList.add('hurt'); }
             livesWas = g.lives;
-            $('hLevel').textContent = 'Level ' + g.level;
+            $('hLevel').textContent = 'Lv ' + g.level; $('hLevel').setAttribute('aria-label', 'Level ' + g.level);
             $('xp').style.width = clamp(g.xp / xpNeed(g.level), 0, 1) * 100 + '%';
             // prices change what you can afford mid-wave
             for (const b of document.querySelectorAll('#acts [data-cost]')) b.disabled = g.gold < +b.dataset.cost;
@@ -1244,8 +1256,13 @@
                 const f = toward(peek)[0];
                 say = `<b>${named(peek)}</b> ${def(peek).desc}` + (f ? `. <span class="fused">${progress(f, peek)}</span>` : '');
             } else if (state === 'build') say = g.towers.length ? foeRow(g.next) : '<b>Place your first tower</b><br>Pick a spot where it can reach the path twice';
+            else if (held) say = '<b>Paused</b><br>You can still build and sell';
             else say = g.fused.length ? `<span class="fused">${g.fused.join(', ')}</span>` : 'Kills fill the bar. Each level is an upgrade for every tower';
-            if (state === 'build') { const b = button('Start wave ' + (g.wave + 1), 'go start', startWave); b.disabled = !g.towers.length; acts.appendChild(b); }
+            const running = state === 'wave' && !held, label = state === 'build' ? 'Start wave ' + (g.wave + 1) : held ? 'Resume wave' : 'Pause wave';
+            const go = button('', (running ? '' : 'go ') + 'play', playPause);
+            go.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${running ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'}"/></svg>`;
+            go.setAttribute('aria-label', label); go.title = label + ' (Space)'; go.disabled = state === 'build' && !g.towers.length; acts.appendChild(go);
+            const au = button('Auto', 'small auto' + (auto ? ' on' : ''), toggleAuto); au.setAttribute('aria-pressed', auto); au.title = 'Start each wave on its own (A)'; acts.appendChild(au);
             const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
             done();
         }
@@ -1350,7 +1367,8 @@
             }
             if (state === 'draft') { if ('123'.includes(k)) choose(+k - 1); else if (k === 'r' || k === 'R') reroll(); return; }
             if (state !== 'build' && state !== 'wave') return;
-            if (k === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); startWave(); return; }
+            if (k === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); playPause(); return; }
+            if (k === 'a' || k === 'A') { toggleAuto(); return; }
             const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
             if (move) {
                 e.preventDefault();
@@ -1367,7 +1385,10 @@
             const dt = clamp((now - last) / 1000, 0, 0.05);
             last = now;
             if (g && state !== 'paused') {
-                if (state === 'wave') for (let i = 0; i < speed && state === 'wave'; i++) update(dt);
+                if (state === 'wave' && !held) for (let i = 0; i < speed && state === 'wave'; i++) update(dt);
+                // auto rolls into the next wave after a short breath; the first one is always yours to start
+                if (state !== 'build' || !auto || !g.wave || !g.towers.length) autoT = 1.5;
+                else if ((autoT -= dt) <= 0) startWave();
                 fade(dt);
                 if (state === 'wave') hud();
             }
@@ -1375,14 +1396,15 @@
             requestAnimationFrame(frame);
         }
         resize();
-if (LEVELS[read('bridgeTowerMode')]) mode = read('bridgeTowerMode');
+        auto = read('fuselineAuto') === '1';
+        if (LEVELS[read('bridgeTowerMode')]) mode = read('bridgeTowerMode');
         drawModes();
         requestAnimationFrame(frame);
 
         // test hook for automated checks
         window.__td = {
             get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, EVOS, levelOf, ready, skip: reroll, set opened(v) { openedAt = v; }, MAPS, COLS, ROWS,
-            begin, startWave, build, sell, free, towerCost, tap, retune, choose: i => choose(i, true), ui, nextDraft,
+            begin, startWave, playPause, toggleAuto, get held() { return held; }, get auto() { return auto; }, build, sell, free, towerCost, tap, retune, choose: i => choose(i, true), ui, nextDraft,
             step(dt) { if (state === 'wave') { update(dt); fade(dt); } }, get wide() { return wide; }, get cell() { return cell; }
         };
     })();
