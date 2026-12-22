@@ -23,7 +23,7 @@ This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed v
 - Gravity Run (games/gravity-run.html): Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
 - Agent Workflow Visualizer (agent-workflow-visualizer.html): interactive agent pipeline diagram
 - Design System v2 preview (design-system-v2.html): living style guide for the site's design tokens
-- Bridge Defender (games/bridge-defender.html): roguelike wave shooter. Steer a squad across a bridge, fire through prisms (split/ember/frost) to change shots, break cages to free soldiers, collect XP to level up, fuse runes, shop after bosses
+- Bridge Defender (games/bridge-defender.html): minimalist roguelite tower defense. One tower type, fitted with stackable upgrades (`MODS`) that change its fire; pairs fuse (`FUSIONS`), run-wide relics (`RELICS`), kills give XP for drafts, 20 waves then endless
 - Easter egg game - Red Panda Flappy (games/red-panda-flappy.html)
 
 ## Architecture & Structure
@@ -52,7 +52,7 @@ roodmp.github.io/
 │   ├── klotski.html            # Klotski sliding puzzle
 │   ├── jezzball.html           # JezzBall wall-building game
 │   ├── gravity-run.html        # Gravity Run: Three.js 3D endless runner
-│   ├── bridge-defender.html    # Bridge Defender: roguelike wave shooter
+│   ├── bridge-defender.html    # Bridge Defender: roguelite tower defense
 │   ├── game-kit.js             # Shared game helpers: Web Audio sfx + mute, haptics, viewport/fold detection
 │   └── game-kit.css            # Shared canvas-game layout: dvh, safe areas, short-landscape compact mode
 ├── gravity-run.md              # Gravity Run PRD/dev handoff doc
@@ -225,7 +225,7 @@ Bridge Defender is tested at these sizes. The other games were built to earlier 
 Rules the games follow:
 - Size boards from BOTH available width and height (never width breakpoints alone); canvases back-buffer at devicePixelRatio for sharpness.
 - Canvas games pick the field shape from the screen: portrait screens get a portrait field (Brick Breaker grows taller, JezzBall swaps to 24x32, Gravity Run widens its FOV) instead of a letterboxed landscape strip.
-- Bridge Defender reshapes its whole field (`shapeField`) and lays out menus with container queries on `.stage`, so one layout covers phone to desktop.
+- Bridge Defender keeps one logical 8x9 board and transposes it on wide screens, so a run survives a fold or rotation. The dock sits under the board (tall) or beside it (wide).
 - Use `GameKit.onViewportChange` (games/game-kit.js) for re-layout; it reports `major` for fold/unfold/rotation, which auto-pauses action games.
 - Short landscape (`orientation: landscape and max-height: 540px`) hides the floating header and bottom tab bar; a `.game-back` link replaces them.
 - Pages use `viewport-fit=cover`, so pad with `env(safe-area-inset-*)`.
