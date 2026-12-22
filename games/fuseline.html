@@ -130,6 +130,12 @@
         .pair svg + svg { margin-left: 2px; }
         .chip.evo { border-color: rgba(124, 185, 126, 0.6); background: rgba(124, 185, 126, 0.12); }
         .chip.evo .pair svg { width: 15px; height: 15px; }
+        .chip.over { border-color: rgba(227, 210, 111, 0.7); background: rgba(227, 210, 111, 0.12); }
+        .pair.quad, .card .pair.quad, .tall .pouch .pair.quad, .sheet.full .pair.quad { display: inline-grid; grid-template-columns: auto auto; gap: 2px; }
+        .pair.quad svg + svg { margin: 0; }
+        @media (max-width: 559px) { .card .pair.quad svg { width: 14px; height: 14px; } }
+        .sheet.full .pair.quad svg { width: 10px; height: 10px; }
+        .sheet .line:has(.quad) .pair svg { width: 11px; height: 11px; }
         .roomy .chip.evo { grid-template-columns: auto auto 1fr; }
         .roomy .chip .pair { grid-row: span 2; }
         .snug.roomy .chip .pair { grid-row: auto; }
@@ -390,7 +396,7 @@
         <div class="how">
             <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="18.4" y="4" width="5" height="14" rx="2.5" fill="#F5F5F4"/><rect x="10" y="12" width="21" height="21" rx="3.5" fill="#F5F5F4"/><circle cx="20.5" cy="22.5" r="5" fill="#33332F"/></svg><span><b>Build</b>Place towers beside the path. Kills pay gold for more.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Every upgrade changes all your towers. Hold 5 at once, plus any passives.</span></div>
-            <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a matching pair to level 3 and they merge into one, freeing a slot.</span></div>
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a pair to level 3 and they merge, freeing a slot. Then fuse the fusions.</span></div>
         </div>
         <div class="modes" id="modes" role="group" aria-label="Difficulty"></div>
         <button class="btn go" id="startBtn" type="button">Play</button>
@@ -449,7 +455,7 @@
             ambush: { name: 'Ambush', c: '#F0B27A', w: 8,  desc: 'The first hit on each enemy deals +150% damage', icon: 'M12 3l2.4 6.2L21 10l-5 4.2L17.5 21 12 17.3 6.5 21 8 14.2 3 10l6.6-.8z' },
             focus:  { name: 'Focus',  c: '#8FC7E8', w: 8,  desc: 'Each shot at the same target deals 8% more, up to 60%', icon: 'M12 4v16M8 8l4-4 4 4M8 14l4-4 4 4' },
             slayer: { name: 'Slayer', c: '#D9A5A0', passive: 1, w: 7,  desc: '+40% damage to brutes and bosses', icon: 'M5 19L17 7M14 4h6v6M5 13l6 6M4 20l3-3' },
-            kick:   { name: 'Kickback', c: '#9FD3C7', w: 7, desc: 'Hits have an 8% chance to knock enemies back', icon: 'M20 12H6M11 7l-5 5 5 5M20 6v12' },
+            kick:   { name: 'Kickback', c: '#9FD3C7', w: 7, desc: 'Hits have an 8% chance to knock enemies back, up to 4 times each', icon: 'M20 12H6M11 7l-5 5 5 5M20 6v12' },
             nova:   { name: 'Nova',   c: '#F2D0F0', w: 7,  desc: 'Every 6th shot also bursts, hitting everything in range', icon: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' },
             mines:  { name: 'Mines',  c: '#C9A27E', w: 7,  desc: 'Towers drop a mine on the path every 6 seconds', icon: 'M12 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 7V3M12 3h4' },
             carry:  { name: 'Overkill', c: '#E0C3A0', w: 7, desc: 'Half the extra damage from a kill hits the next enemy', icon: 'M4 12h9M9 7l5 5-5 5M18 5v14' }
@@ -458,27 +464,32 @@
         // are used up, so a pair of them opens a slot. A passive half is kept.
         const FUSE_AT = 3;
         const FUSIONS = [
-            { name: 'Thermal Shock', a: 'ember', b: 'frost', desc: '+75% damage to enemies that are slowed and burning' },
-            { name: 'Shatter',       a: 'frost', b: 'blast', desc: 'Slowed enemies explode when they die' },
-            { name: 'Inferno',       a: 'ember', b: 'blast', desc: 'Splash burns too, and reaches 40% further' },
-            { name: 'Tempest',       a: 'storm', b: 'split', desc: 'Arcs reach 3 more enemies' },
-            { name: 'Railgun',       a: 'lance', b: 'heavy', desc: 'Shots pierce everything' },
-            { name: 'Barrage',       a: 'echo',  b: 'rapid', desc: 'Repeats twice as often' },
-            { name: 'Deadeye',       a: 'mark',  b: 'scope', desc: 'Crits deal 5x instead of 2.5x' },
-            { name: 'Plague',        a: 'acid',  b: 'ember', desc: 'Burning deals 60% more damage' },
-            { name: 'Death Mark',    a: 'mark',  b: 'reaper', desc: 'Marked enemies are finished off at twice the health' },
-            { name: 'Assassin',      a: 'ambush', b: 'scope', desc: 'The first hit on each enemy always crits' },
-            { name: 'Giant Killer',  a: 'slayer', b: 'focus', desc: 'Focus builds 3 times as fast on brutes and bosses' },
-            { name: 'Lockdown',      a: 'kick',  b: 'frost', desc: 'Enemies knocked back freeze for a second' },
-            { name: 'Supernova',     a: 'nova',  b: 'split', desc: 'Bursts happen twice as often' },
-            { name: 'Minefield',     a: 'mines', b: 'blast', desc: 'Mines drop twice as fast and hit wider' },
-            { name: 'Domino',        a: 'carry', b: 'lance', desc: 'All the extra damage carries over, to 3 enemies' }
+            { name: 'Thermal Shock', a: 'ember', b: 'frost', pre: 'Thermo', suf: 'shock', desc: 'Slowed, burning enemies take 50% more and burst into steam, hitting everyone close' },
+            { name: 'Shatter',       a: 'frost', b: 'blast', pre: 'Shatter', suf: 'shatter', desc: 'Slowed enemies burst into ice shards that fly off and hit others' },
+            { name: 'Inferno',       a: 'ember', b: 'blast', pre: 'Pyro', suf: 'inferno', desc: 'Splash burns too, and sets the path on fire' },
+            { name: 'Tempest',       a: 'storm', b: 'split', pre: 'Storm', suf: 'nado', desc: 'A storm cloud roams the path, zapping everything under it' },
+            { name: 'Railgun',       a: 'lance', b: 'heavy', pre: 'Rail', suf: 'gun', desc: 'Shots become beams that hit everything in a line across the board' },
+            { name: 'Barrage',       a: 'echo',  b: 'rapid', pre: 'Turbo', suf: 'barrage', desc: 'Every 8 seconds, all towers go wild and fire 3 times as fast' },
+            { name: 'Deadeye',       a: 'mark',  b: 'scope', pre: 'Dead', suf: 'eye', desc: 'Crits deal 3.5x and bounce to another enemy, where they can crit again' },
+            { name: 'Plague',        a: 'acid',  b: 'ember', pre: 'Toxi', suf: 'plague', desc: 'Burning spreads to anyone they touch, and the dead leave toxic clouds' },
+            { name: 'Death Mark',    a: 'mark',  b: 'reaper', pre: 'Ghost', suf: 'reaper', desc: 'Marked enemies come back as ghosts and fight their way up the path' },
+            { name: 'Assassin',      a: 'ambush', b: 'scope', pre: 'Ninja', suf: 'blade', desc: 'Towers can hit fresh enemies anywhere, and the first hit always crits' },
+            { name: 'Giant Killer',  a: 'slayer', b: 'focus', pre: 'Titano', suf: 'giant', desc: 'Towers grow with every shot in a wave, up to 3x damage' },
+            { name: 'Lockdown',      a: 'kick',  b: 'frost', pre: 'Cryo', suf: 'lock', desc: 'Knocked back enemies become snowballs that freeze anyone they roll into' },
+            { name: 'Supernova',     a: 'nova',  b: 'split', pre: 'Astro', suf: 'nova', desc: 'Bursts happen twice as often and open a black hole every 5 seconds' },
+            { name: 'Minefield',     a: 'mines', b: 'blast', pre: 'Boom', suf: 'mine', desc: 'Mines throw out 2 smaller mines when they blow' },
+            { name: 'Domino',        a: 'carry', b: 'lance', pre: 'Bowl', suf: 'roller', desc: 'Overkilled enemies become bowling balls and roll back up the path' }
         ];
 
         // Fused upgrades sit in g.mods under their own name and level up like any other
         const EVOS = {};
         for (const f of FUSIONS) EVOS[f.name] = { name: f.name, c: '#7CB97E', w: 9, f, desc: f.desc };
         const def = id => MODS[id] || EVOS[id];
+        // Any two fused upgrades can fuse once more. The name is mashed together from both.
+        function overfuse(p, q) {
+            const [a, b] = FUSIONS.indexOf(EVOS[p].f) < FUSIONS.indexOf(EVOS[q].f) ? [p, q] : [q, p], name = EVOS[a].f.pre + EVOS[b].f.suf;
+            return (EVOS[name] ||= { name, c: '#E3D26F', w: 9, over: [a, b], f: { name, a, b, over: 1, desc: `${a} and ${b} at once, plus 50% damage` }, desc: `${a} and ${b} at once, plus 50% damage` }).f;
+        }
 
         // ---------- Relics: rules for the whole run ----------
         const RELICS = {
@@ -493,6 +504,11 @@
             glass:    { name: 'Glass Core', w: 4, cursed: 1, desc: 'Double damage. Leaks cost twice as many lives' },
             monolith: { name: 'Monolith', w: 4, cursed: 1, desc: 'With 3 towers or fewer, they fire 2.5x as fast' },
             redmoon:  { name: 'Red Moon', w: 4, cursed: 1, desc: 'Double gold from kills. Enemies move 25% faster' },
+            roulette: { name: 'Roulette', w: 7, desc: 'Every wave, one random ability gets +3 levels' },
+            jackpot:  { name: 'Jackpot', w: 7, desc: 'Level-ups have a 20% chance to give you all 3 cards' },
+            bigshot:  { name: 'Big Shot', w: 7, desc: 'Every 8th shot is enormous: 5x damage, goes through everything' },
+            midas:    { name: 'Midas', w: 7, desc: 'Hits can turn an enemy to gold: stuck for a second, pays triple' },
+            colossus: { name: 'Colossus', w: 7, desc: 'Every wave, one random tower turns giant and deals 5x damage' },
             mend:     { name: 'Second Wind', w: 5, again: 1, desc: 'Restore 6 lives' }
         };
         const RELIC_ICON = 'M12 3l8 9-8 9-8-9z';
@@ -548,7 +564,7 @@
         // Runs have no last wave, so past wave 30 enemies speed up and shrug off
         // damage based on their own health. Every line breaks eventually.
         const late = w => Math.max(0, w - 30);
-        const hpScale = w => Math.pow(GROWTH[g.mode], w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.02, Math.max(0, w - 10));
+        const hpScale = w => Math.pow(GROWTH[g.mode], w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.0045, Math.max(0, w - 10) ** 2);
 
         function waveList(w) {
             const n = Math.round(8 + w * 1.7), q = [];
@@ -576,7 +592,7 @@
         function newRun() {
             g = {
                 map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], parts: {}, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
+                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
             sel = peek = null; livesWas = 20; held = false;
@@ -591,43 +607,52 @@
         const abilities = () => Object.keys(g.mods).filter(id => !def(id).passive);
         const passives = () => Object.keys(g.mods).filter(id => def(id).passive);
         // an ability that went into a fusion is gone for the rest of the run
-        const spent = id => !MODS[id]?.passive && g.fused.some(q => EVOS[q].f.a === id || EVOS[q].f.b === id);
-        const ready = () => FUSIONS.filter(f => !g.mods[f.name] && g.mods[f.a] >= FUSE_AT && g.mods[f.b] >= FUSE_AT);
+        const spent = id => !MODS[id]?.passive && g.fused.some(q => id in g.parts[q]);
+        const plain = () => g.fused.filter(q => !EVOS[q].over);
+        const pairs = () => plain().flatMap((p, i, all) => all.slice(i + 1).map(q => overfuse(p, q)));
+        const ready = () => [...FUSIONS.filter(f => !g.on.has(f.name)), ...pairs()].filter(f => g.mods[f.a] >= FUSE_AT && g.mods[f.b] >= FUSE_AT);
         // fusions this upgrade is still working toward with something you hold
-        const toward = id => EVOS[id] ? [] : FUSIONS.filter(f => (f.a === id && g.mods[f.b]) || (f.b === id && g.mods[f.a])).filter(f => !g.mods[f.name] && !spent(id));
-        // a fused upgrade carries the levels of both halves, plus its own
+        const toward = id => EVOS[id] ? (EVOS[id].over ? [] : pairs().filter(f => f.a === id || f.b === id))
+            : FUSIONS.filter(f => (f.a === id && g.mods[f.b]) || (f.b === id && g.mods[f.a])).filter(f => !g.on.has(f.name) && !spent(id));
+        // a fused upgrade carries the levels of everything inside it, plus its own
         function levelOf(id) {
-            let n = g.mods[id] || 0;
-            for (const q of g.fused) { const f = EVOS[q].f; if (f.a === id || f.b === id) n += (g.parts[q][id] || 0) + g.mods[q] - 1; }
+            let n = (g.mods[id] || 0) + (g.lucky === id ? 3 : 0);
+            for (const q of g.fused) if (id in g.parts[q]) n += g.parts[q][id] + g.mods[q] - 1;
             return n;
         }
         function fuse(f) {
-            const part = g.parts[f.name] = {};
-            for (const id of [f.a, f.b]) if (!MODS[id].passive) { part[id] = g.mods[id]; delete g.mods[id]; }
-            g.mods[f.name] = 1;
+            const part = {};
+            for (const id of [f.a, f.b]) {
+                if (f.over) { for (const k in g.parts[id]) part[k] = (part[k] || 0) + g.parts[id][k] + g.mods[id] - 1; delete g.parts[id]; delete g.mods[id]; }
+                else if (MODS[id].passive) part[id] = 0;
+                else { part[id] = g.mods[id]; delete g.mods[id]; }
+            }
+            g.parts[f.name] = part; g.mods[f.name] = 1;
         }
+        const on = name => g.on.has(name);
 
         // Work out what towers fire. Runs whenever an upgrade or the layout changes.
         function retune() {
             const n = levelOf, s = g.stats, was = g.fused;
             g.fused = Object.keys(g.mods).filter(id => EVOS[id]);
+            g.on = new Set(g.fused.flatMap(q => EVOS[q].over || q));
             for (const f of g.fused) if (!was.includes(f)) note(COLS / 2 - 0.5, ROWS / 2 - 0.5, f + '!', '#7CB97E', 1.8, g.notes.filter(q => q.max === 1.8).length % 4 + 1);
-            const F = name => g.fused.includes(name);
-            s.dmg = 10 * (1 + 0.35 * n('heavy')) * (has('glass') ? 2 : 1);
+            const F = on;
+            s.dmg = 10 * Math.pow(1.5, g.fused.filter(q => EVOS[q].over).length) * (1 + 0.35 * n('heavy')) * (has('glass') ? 2 : 1);
             s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
             s.range = 1.95 * (1 + 0.12 * Math.min(8, n('scope')));
             s.crit = Math.min(0.8, 0.08 * n('scope'));
-            s.critX = F('Deadeye') ? 5 : 2.5;
+            s.critX = F('Deadeye') ? 3.5 : 2.5;
             // past 5 extra shots, more copies make each one hit harder instead
             s.extra = Math.min(5, n('split')); s.side = 0.4 * Math.max(1, n('split') / 5);
             s.burn = 0.35 * n('ember');
             s.slow = n('frost') ? Math.min(0.7, 1 - Math.pow(0.82, n('frost'))) : 0;
-            s.arcs = Math.min(8, n('storm') + (F('Tempest') ? 3 : 0));
+            s.arcs = Math.min(8, n('storm'));
             s.arcDmg = 0.4 * Math.max(1, n('storm') / 5);
             s.splash = n('blast') ? 0.7 * Math.pow(n('blast'), 0.35) * (F('Inferno') ? 1.4 : 1) : 0;
             s.splashDmg = 0.35 * Math.max(1, Math.sqrt(n('blast')));
-            s.pierce = F('Railgun') ? 99 : n('lance');
-            s.echo = Math.min(8, n('echo') * (F('Barrage') ? 2 : 1));
+            s.pierce = n('lance');
+            s.echo = Math.min(8, n('echo'));
             s.acid = Math.min(0.06, 0.015 * n('acid')) / (1 + 0.1 * late(g.wave));
             s.mark = 0.03 * n('mark');
             s.reap = n('reaper') ? Math.min(0.24, 0.04 + 0.04 * n('reaper')) / (1 + 0.1 * late(g.wave)) : 0;
@@ -636,8 +661,8 @@
             s.slayer = 0.4 * n('slayer');
             s.kick = Math.min(0.32, 0.08 * n('kick'));
             s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
-            s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 3 : 6; s.mineR = F('Minefield') ? 1.15 : 0.8;
-            s.carry = n('carry') ? (F('Domino') ? 1 : Math.min(1, 0.5 * n('carry'))) : 0;
+            s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 4.5 : 6; s.mineR = F('Minefield') ? 1 : 0.8;
+            s.carry = n('carry') ? Math.min(1, 0.5 * n('carry')) : 0;
             s.colors = Object.keys(MODS).filter(k => !MODS[k].passive && n(k)).map(k => MODS[k].c);
             if (!s.colors.length) s.colors = ['#F5F5F4'];
             for (const t of g.towers) {
@@ -645,7 +670,7 @@
                 t.boost = (has('keystone') && !near ? 1.7 : 1) * (1 + (has('phalanx') ? 0.14 * near : 0));
             }
         }
-        const power = t => g.stats.dmg * t.boost * (1 + (has('veteran') ? Math.min(1.2, t.kills * 0.01) : 0)) * (1 + (t.streak ? Math.min(g.stats.focus * 7.5, g.stats.focus * t.streak) : 0));
+        const power = t => g.stats.dmg * t.boost * (t.titan ? 5 : 1) * (1 + 2 * (t.grow || 0)) * (1 + (has('veteran') ? Math.min(1.2, t.kills * 0.01) : 0)) * (1 + (t.streak ? Math.min(g.stats.focus * 7.5, g.stats.focus * t.streak) : 0));
 
         // ---------- Player actions ----------
         function build(x, y) {
@@ -666,7 +691,12 @@
         }
         function startWave() {
             if (state !== 'build') return;
-            g.wave++; g.queue = g.next; retune(); g.spawnT = 0.3; peek = null; held = false;
+            g.wave++; g.queue = g.next; g.lucky = null;
+            for (const t of g.towers) { t.grow = 0; t.titan = false; }
+            if (has('colossus') && g.towers.length) pick(g.towers).titan = true;
+            const lucky = Object.keys(MODS).filter(k => !MODS[k].passive && levelOf(k));
+            if (has('roulette') && lucky.length) { g.lucky = pick(lucky); shout(MODS[g.lucky].name + ' +3', MODS[g.lucky].c); }
+            retune(); g.spawnT = 0.3; peek = null; held = false;
             state = 'wave'; sound('powerup'); ui();
         }
 
@@ -679,7 +709,7 @@
 
         function endWave() {
             const income = 22 + g.wave * 3 + (has('interest') ? Math.min(60, Math.round(g.gold * 0.15)) : 0);
-            g.gold += income; g.shots.length = 0;
+            g.gold += income; g.shots.length = g.rollers.length = g.zones.length = g.clouds.length = 0; g.frenzy = false;
             note(COLS / 2 - 0.5, ROWS / 2 - 0.5, 'Wave clear  +' + income + 'g', '#F5F5F4', 1.8);
             sound('win');
             if (g.wave % 5 === 0) {
@@ -727,7 +757,7 @@
         }
         function drawCards() {
             const kind = g.drafts[0], relic = kind === 'relic', merge = kind === 'fuse';
-            $('draftKicker').textContent = relic ? 'Boss defeated' : merge ? 'Fusion ready' : 'Level up' + (g.drafts.length > 1 ? ' (' + g.drafts.length + ' picks left)' : '');
+            $('draftKicker').textContent = relic ? 'Boss defeated' : merge ? (cards.some(c => c.fuse.over) ? 'Overfusion ready' : 'Fusion ready') : 'Level up' + (g.drafts.length > 1 ? ' (' + g.drafts.length + ' picks left)' : '');
             $('draftTitle').textContent = relic ? 'Choose a relic' : merge ? (cards.length > 1 ? 'Choose a fusion' : 'Combine these two?') : 'Choose an upgrade';
             sheet($('have'), false, true);
             const wrap = $('cards'); wrap.innerHTML = '';
@@ -736,13 +766,14 @@
                 let tag, desc = d.desc, foot = [];
                 if (c.relic) tag = d.cursed ? 'cursed relic' : 'relic';
                 else if (c.fuse) {
-                    const [a, b] = [MODS[c.fuse.a], MODS[c.fuse.b]], kept = a.passive ? a : b.passive ? b : null;
+                    const [a, b] = [def(c.fuse.a), def(c.fuse.b)], kept = a.passive ? a : b.passive ? b : null;
                     tag = a.name + ' + ' + b.name;
                     foot = [kept ? `Replaces ${(kept === a ? b : a).name}. You keep ${kept.name}` : 'Opens a slot for a new upgrade'];
                 } else {
                     tag = (d.passive ? 'passive, ' : '') + (lv ? 'level ' + (lv + 1) : d.passive ? 'no slot' : 'new, slot ' + (abilities().length + 1) + ' of ' + KINDS);
-                    if (d.f) desc = `+1 level of ${MODS[d.f.a].name} and ${MODS[d.f.b].name}`;
-                    foot = toward(c.id).filter(f => lv < FUSE_AT || g.mods[f.a === c.id ? f.b : f.a] < FUSE_AT).map(f => progress(f, c.id));
+                    if (d.over) desc = '+1 level of everything inside it';
+                    else if (d.f) desc = `+1 level of ${MODS[d.f.a].name} and ${MODS[d.f.b].name}`;
+                    foot = toward(c.id).filter(f => lv < FUSE_AT || g.mods[f.a === c.id ? f.b : f.a] < FUSE_AT).slice(0, 2).map(f => progress(f, c.id));
                 }
                 const b = document.createElement('button');
                 b.className = 'card'; b.style.setProperty('--c', col);
@@ -757,8 +788,8 @@
         // "Thermal Shock: Ember 2/3, Frost 1/3", or what this pick would finish
         function progress(f, id) {
             const lv = q => Math.min(FUSE_AT, g.mods[q] || 0), other = f.a === id ? f.b : f.a;
-            if (state === 'draft' && lv(id) === FUSE_AT - 1 && lv(other) === FUSE_AT) return `Completes ${f.name} with ${MODS[other].name}`;
-            return `${f.name}: ${[id, other].map(q => `${MODS[q].name} ${lv(q)}/${FUSE_AT}`).join(', ')}`;
+            if (state === 'draft' && lv(id) === FUSE_AT - 1 && lv(other) === FUSE_AT) return `Completes ${f.name} with ${def(other).name}`;
+            return `${f.name}: ${[id, other].map(q => `${def(q).name} ${lv(q)}/${FUSE_AT}`).join(', ')}`;
         }
         function choose(i, force) {
             if (state !== 'draft' || !cards[i] || (!force && tooSoon())) return;
@@ -767,7 +798,16 @@
                 g.relics[c.id] = has(c.id) + 1;
                 if (c.id === 'mend') g.lives += 6;
             } else {
-                if (c.fuse) fuse(c.fuse); else g.mods[c.id] = (g.mods[c.id] || 0) + 1;
+                if (c.fuse) fuse(c.fuse);
+                else {
+                    const all = has('jackpot') && Math.random() < 0.2;
+                    // the card you tapped always counts; the rest only if there is room
+                    for (const q of all ? [c, ...cards.filter(q => q !== c)] : [c]) {
+                        if (q.relic) { g.relics[q.id] = has(q.id) + 1; if (q.id === 'mend') g.lives += 6; }
+                        else if (g.mods[q.id] || def(q.id).passive || abilities().length < KINDS) g.mods[q.id] = (g.mods[q.id] || 0) + 1;
+                    }
+                    if (all) { shout('Jackpot!', '#E3D26F'); sound('win'); }
+                }
                 for (const t of g.towers) t.pop = 1;
             }
             retune();
@@ -796,10 +836,23 @@
             return e;
         }
 
+        const near = (o, q, r) => !o.dead && Math.hypot(o.x - q.x, o.y - q.y) < r + o.r * 0.5;
+        // freezes thin out and then stop, so nothing is held forever
+        function freeze(e, t) {
+            if (e.thawT > g.time || e.chills >= 5) return;
+            e.chills = (e.chills || 0) + 1; e.iceT = g.time + (e.type === 'boss' ? t * 0.35 : t); e.thawT = e.iceT + 0.8 * e.chills;
+        }
+        // side damage lands on the next tick, so chain reactions stay in step
+        const hurt = (o, amt, t) => { o.pending = (o.pending || 0) + amt; o.pendBy = t; };
+        const bolt = (a, b, c, w) => { if (g.arcs.length < 60) g.arcs.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, t: 0.14, c, w }); };
+        // ghosts and bowling balls travel back up the path, hitting each enemy once
+        function roll(kind, e, dmg, t) { if (g.rollers.length < 30) g.rollers.push({ kind, d: e.d, x: e.x, y: e.y, dmg, t, seen: new Set([e]), life: 4 }); }
+
         function strike(t, e, amt, opt = {}) {
             if (e.dead) return;
+            const base = amt;
             const st = g.stats, big = e.type === 'boss' || e.type === 'brute', opener = !opt.weak && !e.opened;
-            const crit = !opt.weak && (Math.random() < st.crit || (opener && g.fused.includes('Assassin')));
+            const crit = !opt.weak && (Math.random() < st.crit || (opener && on('Assassin')));
             if (crit) amt *= st.critX;
             if (opener) { e.opened = true; amt *= 1 + st.ambush; }
             if (big) amt *= 1 + st.slayer;
@@ -808,19 +861,31 @@
                 if (st.mark) e.mark = Math.min(st.mark * 10, (e.mark || 0) + st.mark);
                 // a share of current health, kept apart from burn and at most 10 times a second
                 if (st.acid && !(e.acidT > g.time)) { e.acidT = g.time + 0.1; e.hp -= Math.max(0, e.hp) * st.acid * (e.type === 'boss' ? 0.25 : 1); }
-                if (st.kick && !(e.kickT > g.time) && Math.random() < st.kick) {
-                    e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // each knock makes the next one take longer, so nothing is held forever
+                if (st.kick && !(e.kickT > g.time) && (e.kicks || 0) < 4 && Math.random() < st.kick) {
+                    e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // four knocks at most, further apart each time
                     e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
-                    if (g.fused.includes('Lockdown')) e.iceT = g.time + 1;
+                    if (on('Lockdown')) { e.ballT = g.time + (e.type === 'boss' ? 0.3 : 0.7); e.ballBy = t; e.bumped = new Set([e]); }
                 }
             }
-            if (g.fused.includes('Thermal Shock') && e.slowT > 0 && e.burn > 0) amt *= 1.75;
+            if (on('Thermal Shock') && e.slowT > 0 && e.burn > 0) {
+                amt *= 1.5;
+                if (!opt.weak && !(e.steamT > g.time)) {
+                    e.steamT = g.time + 0.8; ring(e.x, e.y, 1, '#F5F5F4');
+                    for (const o of g.foes) if (o !== e && near(o, e, 1)) hurt(o, power(t) * 0.9, t);
+                }
+            }
+            if (has('midas') && !opt.weak && !e.gold && Math.random() < 0.03) { e.gold = true; freeze(e, 1); ring(e.x, e.y, 0.5, '#E3D26F'); }
             if (has('coldfront') && e.slowT > 0) amt *= 1.3;
             e.hp -= amt; if (e.hit <= -0.12) e.hit = 0.06; e.by = t;
             if (g.stats.slow) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.type === 'boss' ? g.stats.slow * 0.5 : g.stats.slow); e.slowT = 1.6; }
-            if (g.stats.burn && !opt.dry) e.burn += amt * g.stats.burn * (has('wildfire') ? 2 : 1) * (g.fused.includes('Plague') ? 1.6 : 1);
+            if (g.stats.burn && !opt.dry) e.burn += amt * g.stats.burn * (has('wildfire') ? 2 : 1) * (on('Plague') ? 1.6 : 1);
             if (crit && g.notes.length < 14) note(e.x, e.y - 0.3, String(Math.round(amt)), '#E3D26F', 0.6);
-            const line = st.reap * (e.type === 'boss' ? 0.5 : 1) * (e.mark && g.fused.includes('Death Mark') ? 2 : 1);
+            // crits hop between enemies, and each hop can crit again
+            if (crit && on('Deadeye') && (opt.hop || 0) < 6) {
+                const o = g.foes.filter(o => o !== e && near(o, e, 2.2)).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+                if (o) { bolt(e, o, '#E3D26F'); strike(t, o, base, { hop: (opt.hop || 0) + 1 }); if (e.dead) return; }
+            }
+            const line = st.reap * (e.type === 'boss' ? 0.5 : 1) * (e.mark && on('Death Mark') ? 1.5 : 1);
             if (e.hp > 0 && e.hp < e.max * line) { e.hp = 0; ring(e.x, e.y, 0.4, MODS.reaper.c); }
             if (e.hp <= 0) kill(e, t);
         }
@@ -828,15 +893,18 @@
         function kill(e, t) {
             if (e.dead) return;
             e.dead = true; g.kills++;
-            const f = FOES[e.type], pay = f.gold * (e.child ? 0.4 : 1) * (has('redmoon') ? 2 : 1) * (1 + 0.2 * (g.mods.toll || 0));
+            const f = FOES[e.type], pay = f.gold * (e.child ? 0.4 : 1) * (has('redmoon') ? 2 : 1) * (e.gold ? 3 : 1) * (1 + 0.2 * (g.mods.toll || 0));
             g.bonus += pay; const whole = Math.floor(g.bonus); g.gold += whole; g.bonus -= whole;
             g.xp += e.child ? 0.5 : f.xp;
             while (g.xp >= xpNeed(g.level)) {
                 g.xp -= xpNeed(g.level); g.level++; g.drafts.push('mod');
                 note(COLS / 2 - 0.5, 0.2, 'Level ' + g.level, '#7CB97E', 1.4); sound('powerup');
             }
-            if (t && g.stats.carry && e.hp < -1) {
-                let left = g.fused.includes('Domino') ? 3 : 1;
+            if (t && on('Domino') && e.hp < -1) roll('ball', e, Math.max(power(t) * 1.5, -e.hp * g.stats.carry), t);
+            if (t && e.mark && on('Death Mark')) roll('ghost', e, power(t) * 3, t);
+            if (t && on('Plague') && e.burn > 0 && g.zones.length < 24) g.zones.push({ kind: 'gas', x: e.x, y: e.y, r: 0.8, t: 2.5, dps: power(t) * 0.8, by: t });
+            if (t && g.stats.carry && e.hp < -1 && !on('Domino')) {
+                let left = 1;
                 for (const o of [...g.foes].filter(o => !o.dead).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))) {
                     if (!left-- || Math.hypot(o.x - e.x, o.y - e.y) > 2) break;
                     o.pending = (o.pending || 0) - e.hp * g.stats.carry; o.pendBy = t;
@@ -848,18 +916,24 @@
             if (t) t.kills++;
             if (e.type === 'splitter') for (const o of [-0.25, 0.25]) { const c = spawn('runner', Math.max(0, e.d + o)); c.child = 1; }
             if (e.burn > 1) { let n = 2; for (const o of g.foes) if (n && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 0.9) { o.burn += e.burn * 0.35; o.by = t; n--; } }
-            if (g.fused.includes('Shatter') && e.slowT > 0) {
-                ring(e.x, e.y, 0.95, MODS.frost.c);
-                for (const o of g.foes) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 0.95) o.pending = (o.pending || 0) + power(t) * 0.9, o.pendBy = t;
+            if (t && on('Shatter') && e.slowT > 0) {
+                ring(e.x, e.y, 0.5, MODS.frost.c);
+                const a0 = rand(0, TAU);
+                for (let i = 0; i < 6 && g.shots.length < 240; i++) {
+                    const a = a0 + i * TAU / 6;
+                    g.shots.push({ t, e: null, gone: true, shard: 1, color: MODS.frost.c, x: e.x, y: e.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, dmg: power(t) * 0.7, left: 0, side: true, life: 0.3, seen: new Set([e]), bend: 0 });
+                }
             }
         }
 
         function hitWith(s, e) {
             const t = s.t;
+            if (s.shard) { strike(t, e, s.dmg, { weak: 1, dry: 1 }); return; }
             strike(t, e, s.dmg);
+            if (g.stats.splash && on('Inferno') && !(t.fireT > g.time) && g.zones.length < 24) { t.fireT = g.time + 0.9; g.zones.push({ kind: 'fire', x: e.x, y: e.y, r: 0.55, t: 2.5, dps: power(t) * 0.7, by: t }); }
             if (g.stats.splash) {
                 ring(e.x, e.y, g.stats.splash, s.color);
-                for (const o of g.foes) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < g.stats.splash + o.r) strike(t, o, s.dmg * g.stats.splashDmg, { weak: 1, dry: !g.fused.includes('Inferno') });
+                for (const o of g.foes) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < g.stats.splash + o.r) strike(t, o, s.dmg * g.stats.splashDmg, { weak: 1, dry: !on('Inferno') });
             }
             if (g.stats.arcs) {
                 let n = s.side ? Math.ceil(g.stats.arcs / 2) : g.stats.arcs, from = e;
@@ -876,30 +950,86 @@
 
         function shoot(t, e, side) {
             const a = Math.atan2(e.y - t.y, e.x - t.x);
-            const cs = g.stats.colors;
-            g.shots.push({ t, e, color: cs[t.tint = ((t.tint || 0) + 1) % cs.length], x: t.x + Math.cos(a) * 0.3, y: t.y + Math.sin(a) * 0.3, vx: Math.cos(a) * 10, vy: Math.sin(a) * 10, dmg: power(t) * (side ? g.stats.side : 1), left: g.stats.pierce, side, life: 1.1, seen: null, bend: side ? rand(-3, 3) : 0 });
+            const cs = g.stats.colors, big = !side && has('bigshot') && (t.bigN = (t.bigN || 0) + 1) % 8 === 0;
+            // a beam lands the instant it is fired
+            if (!side && on('Railgun')) {
+                const ux = Math.cos(a), uy = Math.sin(a), dmg = power(t) * (big ? 5 : 1);
+                bolt(t, { x: t.x + ux * 12, y: t.y + uy * 12 }, MODS.lance.c, big ? 0.3 : 0.1);
+                hitWith({ t, dmg, color: MODS.lance.c }, e);
+                for (const o of [...g.foes]) {
+                    const dx = o.x - t.x, dy = o.y - t.y;
+                    if (o !== e && !o.dead && dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < o.r + (big ? 0.35 : 0.12)) strike(t, o, dmg, { hop: 9 });
+                }
+                return;
+            }
+            g.shots.push({ big, t, e, color: cs[t.tint = ((t.tint || 0) + 1) % cs.length], x: t.x + Math.cos(a) * 0.3, y: t.y + Math.sin(a) * 0.3, vx: Math.cos(a) * 10, vy: Math.sin(a) * 10, dmg: power(t) * (side ? g.stats.side : big ? 5 : 1), left: big ? 99 : g.stats.pierce, side, life: 1.1, seen: null, bend: side ? rand(-3, 3) : 0 });
         }
 
         function volley(t) {
-            const near = g.foes.filter(e => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= g.stats.range + e.r).sort((a, b) => b.d - a.d);
-            if (!near.length) return false;
-            t.ang = Math.atan2(near[0].y - t.y, near[0].x - t.x); t.kick = 1;
+            const seen = g.foes.filter(e => !e.dead && (Math.hypot(e.x - t.x, e.y - t.y) <= g.stats.range + e.r || (!e.opened && on('Assassin')))).sort((a, b) => b.d - a.d);
+            if (!seen.length) return false;
+            t.ang = Math.atan2(seen[0].y - t.y, seen[0].x - t.x); t.kick = 1;
             if (g.stats.focus) {
-                const big = near[0].type === 'boss' || near[0].type === 'brute';
-                t.streak = t.aim === near[0] ? t.streak + (big && g.fused.includes('Giant Killer') ? 3 : 1) : 0; t.aim = near[0];
+                t.streak = t.aim === seen[0] ? t.streak + 1 : 0; t.aim = seen[0];
             }
+            if (on('Giant Killer')) t.grow = Math.min(1, (t.grow || 0) + 0.025);
             if (g.stats.nova && (t.novaN = (t.novaN || 0) + 1) >= g.stats.novaAt) {
                 t.novaN = 0; ring(t.x, t.y, g.stats.range, MODS.nova.c);
-                for (const e of near) strike(t, e, power(t) * g.stats.nova, { weak: 1, dry: 1 });
+                if (on('Supernova') && !(g.holeT > g.time)) { g.holeT = g.time + 5; g.zones.push({ kind: 'hole', x: seen[0].x, y: seen[0].y, d: seen[0].d, r: 1.7, t: 1.3, by: t }); }
+                for (const e of seen) strike(t, e, power(t) * g.stats.nova, { weak: 1, dry: 1 });
             }
-            shoot(t, near[0], false);
-            for (let i = 0; i < g.stats.extra; i++) shoot(t, near[(i + 1) % near.length], true);
+            const first = seen[0];
+            shoot(t, first, false);
+            for (let i = 0; i < g.stats.extra; i++) shoot(t, seen[(i + 1) % seen.length], true);
             sound('bump', 6, 120);
             return true;
         }
 
+        // the moving parts of fused builds: fire, gas, black holes, storm clouds, ghosts and bowling balls
+        function wild(dt) {
+            for (const z of g.zones) {
+                z.t -= dt;
+                if (z.kind === 'hole') {
+                    for (const o of g.foes) if (near(o, z, z.r) && Math.abs(o.d - z.d) < 4) o.d += clamp(z.d - o.d, -1, 1) * (o.type === 'boss' ? 0.8 : 2.6) * dt;
+                    if (z.t <= 0) { ring(z.x, z.y, z.r, MODS.nova.c); puff(z.x, z.y, MODS.nova.c, 14); sound('boom', -4, 200); for (const o of g.foes) if (near(o, z, z.r)) hurt(o, power(z.by) * 4, z.by); }
+                } else for (const o of g.foes) if (near(o, z, z.r)) { o.hp -= z.dps * dt; o.by = z.by; if (z.kind === 'fire') o.burn = Math.max(o.burn, z.dps * 0.5); if (o.hp <= 0) kill(o, z.by); }
+            }
+            g.zones = g.zones.filter(z => z.t > 0);
+            const want = on('Tempest') && g.towers.length ? Math.min(3, 1 + Math.floor(levelOf('storm') / 4)) : 0;
+            while (g.clouds.length < want) g.clouds.push({ d: rand(0, g.map.len), dir: 1, cd: 0 });
+            for (const c of g.clouds) {
+                c.d += c.dir * 1.6 * dt; if (c.d > g.map.len - 1) c.dir = -1; else if (c.d < 1) c.dir = 1;
+                [c.x, c.y] = along(g.map, c.d);
+                if ((c.cd -= dt) > 0) continue;
+                const hit = g.foes.filter(o => near(o, c, 1.5)).slice(0, 5);
+                c.cd = hit.length ? 0.4 : 0.1;
+                for (const o of hit) { const t = pick(g.towers); bolt(c, o, MODS.storm.c); strike(t, o, power(t) * (0.5 + 0.12 * g.towers.length), { weak: 1, dry: 1 }); }
+            }
+            for (const q of g.rollers) {
+                q.d -= (q.kind === 'ghost' ? 1.9 : 3.4) * dt; q.life -= dt; [q.x, q.y] = along(g.map, Math.max(0, q.d));
+                for (const o of g.foes) {
+                    if (q.seen.has(o) || !near(o, q, 0.3) || q.life <= 0) continue;
+                    q.seen.add(o); const was = o.hp;
+                    strike(q.t, o, q.dmg, { weak: 1, dry: 1 });
+                    // a ball spends itself on what it hits; a ghost passes through
+                    if (q.kind === 'ball' && (q.dmg -= was * 0.6) <= 0) q.life = 0;
+                }
+            }
+            g.rollers = g.rollers.filter(q => q.life > 0 && q.d > 0);
+            if (on('Barrage')) {
+                const now = g.time % 8 < 2.5;
+                if (now && !g.frenzy) { if (g.cried !== g.wave) { g.cried = g.wave; shout('Barrage!', MODS.echo.c); } sound('powerup', 4, 500); }
+                g.frenzy = now;
+            }
+            if (on('Plague') && !(g.infectT > g.time)) {
+                g.infectT = g.time + 0.25;
+                for (const e of g.foes) if (e.burn > 1) for (const o of g.foes) if (o !== e && near(o, e, 0.7) && o.burn < e.burn * 0.6) { o.burn = e.burn * 0.6; o.by = e.by; }
+            }
+        }
+
         function update(dt) {
             g.time += dt;
+            wild(dt);
             if (g.queue.length && (g.spawnT -= dt) <= 0) {
                 const type = g.queue.shift();
                 spawn(type);
@@ -911,14 +1041,18 @@
                 const spots = g.map.spots.filter(q => Math.hypot(q[0] - t.x, q[1] - t.y) < g.stats.range);
                 if (spots.length) { const q = pick(spots); g.mines.push({ x: q[0], y: q[1], t }); }
             }
-            for (const q of g.mines) {
-                if (!g.foes.some(e => !e.dead && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 0.12)) continue;
+            for (const q of [...g.mines]) {
+                if (q.arm > g.time || !g.foes.some(e => !e.dead && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 0.12)) continue;
                 q.gone = true; ring(q.x, q.y, g.stats.mineR, MODS.mines.c); puff(q.x, q.y, MODS.mines.c, 6); sound('boom', 5, 160);
-                for (const e of g.foes.slice()) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) < g.stats.mineR + e.r) strike(q.t, e, power(q.t) * g.stats.mine, { weak: 1 });
+                for (const e of g.foes.slice()) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) < g.stats.mineR + e.r) strike(q.t, e, power(q.t) * g.stats.mine * (q.small ? 0.6 : 1), { weak: 1 });
+                if (on('Minefield') && !q.small && g.mines.length < 60) {
+                    const spots = g.map.spots.filter(p => { const l = Math.hypot(p[0] - q.x, p[1] - q.y); return l > 0.5 && l < 1.8; });
+                    for (let i = 0; i < 2 && spots.length; i++) { const p = pick(spots); g.mines.push({ x: p[0], y: p[1], t: q.t, small: 1, arm: g.time + 0.35 }); }
+                }
             }
             g.mines = g.mines.filter(q => !q.gone);
             for (const t of g.towers) {
-                t.cd -= dt;
+                t.cd -= dt * (g.frenzy ? 3 : 1);
                 if (t.again > 0 && (t.againT -= dt) <= 0) { t.again--; t.againT = 0.07; volley(t); }
                 if (t.cd > 0) continue;
                 if (volley(t)) {
@@ -959,6 +1093,11 @@
                     for (const o of g.foes) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 1.1) o.hp = Math.min(o.max, o.hp + o.max * 0.1);
                 }
                 // frozen runs on its own clock, so later hits cannot stretch it
+                if (e.ballT > g.time) {
+                    e.d = Math.max(0, e.d - 3 * dt); [e.x, e.y] = along(g.map, e.d);
+                    for (const o of g.foes) if (!e.bumped.has(o) && near(o, e, 0.4)) { e.bumped.add(o); freeze(o, 1); hurt(o, power(e.ballBy) * 1.2, e.ballBy); }
+                    continue;
+                }
                 e.d += e.sp * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow)) * dt;
                 if (e.d >= g.map.len) {
                     e.dead = true;
@@ -984,6 +1123,7 @@
             g.shake = Math.max(0, (g.shake || 0) - dt);
         }
         const note = (x, y, text, color, t, line = 0) => g.notes.push({ x, y, text, color, t, max: t, line });
+        const shout = (text, color) => note(COLS / 2 - 0.5, ROWS / 2 - 0.5, text, color, 1.8, g.notes.filter(q => q.max === 1.8).length % 4 + 1);
         const ring = (x, y, r, color) => { if (g.sparks.length < 160) g.sparks.push({ x, y, r, color, t: 0.22, max: 0.22 }); };
         function puff(x, y, color, n) {
             for (let i = 0; i < n && g.sparks.length < 220; i++) { const a = rand(0, TAU), v = rand(0.6, 2.4); g.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, t: rand(0.2, 0.45), max: 0.45 }); }
@@ -1081,15 +1221,33 @@
                     ctx.beginPath(); ctx.roundRect(x - cell * 0.32, y - cell * 0.32, cell * 0.64, cell * 0.64, cell * 0.12); ctx.stroke(); ctx.setLineDash([]);
                 }
             }
+            for (const z of g.zones) {
+                const x = X(z.x, z.y), y = Y(z.x, z.y), k = Math.min(1, z.t * 2);
+                if (z.kind === 'hole') {
+                    ctx.fillStyle = '#0B0B0A'; ctx.beginPath(); ctx.arc(x, y, cell * 0.42 * k, 0, TAU); ctx.fill();
+                    ctx.strokeStyle = MODS.nova.c; ctx.lineWidth = Math.max(1.5, cell * 0.04);
+                    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x, y, cell * (0.46 + i * 0.3) * k, now / 180 + i * 2, now / 180 + i * 2 + 2.6); ctx.stroke(); }
+                } else {
+                    ctx.globalAlpha = 0.3 * k; ctx.fillStyle = z.kind === 'fire' ? MODS.ember.c : MODS.acid.c;
+                    ctx.beginPath(); ctx.arc(x, y, z.r * cell * (z.kind === 'fire' ? 0.9 + 0.1 * Math.sin(now / 80 + z.x * 9) : 1), 0, TAU); ctx.fill();
+                    if (z.kind === 'fire') { ctx.globalAlpha = 0.6 * k; ctx.beginPath(); ctx.arc(x, y, z.r * cell * 0.4, 0, TAU); ctx.fill(); }
+                    ctx.globalAlpha = 1;
+                }
+            }
             for (const q of g.mines) {
                 const x = X(q.x, q.y), y = Y(q.x, q.y);
                 ctx.fillStyle = '#22221F'; ctx.beginPath(); ctx.arc(x, y, cell * 0.12, 0, TAU); ctx.fill();
-                ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * 0.08, 0, TAU); ctx.fill();
+                ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * (q.small ? 0.05 : 0.08), 0, TAU); ctx.fill();
             }
             // enemies: one color, told apart by shape
             for (const e of [...g.foes].sort((a, b) => a.d - b.d)) {
                 const x = X(e.x, e.y), y = Y(e.x, e.y), r = e.r * cell;
-                ctx.fillStyle = e.hit > 0 ? '#E9B3B0' : FOE_COLOR;
+                if (e.ballT > g.time) {
+                    ctx.fillStyle = '#E6F2FA'; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.fill();
+                    ctx.strokeStyle = MODS.frost.c; ctx.lineWidth = Math.max(1.5, cell * 0.04); ctx.beginPath(); ctx.arc(x, y, r * 0.8, -now / 90, 3 - now / 90); ctx.stroke();
+                    continue;
+                }
+                ctx.fillStyle = e.hit > 0 ? '#E9B3B0' : e.gold ? '#E3D26F' : FOE_COLOR;
                 if (e.type === 'walker') { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); }
                 else if (e.type === 'runner') { const [nx, ny] = along(g.map, e.d + 0.1); poly(x, y, r * 1.25, 3, Math.atan2(Y(nx, ny) - y, X(nx, ny) - x)); }
                 else if (e.type === 'brute') { ctx.beginPath(); ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.25); }
@@ -1109,19 +1267,38 @@
                     ctx.fillStyle = '#F5F5F4'; ctx.fillRect(x - w / 2, top, w * clamp(e.hp / e.max, 0, 1), h);
                 }
             }
+            for (const q of g.rollers) {
+                const x = X(q.x, q.y), y = Y(q.x, q.y), u = cell * 0.2;
+                if (q.kind === 'ghost') {
+                    ctx.globalAlpha = 0.8 * Math.min(1, q.life); ctx.fillStyle = MODS.reaper.c;
+                    ctx.beginPath(); ctx.arc(x, y, u, Math.PI, 0); ctx.lineTo(x + u, y + u); ctx.lineTo(x + u / 2, y + u * 0.6); ctx.lineTo(x, y + u); ctx.lineTo(x - u / 2, y + u * 0.6); ctx.lineTo(x - u, y + u); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#22221F'; for (const o of [-0.4, 0.4]) { ctx.beginPath(); ctx.arc(x + o * u, y - u * 0.1, u * 0.18, 0, TAU); ctx.fill(); }
+                    ctx.globalAlpha = 1;
+                } else {
+                    ctx.fillStyle = MODS.carry.c; ctx.beginPath(); ctx.arc(x, y, u, 0, TAU); ctx.fill();
+                    ctx.fillStyle = '#22221F'; for (let i = 0; i < 3; i++) { const a = -now / 80 + i * 0.8; ctx.beginPath(); ctx.arc(x + Math.cos(a) * u * 0.55, y + Math.sin(a) * u * 0.55, u * 0.15, 0, TAU); ctx.fill(); }
+                }
+            }
             // towers
             for (const q of g.towers) tower(q);
+            for (const c of g.clouds) if (c.x !== undefined) {
+                const x = X(c.x, c.y), y = Y(c.x, c.y) - cell * 0.1;
+                ctx.globalAlpha = 0.82; ctx.fillStyle = '#8E8E9C';
+                ctx.beginPath(); for (const [a, b, q] of [[-0.3, 0.05, 0.2], [0, -0.1, 0.28], [0.3, 0.05, 0.2]]) { ctx.moveTo(x + a * cell + q * cell, y + b * cell); ctx.arc(x + a * cell, y + b * cell, q * cell, 0, TAU); } ctx.fill();
+                ctx.globalAlpha = 1;
+            }
             // shots
             ctx.lineCap = 'round';
             for (const s of g.shots) {
                 const x = X(s.x, s.y), y = Y(s.x, s.y), k = (s.side ? 0.014 : 0.022) * cell;
                 const vx = wide ? s.vy : s.vx, vy = wide ? s.vx : s.vy;
-                ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(2, cell * (s.side ? 0.055 : 0.085));
+                ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(2, cell * (s.big ? 0.34 : s.side ? 0.055 : 0.085));
                 ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx * k, y - vy * k); ctx.stroke();
             }
             for (const a of g.arcs) {
-                ctx.globalAlpha = a.t / 0.14; ctx.strokeStyle = a.c || MODS.storm.c; ctx.lineWidth = Math.max(1.5, cell * 0.045);
+                ctx.globalAlpha = a.t / 0.14; ctx.strokeStyle = a.c || MODS.storm.c; ctx.lineWidth = Math.max(1.5, cell * (a.w || 0.045));
                 const x1 = X(a.x1, a.y1), y1 = Y(a.x1, a.y1), x2 = X(a.x2, a.y2), y2 = Y(a.x2, a.y2);
+                if (a.w) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); continue; }
                 ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo((x1 + x2) / 2 + rand(-0.12, 0.12) * cell, (y1 + y2) / 2 + rand(-0.12, 0.12) * cell); ctx.lineTo(x2, y2); ctx.stroke();
             }
             for (const p of g.sparks) {
@@ -1142,7 +1319,7 @@
         }
 
         function tower(t) {
-            const x = X(t.x, t.y), y = Y(t.x, t.y), s = cell * (0.29 + 0.07 * t.pop), a = turn(t.ang), cs = g.stats.colors;
+            const x = X(t.x, t.y), y = Y(t.x, t.y), s = cell * (0.29 + 0.07 * t.pop + 0.13 * (t.grow || 0) + (t.titan ? 0.15 : 0)) * (g.frenzy && !CALM ? 1 + 0.06 * Math.sin(performance.now() / 25 + t.x) : 1), a = turn(t.ang), cs = g.stats.colors;
             ctx.strokeStyle = '#F5F5F4'; ctx.lineCap = 'round'; ctx.lineWidth = cell * 0.15;
             const len = cell * (0.44 - 0.1 * t.kick);
             ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
@@ -1158,7 +1335,8 @@
         // ---------- HUD and dock ----------
         const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
         // a fused upgrade wears both of its halves
-        const icon = id => MODS[id] ? svg(MODS[id].icon) : '<span class="pair">' + [EVOS[id].f.a, EVOS[id].f.b].map(q => svg(MODS[q].icon).replace('<svg', `<svg style="color:${MODS[q].c}"`)).join('') + '</span>';
+        const halves = id => (EVOS[id].over || [id]).flatMap(q => [EVOS[q].f.a, EVOS[q].f.b]);
+        const icon = id => MODS[id] ? svg(MODS[id].icon) : `<span class="pair${EVOS[id].over ? ' quad' : ''}">` + halves(id).map(q => svg(MODS[q].icon).replace('<svg', `<svg style="color:${MODS[q].c}"`)).join('') + '</span>';
         const PASSIVE_ICON = 'M12 5v14M5 12h14';
         const named = id => def(id).name + (g.mods[id] > 1 ? ' x' + g.mods[id] : '');
         const FOE_ICON = {
@@ -1174,7 +1352,7 @@
         function sheet(el, full, short) {
             const row = (pic, col, name, desc) => `<div class="line" style="--c:${col}">${pic}<div><b>${name}</b>${full ? `<span>${desc}</span>` : ''}</div></div>`;
             el.className = full ? 'sheet full' : 'sheet';
-            const about = id => EVOS[id] ? `${MODS[EVOS[id].f.a].name} and ${MODS[EVOS[id].f.b].name}, fused. ${def(id).desc}` : def(id).desc + (full ? toward(id).map(f => `. <em>${progress(f, id)}</em>`).join('') : '');
+            const about = id => EVOS[id] ? `${halves(id).map(q => MODS[q].name).join(' + ')}. ${EVOS[id].over ? EVOS[id].over.map(q => EVOS[q].desc).join('. ') + '. All towers deal 50% more' : def(id).desc}` + (full ? toward(id).slice(0, 2).map(f => `. <em>${progress(f, id)}</em>`).join('') : '') : def(id).desc + (full ? toward(id).map(f => `. <em>${progress(f, id)}</em>`).join('') : '');
             el.innerHTML = [...abilities(), ...passives()].map(id => row(icon(id), def(id).c, named(id), about(id))).join('')
                 + (short ? '' : Object.keys(g.relics).filter(id => id !== 'mend').map(id => row(svg(RELIC_ICON), RELICS[id].cursed ? '#C97373' : '#F5F5F4', RELICS[id].name, RELICS[id].desc)).join(''));
         }
@@ -1221,7 +1399,7 @@
             const done = () => { info.innerHTML = '<div>' + say + '</div>'; };
             row.innerHTML = ''; acts.innerHTML = '';
             const slots = abilities(), pas = passives();
-            for (const id of slots) row.appendChild(chip(id, (EVOS[id] ? 'evo ' : '') + (peek === id ? 'on' : ''), () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${def(id).name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${def(id).desc}</span>`));
+            for (const id of slots) row.appendChild(chip(id, (EVOS[id] ? EVOS[id].over ? 'evo over ' : 'evo ' : '') + (peek === id ? 'on' : ''), () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${def(id).name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${def(id).desc}</span>`));
             for (let i = slots.length; i < KINDS; i++) { const d = document.createElement('span'); d.className = 'chip slot empty'; d.innerHTML = '<span class="nm">Open slot</span>'; row.appendChild(d); }
             if (pas.length) {
                 const b = document.createElement('button'), all = pas.map(named).join(', ');
@@ -1403,7 +1581,7 @@
 
         // test hook for automated checks
         window.__td = {
-            get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, EVOS, levelOf, ready, skip: reroll, set opened(v) { openedAt = v; }, MAPS, COLS, ROWS,
+            get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, EVOS, levelOf, ready, toward, overfuse, abilities, skip: reroll, set opened(v) { openedAt = v; }, MAPS, COLS, ROWS,
             begin, startWave, playPause, toggleAuto, get held() { return held; }, get auto() { return auto; }, build, sell, free, towerCost, tap, retune, choose: i => choose(i, true), ui, nextDraft,
             step(dt) { if (state === 'wave') { update(dt); fade(dt); } }, get wide() { return wide; }, get cell() { return cell; }
         };
