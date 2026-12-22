@@ -293,6 +293,9 @@
         .tiles b { display: block; font: 600 24px/1.2 var(--font-mono); }
         .tiles span { font-size: 13px; color: var(--text-secondary); }
         .duo { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        /* compact on purpose: centered on the Duo's 466px outer screen, the row must end before the
+           84px strip of Safari buttons, or add-ons that widen pages shove it to the left edge */
+        .overlay .duo .btn, #pause .duo .btn, #over .duo .btn { height: 38px; padding: 0 14px; font-size: 14px; }
 
         @media (min-width: 560px) {
             .cards { flex-direction: row; max-width: 820px; }
