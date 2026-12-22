@@ -425,7 +425,7 @@
         <h1>Fuseline</h1>
         <p>One tower. Endless waves. Hold the line.</p>
         <div class="how">
-            <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="18.4" y="4" width="5" height="14" rx="2.5" fill="#F5F5F4"/><rect x="10" y="12" width="21" height="21" rx="3.5" fill="#F5F5F4"/><circle cx="20.5" cy="22.5" r="5" fill="#33332F"/></svg><span><b>Build</b>Place towers beside the path. Kills pay gold for more.</span></div>
+            <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="30" rx="5.5" fill="#4A4A44"/><g stroke="#1B1B19" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"><rect x="13" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="22" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="10.5" y="13" width="19" height="19" rx="4" fill="#F5F5F4"/></g><circle cx="20" cy="22.5" r="5.6" fill="#E8845A"/></svg><span><b>Build</b>Place towers beside the path. Kills pay gold for more.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Upgrades change every tower at once. Hold 5, plus any passives.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a pair to level 3 and they merge, freeing a slot. Then fuse the fusions.</span></div>
         </div>
@@ -1118,7 +1118,7 @@
         function volley(t) {
             const seen = g.foes.filter(e => !e.dead && (Math.hypot(e.x - t.x, e.y - t.y) <= g.stats.range + e.r || (!e.opened && on('Assassin')))).sort((a, b) => b.d - a.d);
             if (!seen.length) return false;
-            t.ang = Math.atan2(seen[0].y - t.y, seen[0].x - t.x); t.kick = 1;
+            t.ang = Math.atan2(seen[0].y - t.y, seen[0].x - t.x); t.kick = 1; t.bar = -(t.bar || 1);
             if (g.stats.focus) {
                 t.streak = t.aim === seen[0] ? t.streak + 1 : 0; t.aim = seen[0];
             }
@@ -1616,22 +1616,24 @@
             ctx.globalAlpha = 1;
         }
 
+        // a plate, then a square turret that turns with its aim, with two barrels that recoil in turn
         function tower(t) {
-            const x = X(t.x, t.y), y = Y(t.x, t.y), s = cell * (0.29 + 0.07 * t.pop + 0.13 * (t.grow || 0) + (t.titan ? 0.15 : 0)) * (g.frenzy && !CALM ? 1 + 0.06 * Math.sin(performance.now() / 25 + t.x) : 1), a = t.ang, cs = g.stats.core.length ? g.stats.core : g.stats.colors;
-            const edge = Math.max(1.5, cell * 0.045), bore = cell * 0.15 * Math.min(2, Math.sqrt(g.stats.size)), len = s * 1.3 + cell * (0.12 - 0.1 * t.kick);
-            // body, then the barrel on top of it, each with a dark edge so the aim reads at any angle
-            ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-            ctx.fillStyle = '#F5F5F4'; ctx.strokeStyle = '#1B1B19'; ctx.lineWidth = edge * 2;
-            ctx.beginPath(); ctx.roundRect(x - s, y - s, s * 2, s * 2, cell * 0.1); ctx.stroke(); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
-            ctx.lineWidth = bore + edge * 2; ctx.stroke();
-            ctx.strokeStyle = '#F5F5F4'; ctx.lineWidth = bore; ctx.stroke();
-            ctx.fillStyle = '#1B1B19'; ctx.beginPath(); ctx.arc(x, y, cell * 0.15 + edge, 0, TAU); ctx.fill();
-            // the core shows what the towers fire, one slice per upgrade
-            const r = cell * 0.15, plain = cs[0] === '#F5F5F4';
+            const grown = 1 + 0.2 * t.pop + 0.4 * (t.grow || 0) + (t.titan ? 0.45 : 0), shiver = g.frenzy && !CALM ? 1 + 0.05 * Math.sin(performance.now() / 25 + t.x) : 1;
+            const px = X(t.x, t.y), py = Y(t.x, t.y), u = cell * grown * shiver, edge = Math.max(1.2, cell * 0.032), bore = u * 0.11 * Math.min(1.35, Math.sqrt(g.stats.size));
+            const box = (...a) => { ctx.beginPath(); ctx.roundRect(...a); ctx.strokeStyle = '#1B1B19'; ctx.lineWidth = edge * 2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill(); };
+            ctx.fillStyle = '#4A4A44'; ctx.beginPath(); ctx.roundRect(px - u * 0.37, py - u * 0.37, u * 0.74, u * 0.74, u * 0.13); ctx.fill();
+            ctx.save(); ctx.translate(px, py); ctx.rotate(t.ang);
+            ctx.fillStyle = '#C9C9C2';
+            for (const k of [-1, 1]) box(0, k * u * 0.115 - bore / 2, u * (0.44 - (k === (t.bar || 1) ? 0.1 * t.kick : 0)), bore, u * 0.025);
+            ctx.fillStyle = '#F5F5F4'; box(-u * 0.25, -u * 0.235, u * 0.47, u * 0.47, u * 0.1);
+            ctx.restore();
+            // the turret sits a touch behind center, and the core with it
+            const x = px - Math.cos(t.ang) * u * 0.015, y = py - Math.sin(t.ang) * u * 0.015;
+            // the core shows what the towers fire, one slice for each of the strongest upgrades
+            const cs = g.stats.core.length ? g.stats.core : ['#33332F'], r = u * 0.14;
             cs.forEach((c, i) => {
-                ctx.fillStyle = plain ? '#33332F' : c;
-                ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, i * TAU / cs.length - Math.PI / 2, (i + 1) * TAU / cs.length - Math.PI / 2); ctx.fill();
+                ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y);
+                ctx.arc(x, y, r, i * TAU / cs.length - Math.PI / 2, (i + 1) * TAU / cs.length - Math.PI / 2); ctx.fill();
             });
         }
 
