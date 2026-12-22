@@ -93,7 +93,6 @@
         .foe.boss svg { width: 20px; height: 20px; }
         .foe.boss { color: var(--error); }
         .info b { color: var(--text-primary); font-weight: 600; }
-        .info .fused { color: var(--success); font-weight: 600; }
         .row { display: flex; flex-shrink: 0; gap: 6px; align-items: center; }
         .wide .row.act { flex-wrap: wrap; }
 
@@ -181,6 +180,26 @@
         .snug .acts .btn { padding: 0 10px; }
         .snug .acts .speed { min-width: 42px; }
         .hint { font-size: 13px; line-height: 38px; color: var(--text-tertiary); white-space: nowrap; }
+
+        /* What an upgrade does and what it can fuse with. Sits over the board, clear of the dock */
+        .detail { position: absolute; z-index: 5; left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.4; text-align: left; color: var(--text-secondary); cursor: pointer; }
+        .detail[hidden] { display: none; }
+        .wide .detail { left: auto; bottom: auto; top: 6px; width: min(340px, calc(100% - 12px)); }
+        .detail h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .detail h3 small { font: 500 13px var(--font-mono); color: var(--c); }
+        .detail h4 { margin: 10px 0 0; font: 500 13px var(--font-mono); color: var(--text-secondary); }
+        .detail svg { width: 18px; height: 18px; color: var(--c); flex-shrink: 0; }
+        .detail h3 .pair svg { width: 16px; height: 16px; }
+        .detail .opt { display: grid; grid-template-columns: 22px 1fr; gap: 0 8px; align-items: start; margin-top: 8px; }
+        .detail .opt svg { margin-top: 1px; }
+        .detail .opt b { font-weight: 600; color: var(--text-primary); }
+        .detail .opt em { margin-left: 6px; font: 500 13px var(--font-mono); font-style: normal; color: var(--success); white-space: nowrap; }
+        .detail .opt span { display: block; }
+        .mine { position: relative; width: 100%; display: flex; justify-content: center; }
+        .mine .detail { top: calc(100% + 6px); bottom: auto; left: 50%; right: auto; width: min(400px, 100%); max-height: 60vh; max-height: 60dvh; transform: translateX(-50%); }
+        #have .line { border: 1px solid transparent; color: inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+        #have .line.on { border-color: var(--c); }
+        #have .line:focus-visible { outline: 2px solid var(--accent-300); outline-offset: 2px; }
 
         /* Overlays */
         .overlay {
@@ -392,7 +411,7 @@
                 <button class="hud-icon-btn" id="pauseBtn" type="button" aria-label="Menu" title="Menu (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"></path></svg></button>
                 </div>
             </div>
-            <div class="board" id="board"><canvas id="game" tabindex="0" aria-label="Game board. Use the arrow keys to move and Enter to select or build"></canvas><div class="xp" aria-hidden="true"><i id="xp"></i></div></div>
+            <div class="board" id="board"><canvas id="game" tabindex="0" aria-label="Game board. Use the arrow keys to move and Enter to select or build"></canvas><div class="xp" aria-hidden="true"><i id="xp"></i></div><div class="detail" id="detail" aria-live="polite" hidden></div></div>
             <div class="dock">
                 <div class="info" id="info" aria-live="polite"></div>
                 <div class="pouch" id="pouch"></div>
@@ -417,7 +436,7 @@
     <div class="overlay" id="draft" role="dialog" aria-modal="true" aria-label="Choose an upgrade" tabindex="-1">
         <div class="kicker" id="draftKicker">Level up</div>
         <h2 id="draftTitle">Choose an upgrade</h2>
-        <div id="have"></div>
+        <div class="mine"><div id="have"></div><div class="detail" id="haveDetail" aria-live="polite" hidden></div></div>
         <div class="cards" id="cards"></div>
         <button class="btn" id="reroll" type="button">Reroll</button>
     </div>
@@ -611,7 +630,7 @@
         function newRun() {
             g = {
                 map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
+                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1), now: [],
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
             sel = peek = null; livesWas = 20; held = false;
@@ -714,7 +733,7 @@
         }
         function startWave() {
             if (state !== 'build') return;
-            g.wave++; g.queue = g.next; g.lucky = null;
+            g.wave++; g.queue = g.next; g.now = [...g.next]; g.lucky = null;
             for (const t of g.towers) { t.grow = 0; t.titan = false; }
             if (has('colossus') && g.towers.length) pick(g.towers).titan = true;
             const lucky = Object.keys(MODS).filter(k => !MODS[k].passive && levelOf(k));
@@ -783,6 +802,18 @@
             $('draftKicker').textContent = relic ? 'Boss defeated' : merge ? (cards.some(c => c.fuse.over) ? 'Overfusion ready' : 'Fusion ready') : 'Level up' + (g.drafts.length > 1 ? ' (' + g.drafts.length + ' picks left)' : '');
             $('draftTitle').textContent = relic ? 'Choose a relic' : merge ? (cards.length > 1 ? 'Choose a fusion' : 'Combine these two?') : 'Choose an upgrade';
             sheet($('have'), false, true);
+            fillDetail($('haveDetail'), null);
+            const ids = [...abilities(), ...passives()];
+            [...$('have').children].forEach((el, i) => {
+                const flip = () => {
+                    const open = !el.classList.contains('on');
+                    for (const o of $('have').children) o.classList.toggle('on', o === el && open);
+                    fillDetail($('haveDetail'), open ? ids[i] : null);
+                };
+                el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', 'About ' + def(ids[i]).name);
+                el.addEventListener('click', flip);
+                el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+            });
             const wrap = $('cards'); wrap.innerHTML = '';
             cards.forEach((c, i) => {
                 const d = c.relic ? RELICS[c.id] : def(c.id), col = c.relic ? (d.cursed ? '#E89390' : '#F5F5F4') : d.c, lv = g.mods[c.id] || 0;
@@ -1394,6 +1425,33 @@
             el.innerHTML = [...abilities(), ...passives()].map(id => row(icon(id), def(id).c, named(id), about(id))).join('')
                 + (short ? '' : Object.keys(g.relics).filter(id => id !== 'mend').map(id => row(svg(RELIC_ICON), RELICS[id].cursed ? '#C97373' : '#F5F5F4', RELICS[id].name, RELICS[id].desc)).join(''));
         }
+        // everything about one upgrade: what it does, and each fusion it could still become
+        function fillDetail(el, id) {
+            const list = id === 'passives' || id === 'relics';
+            if (!id || (!list && !g.mods[id])) { el.hidden = true; return; }
+            const opt = (pic, col, name, tag, desc) => `<div class="opt" style="--c:${col}">${pic}<div><b>${name}</b>${tag ? `<em>${tag}</em>` : ''}<span>${desc}</span></div></div>`;
+            const lv = q => Math.min(FUSE_AT, g.mods[q] || 0) + '/' + FUSE_AT;
+            const tile = q => EVOS[q] ? svg(FUSE_ICON) : svg(MODS[q].icon);
+            let html;
+            if (id === 'relics') html = '<h3>Relics</h3>' + Object.keys(g.relics).filter(q => q !== 'mend').map(q => opt(svg(RELIC_ICON), RELICS[q].cursed ? '#E89390' : '#F5F5F4', RELICS[q].name, '', RELICS[q].desc)).join('');
+            else if (id === 'passives') html = '<h3>Passives</h3>' + passives().map(q => {
+                const to = FUSIONS.filter(f => (f.a === q || f.b === q) && !g.on.has(f.name)).map(f => MODS[f.a === q ? f.b : f.a].name + ' for ' + f.name);
+                return opt(svg(MODS[q].icon), MODS[q].c, MODS[q].name, 'level ' + g.mods[q], MODS[q].desc + (to.length ? '. Fuses with ' + to.join(', or ') : ''));
+            }).join('');
+            else {
+                const d = def(id), e = EVOS[id];
+                html = `<h3 style="--c:${d.c}">${icon(id)}${d.name}<small>level ${g.mods[id]}</small></h3>` + (e?.over ? e.over.map(q => `<div>${EVOS[q].desc}</div>`).join('') + '<div>All towers deal 50% more damage</div>' : `<div>${d.desc}</div>`);
+                if (e && !e.over) {
+                    const to = pairs().filter(f => f.a === id || f.b === id);
+                    html += `<h4>Fuses at level ${FUSE_AT} with</h4>` + (to.length ? to.map(f => { const o = f.a === id ? f.b : f.a; return opt(tile(o), '#E3D26F', f.name, o + ' ' + lv(o), 'Both at once, plus 50% damage'); }).join('') : opt(svg(FUSE_ICON), '#E3D26F', 'Any other fused upgrade', '', 'You get both at once, plus 50% damage'));
+                } else if (!e) html += `<h4>Fuses at level ${FUSE_AT} with</h4>` + FUSIONS.filter(f => f.a === id || f.b === id).map(f => {
+                    const o = f.a === id ? f.b : f.a;
+                    return opt(tile(o), MODS[o].c, MODS[o].name + ': ' + f.name, g.on.has(f.name) ? 'made' : lv(o), f.desc);
+                }).join('');
+                if (!e && !FUSIONS.some(f => f.a === id || f.b === id)) html = html.replace(/<h4>.*$/, '');
+            }
+            el.innerHTML = html; el.hidden = false; el.scrollTop = 0;
+        }
         let hudKey = '', livesWas = 20;
         function hud() {
             const key = [g.gold, g.lives, g.wave, g.level, g.xp, state, speed].join();
@@ -1436,6 +1494,7 @@
             let say = '';
             const done = () => { info.innerHTML = '<div>' + say + '</div>'; };
             row.innerHTML = ''; acts.innerHTML = '';
+            fillDetail($('detail'), sel ? null : peek);
             const slots = abilities(), pas = passives();
             for (const id of slots) row.appendChild(chip(id, (EVOS[id] ? EVOS[id].over ? 'evo over ' : 'evo ' : '') + (peek === id ? 'on' : ''), () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${def(id).name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${def(id).desc}</span>`));
             for (let i = slots.length; i < KINDS; i++) { const d = document.createElement('span'); d.className = 'chip slot empty'; d.innerHTML = '<span class="nm">Open slot</span>'; row.appendChild(d); }
@@ -1461,19 +1520,12 @@
                 done(); return;
             }
             if (sel) {
-                say = g.gold >= towerCost() ? '<b>New tower</b><br>Tap the spot again to build it here' : `<b>New tower</b><br>You need ${towerCost() - g.gold} more gold`;
+                say = foeRow(state === 'build' ? g.next : g.now);
                 acts.appendChild(button('Build tower', 'go', () => build(sel.x, sel.y), towerCost()));
                 acts.appendChild(button('Cancel', 'small', () => { sel = null; }));
                 done(); return;
             }
-            if (peek === 'relics') say = '<b>Relics</b> ' + relics.map(id => RELICS[id].name).join(', ') + '. Pause to read them';
-            else if (peek === 'passives') say = '<b>Passives</b> ' + pas.map(named).join(', ');
-            else if (peek && g.mods[peek]) {
-                const f = toward(peek)[0];
-                say = `<b>${named(peek)}</b> ${def(peek).desc}` + (f ? `. <span class="fused">${progress(f, peek)}</span>` : '');
-            } else if (state === 'build') say = g.towers.length ? foeRow(g.next) : '<b>Place your first tower</b><br>Pick a spot where it can reach the path twice';
-            else if (held) say = '<b>Paused</b><br>You can still build and sell';
-            else say = g.fused.length ? `<span class="fused">${g.fused.join(', ')}</span>` : 'Kills fill the bar. Each level is an upgrade for every tower';
+            say = foeRow(state === 'build' ? g.next : g.now);   // no tips here, just what is coming
             const running = state === 'wave' && !held, label = state === 'build' ? 'Start wave ' + (g.wave + 1) : held ? 'Resume wave' : 'Pause wave';
             const go = button('', (running ? '' : 'go ') + 'play', playPause);
             go.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${running ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'}"/></svg>`;
@@ -1540,6 +1592,8 @@
         $('overMenu').addEventListener('click', home);
         $('againBtn').addEventListener('click', begin);
         $('resumeBtn').addEventListener('click', resume);
+        $('detail').addEventListener('click', () => { peek = null; ui(); });
+        $('haveDetail').addEventListener('click', () => { $('haveDetail').hidden = true; for (const o of $('have').children) o.classList.remove('on'); });
         $('quitBtn').addEventListener('click', () => { if (state === 'paused') { g.wave = Math.max(1, g.wave); lose(); } });
         $('reroll').addEventListener('click', reroll);
         $('pauseBtn').addEventListener('click', () => { pause(); $('pauseBtn').blur(); });
