@@ -261,6 +261,7 @@
         .sheet svg { width: 16px; height: 16px; color: var(--c); flex-shrink: 0; }
         .sheet b { font-weight: 500; }
         .sheet.full { display: grid; gap: 0; width: 100%; max-width: 380px; text-align: left; }
+        #pause .duo .btn { padding: 0 18px; }
         #pause > .sheet { flex-shrink: 1; min-height: 130px; overflow-y: auto; padding-bottom: 28px; box-sizing: border-box; -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
         .sheet.full .line { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 9px 2px; border-radius: 0; background: none; border-bottom: 1px solid var(--surface-border); font-size: 15px; }
         .sheet.full .line:last-child { border-bottom: 0; }
@@ -388,7 +389,6 @@
                 <div class="stat gold" title="Gold"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><b id="hGold" aria-label="Gold">0</b></div>
                 <div class="stat lvl"><span id="hLevel">Lv 1</span></div>
                 <div class="ends">
-                <button class="hud-icon-btn" id="muteBtn" type="button" aria-label="Mute sound"></button>
                 <button class="hud-icon-btn" id="pauseBtn" type="button" aria-label="Menu" title="Menu (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"></path></svg></button>
                 </div>
             </div>
@@ -424,7 +424,7 @@
 
     <div class="overlay" id="pause" role="dialog" aria-modal="true" aria-label="Paused" tabindex="-1">
         <h2>Paused</h2>
-        <div class="duo"><button class="btn go" id="resumeBtn" type="button">Resume</button><button class="btn" id="quitBtn" type="button">End run</button></div>
+        <div class="duo"><button class="btn go" id="resumeBtn" type="button">Resume</button><button class="btn" id="soundBtn" type="button">Sound on</button><button class="btn" id="quitBtn" type="button">End run</button></div>
         <div id="pauseBuild"></div>
     </div>
 
@@ -625,14 +625,15 @@
 
         const abilities = () => Object.keys(g.mods).filter(id => !def(id).passive);
         const passives = () => Object.keys(g.mods).filter(id => def(id).passive);
-        // an ability that went into a fusion is gone for the rest of the run
-        const spent = id => !MODS[id]?.passive && g.fused.some(q => id in g.parts[q]);
+        // fused abilities go back in the pool, ready for a different fusion. One stays out only
+        // when every fusion it belongs to has been made, since a copy would have nowhere to go
+        const spent = id => !MODS[id]?.passive && FUSIONS.filter(f => f.a === id || f.b === id).every(f => g.on.has(f.name));
         const plain = () => g.fused.filter(q => !EVOS[q].over);
         const pairs = () => plain().flatMap((p, i, all) => all.slice(i + 1).map(q => overfuse(p, q)));
         const ready = () => [...FUSIONS.filter(f => !g.on.has(f.name)), ...pairs()].filter(f => g.mods[f.a] >= FUSE_AT && g.mods[f.b] >= FUSE_AT);
         // fusions this upgrade is still working toward with something you hold
         const toward = id => EVOS[id] ? (EVOS[id].over ? [] : pairs().filter(f => f.a === id || f.b === id))
-            : FUSIONS.filter(f => (f.a === id && g.mods[f.b]) || (f.b === id && g.mods[f.a])).filter(f => !g.on.has(f.name) && !spent(id));
+            : FUSIONS.filter(f => (f.a === id && g.mods[f.b]) || (f.b === id && g.mods[f.a])).filter(f => !g.on.has(f.name));
         // a fused upgrade carries the levels of everything inside it, plus its own
         function levelOf(id) {
             let n = (g.mods[id] || 0) + (g.lucky === id ? 3 : 0);
@@ -759,7 +760,7 @@
             const out = [], full = abilities().length >= KINDS;
             const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused];
             // what you hold, and what it can fuse with, turns up more often
-            const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 3 : 1);
+            const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 5 : 1);
             const relics = Object.keys(RELICS).filter(id => RELICS[id].again || !has(id));
             while (out.length < 3) {
                 const relic = relics.length && (kind === 'relic' || (g.level > 2 && Math.random() < 0.16));
@@ -1542,7 +1543,11 @@
         $('quitBtn').addEventListener('click', () => { if (state === 'paused') { g.wave = Math.max(1, g.wave); lose(); } });
         $('reroll').addEventListener('click', reroll);
         $('pauseBtn').addEventListener('click', () => { pause(); $('pauseBtn').blur(); });
-        GameKit.sfx.bindToggle($('muteBtn'));
+        // sound lives in the menu; M works anywhere
+        const soundLabel = () => { $('soundBtn').textContent = GameKit.sfx.isMuted() ? 'Sound off' : 'Sound on'; };
+        $('soundBtn').addEventListener('click', () => { GameKit.sfx.toggle(); soundLabel(); sound('click'); });
+        window.addEventListener('keydown', soundLabel);
+        soundLabel();
 
         // ---------- Input ----------
         function tap(x, y) {
