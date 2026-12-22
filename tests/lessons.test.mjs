@@ -81,15 +81,15 @@ const rules = [
     pattern: /coming soon|coming in|upcoming/i,
   },
   {
-    name: 'Bridge Defender text is at least 13px',
+    name: 'Fuseline text is at least 13px',
     why: 'Smaller labels were hard to read on phones. Use 13px or more.',
-    files: /^games\/bridge-defender\.html$/,
+    files: /^games\/fuseline\.html$/,
     pattern: /(?:font-size:\s*|font:\s*\d+\s+)(?:\d|1[0-2])(?:\.\d+)?px/,
   },
   {
-    name: 'Bridge Defender dialogs do not rely on "safe center"',
+    name: 'Fuseline dialogs do not rely on "safe center"',
     why: 'Browsers without it pin the dialog to the top. Center with auto margins on ::before and ::after.',
-    files: /^games\/bridge-defender\.html$/,
+    files: /^games\/fuseline\.html$/,
     pattern: /safe center/,
   },
 ];

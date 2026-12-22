@@ -34,7 +34,7 @@ When the owner flags something they don't want repeated (a writing habit, a brok
 | `games/brick-breaker.html` | Brick Breaker game |
 | `games/solitaire.html` | Klondike solitaire game |
 | `games/klotski.html` | Klotski sliding puzzle |
-| `games/bridge-defender.html` | Bridge Defender tower defense |
+| `games/fuseline.html` | Fuseline tower defense |
 | `agent-workflow-visualizer.html` | Agent workflow diagram |
 | `design-system-v2.html` | Design system preview |
 | `games/red-panda-flappy.html` | Easter egg Flappy Bird clone |
