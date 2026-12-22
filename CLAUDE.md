@@ -23,7 +23,7 @@ This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed v
 - Gravity Run (games/gravity-run.html): Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
 - Agent Workflow Visualizer (agent-workflow-visualizer.html): interactive agent pipeline diagram
 - Design System v2 preview (design-system-v2.html): living style guide for the site's design tokens
-- Bridge Defender (games/bridge-defender.html): minimalist roguelite tower defense. One tower type, fitted with stackable upgrades (`MODS`) that change its fire; pairs fuse (`FUSIONS`), run-wide relics (`RELICS`), kills give XP for drafts, 20 waves then endless
+- Bridge Defender (games/bridge-defender.html): minimalist roguelite tower defense. One tower type; stackable upgrades (`MODS`, max `KINDS` different ones per run) apply to every tower, pairs fuse (`FUSIONS`), relics change the rules (`RELICS`), kills give XP for drafts, 20 waves then endless
 - Easter egg game - Red Panda Flappy (games/red-panda-flappy.html)
 
 ## Architecture & Structure
