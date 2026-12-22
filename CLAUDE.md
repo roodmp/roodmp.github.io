@@ -23,6 +23,7 @@ This is a personal portfolio website for Mark Rood (roodmp.github.io) deployed v
 - Gravity Run (games/gravity-run.html): Run 3–inspired 3D endless runner through a hexagonal space tunnel, built with Three.js (the site's first 3D game / first JS library dependency)
 - Agent Workflow Visualizer (agent-workflow-visualizer.html): interactive agent pipeline diagram
 - Design System v2 preview (design-system-v2.html): living style guide for the site's design tokens
+- Bridge Defender (games/bridge-defender.html): roguelike wave shooter. Steer a squad across a bridge, shoot/choose gates, collect XP to level up, fuse runes, shop after bosses
 - Easter egg game - Red Panda Flappy (games/red-panda-flappy.html)
 
 ## Architecture & Structure
@@ -51,6 +52,7 @@ roodmp.github.io/
 │   ├── klotski.html            # Klotski sliding puzzle
 │   ├── jezzball.html           # JezzBall wall-building game
 │   ├── gravity-run.html        # Gravity Run: Three.js 3D endless runner
+│   ├── bridge-defender.html    # Bridge Defender: roguelike wave shooter
 │   ├── game-kit.js             # Shared game helpers: Web Audio sfx + mute, haptics, viewport/fold detection
 │   └── game-kit.css            # Shared canvas-game layout: dvh, safe areas, short-landscape compact mode
 ├── gravity-run.md              # Gravity Run PRD/dev handoff doc
