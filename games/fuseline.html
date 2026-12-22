@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Page: Fuseline: minimalist roguelite tower defense. Place towers, level up to change how all of them fire, survive 20 waves -->
+<!-- Page: Fuseline: minimalist roguelite tower defense. Place towers, level up to change how all of them fire, hold out as long as you can -->
 <html lang="en" class="dark">
 
 <head>
@@ -78,7 +78,9 @@
         .board canvas:focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
 
         .dock { grid-area: dock; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
-        .wide .dock { overflow: hidden auto; }
+        /* only big desktop windows may scroll the side panel. On the Duo, Safari floats its
+           buttons over this corner and shoves any scroll area sideways to clear them */
+        .roomy:not(.snug) .dock { overflow: hidden auto; }
         .hud .lvl span { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
         /* progress to the next level: a thin line along the top of the board */
         .xp { position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; pointer-events: none; }
@@ -145,9 +147,8 @@
         @media (max-width: 559px) { .card .pair.quad svg { width: 14px; height: 14px; } }
         .sheet.full .pair.quad svg { width: 10px; height: 10px; }
         .sheet .line:has(.quad) .pair svg { width: 11px; height: 11px; }
-        .roomy .chip.evo { grid-template-columns: auto auto 1fr; }
-        .roomy .chip .pair { grid-row: span 2; }
-        .snug.roomy .chip .pair { grid-row: auto; }
+        .big .chip.evo { grid-template-columns: auto auto 1fr; }
+        .big .chip .pair { grid-row: span 2; }
         .sheet em { font-style: normal; color: var(--success); }
         .chip.on { border-color: var(--c); background: var(--bg-hover); }
         .chip.slot { padding: 0; width: 38px; justify-content: center; }
@@ -163,20 +164,22 @@
         .roomy .dock { gap: 12px; }
         .roomy .info { font-size: 15px; min-height: 44px; }
         .roomy .btn { height: 46px; font-size: 15px; }
-        .roomy .pouch { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-        .roomy .chip { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; justify-content: stretch; gap: 0 8px; width: 100%; height: auto; min-height: 46px; padding: 6px 12px; text-align: left; font-size: 14px; }
-        .roomy .chip svg { width: 20px; height: 20px; grid-row: span 2; }
-        .roomy .chip .nm { display: block; font-weight: 600; }
-        .roomy .chip .ds { display: block; grid-column: 2 / -1; font-size: 13.5px; font-weight: 400; line-height: 1.35; color: var(--text-secondary); }
-        .roomy .chip.empty { min-height: 34px; }
-        .snug .chip { min-height: 36px; padding: 4px 10px; }
-        .snug .chip .ds { display: none; }
-        .snug.roomy .chip svg { grid-row: auto; }
+        /* tablets, small laptops and the Duo: one row of tiles, icon over level */
+        .roomy.snug .chip { flex: 0 0 52px; flex-direction: column; gap: 2px; width: 52px; height: 52px; padding: 0; }
+        .roomy.snug .chip em { line-height: 1; }
+        .roomy.snug .chip .pair.quad svg { width: 12px; height: 12px; }
+        /* big windows have room to spell the build out; open slots stay small */
+        .big .pouch { gap: 6px; }
+        .big .chip { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; justify-content: stretch; gap: 0 8px; width: 100%; height: auto; min-height: 46px; padding: 6px 12px; text-align: left; font-size: 14px; }
+        .big .chip svg { width: 20px; height: 20px; grid-row: span 2; }
+        .big .chip .nm { display: block; font-weight: 600; }
+        .big .chip .ds { display: block; grid-column: 2 / -1; font-size: 13.5px; font-weight: 400; line-height: 1.35; color: var(--text-secondary); }
+        .big .chip.empty { width: 40px; min-height: 40px; }
+        .big .chip.empty .nm { display: none; }
         .wide:not(.roomy) .acts .btn { gap: 5px; padding: 0 8px; font-size: 13px; }
         .wide:not(.roomy) .acts .speed { min-width: 38px; }
         .snug .acts .btn { padding: 0 10px; }
         .snug .acts .speed { min-width: 42px; }
-        .roomy .chip.empty .nm { grid-column: 1 / -1; font-size: 13px; font-weight: 400; }
         .hint { font-size: 13px; line-height: 38px; color: var(--text-tertiary); white-space: nowrap; }
 
         /* Overlays */
@@ -326,8 +329,8 @@
             .roomy .hud { font-size: 17px; }
             .roomy .info { font-size: 16px; }
             .roomy .foes { font-size: 16px; }
-            .roomy .chip .nm { font-size: 15px; }
-            .roomy .chip .ds { font-size: 14px; }
+            .big .chip .nm { font-size: 15px; }
+            .big .chip .ds { font-size: 14px; }
             .overlay { gap: 20px; }
             .overlay h2 { font-size: 1.9rem; }
             .kicker { font-size: 15px; }
@@ -1180,7 +1183,7 @@
             canvas.style.width = bw + 'px'; canvas.style.height = bh + 'px';
             canvas.width = Math.round(bw * dpr); canvas.height = Math.round(bh * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            stage.className = 'stage ' + (wide ? 'wide' : 'tall') + (wide && bh >= 480 ? ' roomy' : '') + (wide && bh < 640 ? ' snug' : '') + (wide && side < 340 ? ' slim' : '');
+            stage.className = 'stage ' + (wide ? 'wide' : 'tall') + (wide && bh >= 480 ? ' roomy' : '') + (wide && bh < 640 ? ' snug' : '') + (wide && bh >= 640 ? ' big' : '') + (wide && side < 340 ? ' slim' : '');
             stage.style.width = (wide ? bw + 14 + side : Math.max(bw, Math.min(w, 380))) + 'px';
             stage.style.height = wide ? bh + 'px' : 'auto';
             $('board').style.justifySelf = 'center';
@@ -1588,6 +1591,18 @@
                 cursor = cursor ? { x: clamp(cursor.x + dx, 0, COLS - 1), y: clamp(cursor.y + dy, 0, ROWS - 1) } : { x: 3, y: 3 };
             } else if (k === 'Enter' && cursor && document.activeElement?.tagName !== 'BUTTON') tap(cursor.x, cursor.y);
         });
+        // nothing here scrolls sideways, so undo it if the browser tries
+        const unshift = e => { const el = e.target === document ? document.scrollingElement : e.target; if (el && el.scrollLeft) el.scrollLeft = 0; };
+        document.addEventListener('scroll', unshift, true);
+        // ?debug=1 prints the layout, for devices we cannot test here
+        if (new URLSearchParams(location.search).has('debug')) {
+            const out = document.createElement('pre'), probe = document.createElement('div');
+            probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+            out.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;margin:0;padding:8px;font:13px/1.4 monospace;color:#F5F5F4;background:#000;pointer-events:none';
+            document.body.append(out, probe);
+            const box = q => { const el = document.querySelector(q), b = el && el.getBoundingClientRect(); return b ? `${Math.round(b.left)}-${Math.round(b.right)} scroll ${el.scrollLeft}` : 'none'; };
+            setInterval(() => { const v = window.visualViewport || {}; out.textContent = `build 5  window ${innerWidth}x${innerHeight}  view ${Math.round(v.width)}x${Math.round(v.height)} at ${Math.round(v.offsetLeft)}\ninsets ${getComputedStyle(probe).padding}\nstage ${box('#stage')} ${stage.className}\ndock ${box('.dock')}\nslots ${box('#pouch')}\nfirst ${box('#pouch .chip')}`; }, 500);
+        }
         GameKit.onViewportChange(info => { resize(); ui(); drawModes(); if (info.major && state === 'wave') pause(); });
         document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'wave') pause(); });
 
