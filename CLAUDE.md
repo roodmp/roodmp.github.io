@@ -218,7 +218,7 @@ Consider moving to a component-based navigation when:
 
 All games must work on both iPhone Duo displays as well as ordinary phones and desktops. Test at the CSS viewports Safari 27.1 really gives a page (published by WebKit, browser controls showing). They are smaller than the screen sizes in device tables:
 - Outer screen: 382x580 portrait, 594x368 landscape
-- Inner screen: 669x867 portrait, 951x585 landscape (how it opens)
+- Inner screen: 669x867 portrait, 951x585 landscape (how it opens), 951x669 when Safari floats its controls over the bottom right corner
 - Inner screen, two windows side by side: 385x571
 
 Fuseline is tested at these sizes. The other games were built to earlier estimates and still need a check.

@@ -64,6 +64,13 @@
         .hud .hud-icon-btn { width: 32px; height: 32px; text-decoration: none; }
         .hud .ends { display: flex; gap: 6px; margin-left: auto; }
         .wide .hud { flex-wrap: wrap; gap: 6px 10px; }
+        /* narrow side panel: buttons on one row, numbers on the next */
+        .slim .hud .ends { order: 1; }
+        .slim .hud::after { content: ''; order: 2; flex-basis: 100%; height: 8px; }
+        .slim .hud .stat:not(.lvl) { order: 3; }
+        .stage.slim .hud { gap: 0 16px; }
+        .stage.slim:not(.roomy) .hud { gap: 0 10px; }
+        .slim:not(.roomy) .hud::after { height: 4px; }
         .wide .info { font-size: 14px; }
 
         .board { grid-area: board; position: relative; line-height: 0; }
@@ -71,7 +78,7 @@
         .board canvas:focus-visible { outline: 2px solid var(--accent-400); outline-offset: 2px; }
 
         .dock { grid-area: dock; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
-        .wide .dock { overflow-y: auto; }
+        .wide .dock { overflow: hidden auto; }
         .hud .lvl span { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
         /* progress to the next level: a thin line along the top of the board */
         .xp { position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; pointer-events: none; }
@@ -112,8 +119,10 @@
         .btn.small { flex: 0 0 auto; padding: 0 12px; }
         .btn:focus-visible, .chip:focus-visible, .card:focus-visible { outline: 2px solid var(--accent-300); outline-offset: 2px; }
 
-        .pouch { display: flex; flex-shrink: 0; gap: 5px; overflow-x: auto; min-height: 38px; scrollbar-width: none; }
-        .wide .pouch { flex-wrap: wrap; overflow: visible; }
+        /* never a scroller: Safari keeps the sideways offset when the layout changes on unfold */
+        .pouch { display: flex; flex-shrink: 0; gap: 5px; min-width: 0; min-height: 38px; }
+        .wide .pouch { flex-wrap: wrap; }
+        .tall .pouch .chip { flex-shrink: 1; }
         .chip {
             flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; height: 38px; min-width: 38px; justify-content: center; box-sizing: border-box; padding: 0 8px; border-radius: var(--radius-md);
             border: 1px solid var(--surface-border); background: var(--bg-secondary); color: var(--text-primary); font: 500 13px var(--font-sans); cursor: pointer; touch-action: manipulation;
@@ -154,7 +163,7 @@
         .roomy .dock { gap: 12px; }
         .roomy .info { font-size: 15px; min-height: 44px; }
         .roomy .btn { height: 46px; font-size: 15px; }
-        .roomy .pouch { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+        .roomy .pouch { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
         .roomy .chip { display: grid; grid-template-columns: 24px auto 1fr; align-items: center; justify-content: stretch; gap: 0 8px; width: 100%; height: auto; min-height: 46px; padding: 6px 12px; text-align: left; font-size: 14px; }
         .roomy .chip svg { width: 20px; height: 20px; grid-row: span 2; }
         .roomy .chip .nm { display: block; font-weight: 600; }
@@ -1151,7 +1160,7 @@
             canvas.style.width = bw + 'px'; canvas.style.height = bh + 'px';
             canvas.width = Math.round(bw * dpr); canvas.height = Math.round(bh * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            stage.className = 'stage ' + (wide ? 'wide' : 'tall') + (wide && bh >= 480 ? ' roomy' : '') + (wide && bh < 640 ? ' snug' : '');
+            stage.className = 'stage ' + (wide ? 'wide' : 'tall') + (wide && bh >= 480 ? ' roomy' : '') + (wide && bh < 640 ? ' snug' : '') + (wide && side < 340 ? ' slim' : '');
             stage.style.width = (wide ? bw + 14 + side : Math.max(bw, Math.min(w, 380))) + 'px';
             stage.style.height = wide ? bh + 'px' : 'auto';
             $('board').style.justifySelf = 'center';

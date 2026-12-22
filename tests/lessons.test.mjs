@@ -93,6 +93,12 @@ const rules = [
     pattern: /powerUp|\+25% damage/,
   },
   {
+    name: 'Fuseline upgrade row never scrolls sideways',
+    why: 'Safari kept the scroll offset after unfolding, which cut off the left side of the panel.',
+    files: /^games\/fuseline\.html$/,
+    pattern: /overflow-x:\s*(auto|scroll)/,
+  },
+  {
     name: 'Fuseline dialogs do not rely on "safe center"',
     why: 'Browsers without it pin the dialog to the top. Center with auto margins on ::before and ::after.',
     files: /^games\/fuseline\.html$/,
