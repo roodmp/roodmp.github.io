@@ -489,7 +489,11 @@
             kick:   { name: 'Kickback', c: '#9FD3C7', w: 7, desc: 'Hits have an 8% chance to knock enemies back, up to 4 times each', icon: 'M20 12H6M11 7l-5 5 5 5M20 6v12' },
             nova:   { name: 'Nova',   c: '#F2D0F0', w: 7,  desc: 'Every 6th shot also bursts, hitting everything in range', icon: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' },
             mines:  { name: 'Mines',  c: '#C9A27E', w: 7,  desc: 'Towers drop a mine on the path every 6 seconds', icon: 'M12 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 7V3M12 3h4' },
-            carry:  { name: 'Overkill', c: '#E0C3A0', w: 7, desc: 'Half the extra damage from a kill hits the next enemy', icon: 'M4 12h9M9 7l5 5-5 5M18 5v14' }
+            carry:  { name: 'Overkill', c: '#E0C3A0', w: 7, desc: 'Half the extra damage from a kill hits the next enemy', icon: 'M4 12h9M9 7l5 5-5 5M18 5v14' },
+            hex:    { name: 'Hex',    c: '#F3E3A3', w: 8, desc: 'Hits have a 5% chance to turn an enemy into a chicken for 2 seconds. Chickens are slow and take 25% more damage. Up to 3 times each', icon: 'M6 14c0-5 3-7 5-7 1 0 3 1 3 3l4 1-3 2c0 4-2 6-5 6s-4-2-4-5zM9 19v2M13 19v2' },
+            orbit:  { name: 'Orbit',  c: '#B7C4F0', w: 8, desc: 'A blade circles every tower, cutting whatever it touches', icon: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 14a9 9 0 0 0 15 3M20 10A9 9 0 0 0 5 7' },
+            magnet: { name: 'Magnet', c: '#7FD1D6', w: 7, desc: 'Every 5 seconds, towers yank nearby enemies into a clump', icon: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4' },
+            luck:   { name: 'Luck',   c: '#8FCB7A', passive: 1, w: 8, desc: '+5% crit chance, and every chance effect happens 25% more often', icon: 'M5 5h14v14H5zM9 9v.01M15 15v.01M15 9v.01M9 15v.01' }
         };
         // Get both halves to level FUSE_AT and they merge into one upgrade. Abilities
         // are used up, so a pair of them opens a slot. A passive half is kept.
@@ -524,7 +528,15 @@
             { name: 'Piñata', a: 'carry', b: 'slayer', pre: 'Party', suf: 'piñata', desc: 'Brutes and bosses burst when they die, hurting everyone near and paying double' },
             { name: 'Blizzard', a: 'frost', b: 'storm', pre: 'Snow', suf: 'blizzard', desc: 'Every 9 seconds a blizzard freezes everyone on the board' },
             { name: 'Kaleidoscope', a: 'echo', b: 'split', pre: 'Disco', suf: 'scope', desc: 'Repeated shots also spray 8 more in every direction' },
-            { name: 'Vampire', a: 'reaper', b: 'acid', pre: 'Vampi', suf: 'vamp', desc: 'Every 25 enemies finished off gives back a life, up to 20' }
+            { name: 'Vampire', a: 'reaper', b: 'acid', pre: 'Vampi', suf: 'vamp', desc: 'Every 25 enemies finished off gives back a life, up to 20' },
+            { name: 'Roast Chicken', a: 'hex', b: 'ember', pre: 'Roasty', suf: 'roast', desc: 'Burning chickens explode, hurting everyone near' },
+            { name: 'Golden Goose', a: 'hex', b: 'toll', pre: 'Goose', suf: 'goose', desc: 'Chickens lay golden eggs as they run, 1 gold each' },
+            { name: 'Stampede', a: 'hex', b: 'luck', pre: 'Stam', suf: 'pede', desc: 'Turning one enemy into a chicken turns everyone near it too' },
+            { name: 'Saturn', a: 'orbit', b: 'reach', pre: 'Saturn', suf: 'ring', desc: 'Blades swing out to the full range of the tower, and there are twice as many' },
+            { name: 'Ice Ring', a: 'orbit', b: 'frost', pre: 'Icy', suf: 'blades', desc: 'Blades chip off ice shards that fly out and hit others' },
+            { name: 'Implosion', a: 'magnet', b: 'blast', pre: 'Implo', suf: 'plosion', desc: 'Clumps blow up' },
+            { name: 'Wrecking Ball', a: 'magnet', b: 'heavy', pre: 'Wreck', suf: 'wrecker', desc: 'Clumps get hauled back down the path, with a heavy ball rolling through them' },
+            { name: 'Pinball', a: 'kick', b: 'luck', pre: 'Pin', suf: 'pinball', desc: 'Knocked back enemies bounce into others, up to 5 in a row' }
         ];
 
         // Fused upgrades sit in g.mods under their own name and level up like any other
@@ -693,7 +705,8 @@
             // bullet size, and the size of everything that is not a bullet
             s.size = Math.min(6, (1 + 0.3 * n('caliber')) * (has('fat') ? 3 : 1));
             s.wide = Math.min(2.2, 1 + 0.2 * n('area'));
-            s.crit = Math.min(0.8, 0.12 * n('scope'));
+            s.luck = 1 + 0.25 * Math.min(8, n('luck'));
+            s.crit = Math.min(0.85, (0.12 * n('scope') + 0.05 * n('luck')) * s.luck);
             s.critX = F('Deadeye') ? 3.5 : 2.5;
             // past 5 extra shots, more copies make each one hit harder instead
             s.extra = Math.min(5, n('split')); s.side = 0.4 * Math.max(1, n('split') / 5);
@@ -711,7 +724,10 @@
             s.ambush = 1.5 * n('ambush');
             s.focus = 0.08 * n('focus');
             s.slayer = 0.4 * n('slayer');
-            s.kick = Math.min(0.32, 0.08 * n('kick'));
+            s.kick = Math.min(0.45, Math.min(0.32, 0.08 * n('kick')) * s.luck);
+            s.hex = Math.min(0.35, 0.05 * n('hex') * s.luck);
+            s.blades = n('orbit') ? Math.min(3, 1 + Math.floor(n('orbit') / 3)) * (F('Saturn') ? 2 : 1) : 0; s.blade = 0.55 * n('orbit');
+            s.pull = n('magnet');
             s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
             s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 4.5 : 6; s.mineR = (F('Minefield') ? 1 : 0.8) * s.wide;
             s.carry = n('carry') ? Math.min(1, 0.5 * n('carry')) : 0;
@@ -791,7 +807,7 @@
             const out = [], full = abilities().length >= KINDS;
             const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused];
             // what you hold, and what it can fuse with, turns up more often
-            const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 5 : 1);
+            const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 7 : 1);
             const relics = Object.keys(RELICS).filter(id => RELICS[id].again || !has(id));
             while (out.length < 3) {
                 const relic = relics.length && (kind === 'relic' || (g.level > 2 && Math.random() < 0.16));
@@ -866,7 +882,7 @@
             } else {
                 if (c.fuse) fuse(c.fuse);
                 else {
-                    const all = has('jackpot') && Math.random() < 0.2;
+                    const all = has('jackpot') && Math.random() < 0.2 * g.stats.luck;
                     // the card you tapped always counts; the rest only if there is room
                     for (const q of all ? [c, ...cards.filter(q => q !== c)] : [c]) {
                         if (q.relic) { g.relics[q.id] = has(q.id) + 1; if (q.id === 'mend') g.lives += 6; }
@@ -914,6 +930,14 @@
         // ghosts and bowling balls travel back up the path, hitting each enemy once
         function roll(kind, e, dmg, t) { if (g.rollers.length < 30) g.rollers.push({ kind, d: e.d, x: e.x, y: e.y, dmg, t, seen: new Set([e]), life: 4 }); }
 
+        // chickens: slow, soft, and a little ridiculous
+        const hexed = e => e.hexT > g.time;
+        function hex(e, t, spread) {
+            if (e.dead || hexed(e) || (e.hexes || 0) >= 3) return;
+            e.hexes = (e.hexes || 0) + 1; e.hexT = g.time + (e.type === 'boss' ? 0.8 : 2); e.roasted = false; e.eggT = 0.4;
+            puff(e.x, e.y, MODS.hex.c, 6);
+            if (spread && on('Stampede')) { ring(e.x, e.y, 1.3 * g.stats.wide, MODS.hex.c); for (const o of g.foes) if (near(o, e, 1.3 * g.stats.wide)) hex(o, t); }
+        }
         const brawny = e => e.type === 'boss' || e.type === 'brute';
         // a ring of small shots that hit whatever they meet
         function spray(e, t, n, color, dmg, skip) {
@@ -936,13 +960,31 @@
             }
             if (big) amt *= 1 + st.slayer;
             if (e.mark) amt *= 1 + e.mark;
+            if (hexed(e)) {
+                amt *= 1.25;
+                if (on('Roast Chicken') && e.burn > 0 && !e.roasted) {
+                    e.roasted = true; const r = 1.1 * st.wide; ring(e.x, e.y, r, MODS.ember.c); puff(e.x, e.y, MODS.ember.c, 10); sound('boom', 3, 160);
+                    for (const o of g.foes) if (near(o, e, r)) hurt(o, power(t) * 3.5, t);
+                }
+            }
             if (!opt.weak) {
+                if (st.hex && Math.random() < st.hex) hex(e, t, true);
                 if (st.mark) e.mark = Math.min(st.mark * 10, (e.mark || 0) + st.mark);
                 // a share of current health, kept apart from burn and at most 10 times a second
                 if (st.acid && !(e.acidT > g.time)) { e.acidT = g.time + 0.1; e.hp -= Math.max(0, e.hp) * st.acid * (e.type === 'boss' ? 0.25 : 1); }
                 if (st.kick && !(e.kickT > g.time) && (e.kicks || 0) < 4 && Math.random() < st.kick) {
                     e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // four knocks at most, further apart each time
                     e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
+                    if (on('Pinball')) {
+                        let from = e; const hit = new Set([e]);
+                        for (let i = 0; i < 5; i++) {
+                            const o = g.foes.filter(o => !hit.has(o) && near(o, from, 1.8)).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
+                            if (!o) break;
+                            hit.add(o); bolt(from, o, MODS.luck.c); hurt(o, power(t) * 2.8, t);
+                            if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.15 : 0.5)); }
+                            from = o;
+                        }
+                    }
                     if (on('Shockwave')) {
                         ring(e.x, e.y, 1.3 * st.wide, MODS.kick.c);
                         for (const o of g.foes) if (o !== e && near(o, e, 1.3 * st.wide)) {
@@ -960,7 +1002,7 @@
                     for (const o of g.foes) if (o !== e && near(o, e, st.wide)) hurt(o, power(t) * 0.9, t);
                 }
             }
-            if (has('midas') && !opt.weak && !e.gold && Math.random() < 0.03) { e.gold = true; freeze(e, 1); ring(e.x, e.y, 0.5, '#E3D26F'); }
+            if (has('midas') && !opt.weak && !e.gold && Math.random() < 0.03 * st.luck) { e.gold = true; freeze(e, 1); ring(e.x, e.y, 0.5, '#E3D26F'); }
             if (has('coldfront') && e.slowT > 0) amt *= 1.3;
             e.hp -= amt; if (e.hit <= -0.12) e.hit = 0.06; e.by = t;
             if (g.stats.slow) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.type === 'boss' ? g.stats.slow * 0.5 : g.stats.slow); e.slowT = 1.6; }
@@ -1087,9 +1129,44 @@
                 if (z.kind === 'hole') {
                     for (const o of g.foes) if (near(o, z, z.r) && Math.abs(o.d - z.d) < 4) o.d += clamp(z.d - o.d, -1, 1) * (o.type === 'boss' ? 0.8 : 2.6) * dt;
                     if (z.t <= 0) { ring(z.x, z.y, z.r, MODS.nova.c); puff(z.x, z.y, MODS.nova.c, 14); sound('boom', -4, 200); for (const o of g.foes) if (near(o, z, z.r)) hurt(o, power(z.by) * 4, z.by); }
+                } else if (z.kind === 'pull') {
+                    // everyone slides toward the one in the middle, who keeps walking
+                    if (!z.e.dead) { z.d = z.e.d; z.x = z.e.x; z.y = z.e.y; }
+                    for (const o of g.foes) if (o !== z.e && near(o, z, z.r) && Math.abs(o.d - z.d) < 3) o.d += clamp((z.d - o.d) * 6, -1, 1) * (o.type === 'boss' ? 0.8 : 3 + 0.4 * g.stats.pull) * dt;
+                    if (z.t <= 0) {
+                        const r = 0.9 * g.stats.wide;
+                        if (on('Implosion')) { ring(z.x, z.y, r, MODS.blast.c); puff(z.x, z.y, MODS.blast.c, 12); sound('boom', 0, 160); }
+                        if (on('Wrecking Ball') && g.rollers.length < 30) roll('wreck', { d: z.d + 0.5, x: z.x, y: z.y }, power(z.by) * 2.5, z.by);
+                        for (const o of g.foes) if (near(o, z, r)) {
+                            if (on('Implosion')) hurt(o, power(z.by) * 4, z.by);
+                            if (on('Wrecking Ball') && (o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.2 : 1)); }
+                        }
+                    }
                 } else for (const o of g.foes) if (near(o, z, z.r)) { o.hp -= z.dps * dt; o.by = z.by; if (z.kind === 'fire') o.burn = Math.max(o.burn, z.dps * 0.5); if (o.hp <= 0) kill(o, z.by); }
             }
             g.zones = g.zones.filter(z => z.t > 0);
+            if (g.stats.pull) for (const t of g.towers) {
+                if ((t.magT = (t.magT ?? rand(1, 5)) - dt) > 0) continue;
+                const seen = g.foes.filter(o => near(o, t, g.stats.range)).sort((a, b) => a.d - b.d);
+                if (seen.length < 2 || g.zones.length >= 24) { t.magT = 0.5; continue; }
+                t.magT = 5; const e = seen[seen.length >> 1], r = 1.5 * g.stats.wide;
+                g.zones.push({ kind: 'pull', e, x: e.x, y: e.y, d: e.d, r, t: 0.45, by: t });
+                for (const o of seen) if (near(o, e, r)) hurt(o, power(t) * 0.8 * g.stats.pull, t);
+            }
+            if (g.stats.blades) {
+                const saturn = on('Saturn'), sweep = saturn ? 0.5 + 0.5 * Math.sin(g.time * 1.3) : 0;
+                g.bladeR = 0.95 + sweep * Math.max(0, Math.min(5, g.stats.range) * 0.95 - 0.95);
+                for (const t of g.towers) {
+                    const close = g.foes.filter(o => !o.dead && !(o.cutT > g.time) && Math.abs(Math.hypot(o.x - t.x, o.y - t.y) - g.bladeR) < 0.7);
+                    if (close.length) for (let i = 0; i < g.stats.blades; i++) {
+                        const a = g.time * 3.4 + t.x + i * TAU / g.stats.blades, b = { x: t.x + Math.cos(a) * g.bladeR, y: t.y + Math.sin(a) * g.bladeR };
+                        for (const o of close) if (!(o.cutT > g.time) && near(o, b, 0.24)) {
+                            o.cutT = g.time + 0.15; strike(t, o, power(t) * g.stats.blade, { weak: 1 }); puff(b.x, b.y, MODS.orbit.c, 2);
+                            if (on('Ice Ring') && !(t.iceN > g.time)) { t.iceN = g.time + 0.35; spray(o, t, 4, MODS.frost.c, power(t) * 0.6, o); }
+                        }
+                    }
+                }
+            }
             const want = on('Tempest') && g.towers.length ? Math.min(3, 1 + Math.floor(levelOf('storm') / 4)) : 0;
             while (g.clouds.length < want) g.clouds.push({ d: rand(0, g.map.len), dir: 1, cd: 0 });
             for (const c of g.clouds) {
@@ -1101,9 +1178,9 @@
                 for (const o of hit) { const t = pick(g.towers); bolt(c, o, MODS.storm.c); strike(t, o, power(t) * (0.5 + 0.12 * g.towers.length), { weak: 1, dry: 1 }); }
             }
             for (const q of g.rollers) {
-                q.d -= (q.kind === 'ghost' ? 1.9 : q.kind === 'rock' ? 2.4 : 3.4) * dt; q.life -= dt; [q.x, q.y] = along(g.map, Math.max(0, q.d));
+                q.d -= (q.kind === 'ghost' ? 1.9 : q.kind === 'rock' || q.kind === 'wreck' ? 2.4 : 3.4) * dt; q.life -= dt; [q.x, q.y] = along(g.map, Math.max(0, q.d));
                 for (const o of g.foes) {
-                    if (q.seen.has(o) || !near(o, q, q.kind === 'rock' ? 0.45 * Math.min(1.6, g.stats.size) : 0.3) || q.life <= 0) continue;
+                    if (q.seen.has(o) || !near(o, q, q.kind === 'rock' ? 0.45 * Math.min(1.6, g.stats.size) : q.kind === 'wreck' ? 0.45 : 0.3) || q.life <= 0) continue;
                     q.seen.add(o); const was = o.hp;
                     strike(q.t, o, q.dmg, { weak: 1, dry: 1 });
                     // a ball spends itself on what it hits; a ghost passes through
@@ -1232,7 +1309,8 @@
                     if (e.hp <= 0) { kill(e, e.by); continue; }
                 }
                 if (e.slowT > 0 && (e.slowT -= dt) <= 0) e.slow = 0;
-                if (e.type === 'mender' && (e.healT -= dt) <= 0) {
+                if (on('Golden Goose') && hexed(e) && (e.eggT -= dt) <= 0) { e.eggT = 0.5; g.gold++; puff(e.x, e.y, '#E3C04F', 3); if (g.notes.length < 14) note(e.x, e.y - 0.3, '+1', '#E3C04F', 0.5); }
+                if (e.type === 'mender' && !hexed(e) && (e.healT -= dt) <= 0) {
                     e.healT = 1.6; ring(e.x, e.y, 1.1, '#C97373');
                     for (const o of g.foes) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 1.1) o.hp = Math.min(o.max, o.hp + o.max * 0.1);
                 }
@@ -1242,7 +1320,7 @@
                     for (const o of g.foes) if (!e.bumped.has(o) && near(o, e, 0.4)) { e.bumped.add(o); freeze(o, 1); hurt(o, power(e.ballBy) * 1.2, e.ballBy); }
                     continue;
                 }
-                e.d += e.sp * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow)) * dt;
+                e.d += e.sp * (hexed(e) ? 0.45 : 1) * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow)) * dt;
                 if (e.d >= g.map.len) {
                     e.dead = true;
                     g.lives -= FOES[e.type].dmg * (has('glass') ? 2 : 1);
@@ -1376,6 +1454,10 @@
                     ctx.fillStyle = '#0B0B0A'; ctx.beginPath(); ctx.arc(x, y, cell * 0.42 * k, 0, TAU); ctx.fill();
                     ctx.strokeStyle = MODS.nova.c; ctx.lineWidth = Math.max(1.5, cell * 0.04);
                     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x, y, cell * (0.46 + i * 0.3) * k, now / 180 + i * 2, now / 180 + i * 2 + 2.6); ctx.stroke(); }
+                } else if (z.kind === 'pull') {
+                    ctx.strokeStyle = MODS.magnet.c; ctx.lineWidth = Math.max(1.5, cell * 0.04);
+                    for (const f of [1, 0.6]) { ctx.globalAlpha = 0.8 * f; ctx.beginPath(); ctx.arc(x, y, z.r * cell * f * (0.15 + 0.85 * z.t / 0.45), 0, TAU); ctx.stroke(); }
+                    ctx.globalAlpha = 1;
                 } else {
                     ctx.globalAlpha = 0.3 * k; ctx.fillStyle = z.kind === 'fire' ? MODS.ember.c : MODS.acid.c;
                     ctx.beginPath(); ctx.arc(x, y, z.r * cell * (z.kind === 'fire' ? 0.9 + 0.1 * Math.sin(now / 80 + z.x * 9) : 1), 0, TAU); ctx.fill();
@@ -1391,6 +1473,18 @@
             // enemies: one color, told apart by shape
             for (const e of [...g.foes].sort((a, b) => a.d - b.d)) {
                 const x = X(e.x, e.y), y = Y(e.x, e.y), r = e.r * cell;
+                if (hexed(e)) {
+                    const c = on('Golden Goose') ? '#E3C04F' : '#F5F5F4', hop = CALM ? 0 : Math.abs(Math.sin(now / 90 + e.d * 3)) * r * 0.35, h = y - hop, q = Math.max(r * 0.95, cell * 0.17);
+                    ctx.strokeStyle = '#E8845A'; ctx.lineWidth = Math.max(1.5, q * 0.16); ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.moveTo(x - q * 0.3, h + q * 0.6); ctx.lineTo(x - q * 0.3, h + q * 1.15); ctx.moveTo(x + q * 0.25, h + q * 0.6); ctx.lineTo(x + q * 0.25, h + q * 1.15); ctx.stroke();
+                    ctx.fillStyle = c; ctx.strokeStyle = '#1B1B19'; ctx.lineWidth = Math.max(1, q * 0.12); ctx.lineJoin = 'round';
+                    ctx.beginPath(); ctx.moveTo(x - q * 1.15, h - q * 0.6); ctx.quadraticCurveTo(x - q * 0.8, h + q * 0.9, x + q * 0.1, h + q * 0.8); ctx.quadraticCurveTo(x + q * 0.9, h + q * 0.6, x + q * 0.85, h - q * 0.6);
+                    ctx.arc(x + q * 0.45, h - q * 0.6, q * 0.4, 0, Math.PI, true); ctx.quadraticCurveTo(x - q * 0.1, h, x - q * 1.15, h - q * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#D9534F'; ctx.beginPath(); ctx.arc(x + q * 0.4, h - q * 1.05, q * 0.18, 0, TAU); ctx.fill();
+                    ctx.fillStyle = '#E8845A'; ctx.beginPath(); ctx.moveTo(x + q * 0.82, h - q * 0.75); ctx.lineTo(x + q * 1.25, h - q * 0.55); ctx.lineTo(x + q * 0.82, h - q * 0.4); ctx.fill();
+                    ctx.fillStyle = '#1B1B19'; ctx.beginPath(); ctx.arc(x + q * 0.55, h - q * 0.68, q * 0.09, 0, TAU); ctx.fill();
+                    continue;
+                }
                 if (e.ballT > g.time) {
                     ctx.fillStyle = '#E6F2FA'; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.fill();
                     ctx.strokeStyle = MODS.frost.c; ctx.lineWidth = Math.max(1.5, cell * 0.04); ctx.beginPath(); ctx.arc(x, y, r * 0.8, -now / 90, 3 - now / 90); ctx.stroke();
@@ -1418,7 +1512,10 @@
             }
             for (const q of g.rollers) {
                 const x = X(q.x, q.y), y = Y(q.x, q.y), u = cell * (q.kind === 'rock' ? 0.3 * Math.min(1.6, g.stats.size) : 0.2);
-                if (q.kind === 'ghost') {
+                if (q.kind === 'wreck') {
+                    ctx.fillStyle = '#55554F'; ctx.strokeStyle = '#F5F5F4'; ctx.lineWidth = Math.max(1.5, cell * 0.035); ctx.beginPath(); ctx.arc(x, y, cell * 0.3, 0, TAU); ctx.fill(); ctx.stroke();
+                    ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(x - cell * 0.03, y - cell * 0.03, cell * 0.18, Math.PI, Math.PI * 1.5); ctx.stroke(); ctx.globalAlpha = 1;
+                } else if (q.kind === 'ghost') {
                     ctx.globalAlpha = 0.8 * Math.min(1, q.life); ctx.fillStyle = MODS.reaper.c;
                     ctx.beginPath(); ctx.arc(x, y, u, Math.PI, 0); ctx.lineTo(x + u, y + u); ctx.lineTo(x + u / 2, y + u * 0.6); ctx.lineTo(x, y + u); ctx.lineTo(x - u / 2, y + u * 0.6); ctx.lineTo(x - u, y + u); ctx.closePath(); ctx.fill();
                     ctx.fillStyle = '#22221F'; for (const o of [-0.4, 0.4]) { ctx.beginPath(); ctx.arc(x + o * u, y - u * 0.1, u * 0.18, 0, TAU); ctx.fill(); }
@@ -1431,6 +1528,15 @@
             }
             // towers
             for (const q of g.towers) tower(q);
+            if (g.stats.blades && g.bladeR && state !== 'build') {
+                ctx.lineCap = 'round';
+                for (const t of g.towers) for (let i = 0; i < g.stats.blades; i++) {
+                    const a = g.time * 3.4 + t.x + i * TAU / g.stats.blades, cx = X(t.x, t.y), cy = Y(t.x, t.y), R = g.bladeR * cell, w = 0.16 * cell / R;
+                    ctx.globalAlpha = 0.3; ctx.strokeStyle = MODS.orbit.c; ctx.lineWidth = cell * 0.05; ctx.beginPath(); ctx.arc(cx, cy, R, a - w * 4, a - w); ctx.stroke();
+                    ctx.globalAlpha = 1; ctx.strokeStyle = '#1B1B19'; ctx.lineWidth = cell * 0.15; ctx.beginPath(); ctx.arc(cx, cy, R, a - w, a + w); ctx.stroke();
+                    ctx.strokeStyle = on('Ice Ring') ? MODS.frost.c : MODS.orbit.c; ctx.lineWidth = cell * 0.09; ctx.stroke();
+                }
+            }
             for (const c of g.clouds) if (c.x !== undefined) {
                 const x = X(c.x, c.y), y = Y(c.x, c.y) - cell * 0.1;
                 ctx.globalAlpha = 0.82; ctx.fillStyle = '#8E8E9C';
