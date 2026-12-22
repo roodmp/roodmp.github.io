@@ -71,7 +71,6 @@
         .stage.slim .hud { gap: 0 16px; }
         .stage.slim:not(.roomy) .hud { gap: 0 10px; }
         .slim:not(.roomy) .hud::after { height: 4px; }
-        .wide .info { font-size: 14px; }
 
         .board { grid-area: board; position: relative; line-height: 0; }
         .board canvas { display: block; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09); border-radius: var(--radius-lg); background: var(--bg-secondary); touch-action: manipulation; cursor: pointer; }
@@ -85,14 +84,6 @@
         /* progress to the next level: a thin line along the top of the board */
         .xp { position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; pointer-events: none; }
         .xp i { display: block; height: 100%; width: 0; background: var(--success); opacity: 0.75; transition: width 0.2s; }
-        .info { display: flex; align-items: center; min-height: 40px; font-size: 14px; line-height: 1.4; color: var(--text-secondary); }
-        .foes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 600 14px var(--font-mono); color: var(--text-primary); }
-        .foe { display: inline-flex; align-items: center; gap: 6px; }
-        .foe svg { width: 16px; height: 16px; color: var(--error); }
-        .foe.runner svg, .foe.walker svg { width: 14px; height: 14px; }
-        .foe.boss svg { width: 20px; height: 20px; }
-        .foe.boss { color: var(--error); }
-        .info b { color: var(--text-primary); font-weight: 600; }
         .row { display: flex; flex-shrink: 0; gap: 6px; align-items: center; }
         .wide .row.act { flex-wrap: wrap; }
 
@@ -154,14 +145,13 @@
         .chip .nm, .chip .ds { display: none; }
         .chip.empty { border-style: dashed; border-color: rgba(255, 255, 255, 0.26); background: transparent; color: var(--text-secondary); cursor: default; }
         .chip em { font: 600 13px var(--font-mono); color: var(--text-primary); }
-        /* Wide screens: actions stay put under the wave preview, the build is listed below */
+        /* Wide screens: actions first, the build below */
         .wide .acts { order: 1; }
         .wide .pouch { order: 2; }
         .wide .acts .btn.small { flex: 1 1 auto; }
         .wide .acts .btn.speed, .wide .acts .btn.auto { flex: 0 0 auto; }
         .roomy .hud { font-size: 15px; gap: 16px; min-height: 40px; }
         .roomy .dock { gap: 12px; }
-        .roomy .info { font-size: 15px; min-height: 44px; }
         .roomy .btn { height: 46px; font-size: 15px; }
         /* tablets, small laptops and the Duo: one row of tiles, icon over level */
         .roomy.snug .chip { flex: 0 0 52px; flex-direction: column; gap: 2px; width: 52px; height: 52px; padding: 0; }
@@ -185,6 +175,9 @@
         .detail { position: absolute; z-index: 5; left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.4; text-align: left; color: var(--text-secondary); cursor: pointer; }
         .detail[hidden] { display: none; }
         .wide .detail { left: auto; bottom: auto; top: 6px; width: min(340px, calc(100% - 12px)); }
+        .tall .detail.flip { top: 6px; bottom: auto; }
+        .wide .detail.flip { top: auto; bottom: 6px; }
+        .detail > b { font-weight: 600; color: var(--text-primary); }
         .detail h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
         .detail h3 small { font: 500 13px var(--font-mono); color: var(--c); }
         .detail h4 { margin: 10px 0 0; font: 500 13px var(--font-mono); color: var(--text-secondary); }
@@ -321,7 +314,6 @@
             .how { max-width: 570px; gap: 14px; margin: 0; }
             .how div { gap: 2px; font-size: 13px; line-height: 1.35; }
             .how svg { width: 26px; height: 26px; }
-            .wide .info { min-height: 34px; }
             .wide .dock { gap: 6px; }
             .wide .pouch { gap: 4px; }
             .wide .pouch .chip { height: 32px; min-width: 32px; padding: 0 5px; gap: 3px; }
@@ -347,8 +339,6 @@
         /* big monitors: read comfortably from further away */
         @media (min-width: 1100px) and (min-height: 760px) {
             .roomy .hud { font-size: 17px; }
-            .roomy .info { font-size: 16px; }
-            .roomy .foes { font-size: 16px; }
             .big .chip .nm { font-size: 15px; }
             .big .chip .ds { font-size: 14px; }
             .overlay { gap: 20px; }
@@ -413,7 +403,6 @@
             </div>
             <div class="board" id="board"><canvas id="game" tabindex="0" aria-label="Game board. Use the arrow keys to move and Enter to select or build"></canvas><div class="xp" aria-hidden="true"><i id="xp"></i></div><div class="detail" id="detail" aria-live="polite" hidden></div></div>
             <div class="dock">
-                <div class="info" id="info" aria-live="polite"></div>
                 <div class="pouch" id="pouch"></div>
                 <div class="row act acts" id="acts"></div>
             </div>
@@ -630,7 +619,7 @@
         function newRun() {
             g = {
                 map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1), now: [],
+                towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
             sel = peek = null; livesWas = 20; held = false;
@@ -733,8 +722,9 @@
         }
         function startWave() {
             if (state !== 'build') return;
-            g.wave++; g.queue = g.next; g.now = [...g.next]; g.lucky = null;
+            g.wave++; g.queue = g.next; g.lucky = null;
             for (const t of g.towers) { t.grow = 0; t.titan = false; }
+            if (g.queue.includes('boss')) shout('Boss wave', FOE_COLOR);
             if (has('colossus') && g.towers.length) pick(g.towers).titan = true;
             const lucky = Object.keys(MODS).filter(k => !MODS[k].passive && levelOf(k));
             if (has('roulette') && lucky.length) { g.lucky = pick(lucky); shout(MODS[g.lucky].name + ' +3', MODS[g.lucky].c); }
@@ -1220,7 +1210,7 @@
             stage.style.height = wide ? bh + 'px' : 'auto';
             $('board').style.justifySelf = 'center';
         }
-        const DOCK = 144;
+        const DOCK = 92;
         const X = (x, y) => ((wide ? y : x) + 0.5) * cell;
         const Y = (x, y) => ((wide ? x : y) + 0.5) * cell;
         const turn = a => wide ? Math.PI / 2 - a : a;
@@ -1408,15 +1398,6 @@
         const icon = id => MODS[id] ? svg(MODS[id].icon) : `<span class="pair${EVOS[id].over ? ' quad' : ''}">` + halves(id).map(q => svg(MODS[q].icon).replace('<svg', `<svg style="color:${MODS[q].c}"`)).join('') + '</span>';
         const PASSIVE_ICON = 'M12 5v14M5 12h14';
         const named = id => def(id).name + (g.mods[id] > 1 ? ' x' + g.mods[id] : '');
-        const FOE_ICON = {
-            walker: '<circle cx="12" cy="12" r="8"/>', runner: '<path d="M21 12L6 20.5v-17z"/>', brute: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>',
-            splitter: '<path d="M10.8 2.6v18.8L1.6 12zM13.2 2.6v18.8l9.2-9.4z"/>',
-            mender: '<path fill-rule="evenodd" d="M12 2l8.7 5v10L12 22l-8.7-5V7zM10.7 7.5v3.2H7.5v2.6h3.2v3.2h2.6v-3.2h3.2v-2.6h-3.2V7.5z"/>',
-            boss: '<path fill-rule="evenodd" d="M7.9 1.5h8.2l6.4 6.4v8.2l-6.4 6.4H7.9l-6.4-6.4V7.9zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/>'
-        };
-        const foeIcon = t => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${FOE_ICON[t]}</svg>`;
-        const tally = q => { const n = {}; for (const t of Object.keys(FOES)) { const k = q.filter(x => x === t).length; if (k) n[t] = k; } return n; };
-        const foeRow = q => `<span class="foes" role="img" aria-label="${waveText(q)}">` + Object.entries(tally(q)).map(([t, k]) => `<span class="foe ${t}" title="${FOES[t].label}">${foeIcon(t)}${t === 'boss' && k === 1 ? 'Boss' : k}</span>`).join('') + '</span>';
         // every upgrade, fusion and relic in the run, with what each one does
         function sheet(el, full, short) {
             const row = (pic, col, name, desc) => `<div class="line" style="--c:${col}">${pic}<div><b>${name}</b>${full ? `<span>${desc}</span>` : ''}</div></div>`;
@@ -1490,11 +1471,9 @@
         function ui() {
             if (!g) return;
             hudKey = ''; hud();
-            const info = $('info'), row = $('pouch'), acts = $('acts'), t = sel && towerAt(sel.x, sel.y), s = g.stats;
-            let say = '';
-            const done = () => { info.innerHTML = '<div>' + say + '</div>'; };
+            const row = $('pouch'), acts = $('acts'), t = sel && towerAt(sel.x, sel.y), s = g.stats;
             row.innerHTML = ''; acts.innerHTML = '';
-            fillDetail($('detail'), sel ? null : peek);
+            $('detail').classList.remove('flip'); fillDetail($('detail'), sel ? null : peek);
             const slots = abilities(), pas = passives();
             for (const id of slots) row.appendChild(chip(id, (EVOS[id] ? EVOS[id].over ? 'evo over ' : 'evo ' : '') + (peek === id ? 'on' : ''), () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${def(id).name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${def(id).desc}</span>`));
             for (let i = slots.length; i < KINDS; i++) { const d = document.createElement('span'); d.className = 'chip slot empty'; d.innerHTML = '<span class="nm">Open slot</span>'; row.appendChild(d); }
@@ -1514,25 +1493,25 @@
                 row.appendChild(b);
             }
             if (t) {
-                say = `<b>${Math.round(power(t))} damage</b>, ${s.rate.toFixed(1)} shots a second, ${t.kills} ${t.kills === 1 ? 'kill' : 'kills'}`;
+                // keep the card off the tower it describes
+                const a = wide ? t.y : t.x, b = wide ? t.x : t.y, d = $('detail');
+                d.classList.toggle('flip', wide ? a >= 4 && b < 3 : b >= 5);
+                d.innerHTML = `<b>${Math.round(power(t))} damage</b>, ${s.rate.toFixed(1)} shots a second, ${t.kills} ${t.kills === 1 ? 'kill' : 'kills'}`; d.hidden = false;
                 acts.appendChild(button('Sell', '', () => { sell(t); sel = null; }, undefined, '+' + Math.round(t.spent * (state === 'build' ? 1 : 0.6))));
                 acts.appendChild(button('Done', 'small', () => { sel = null; }));
-                done(); return;
+                return;
             }
             if (sel) {
-                say = foeRow(state === 'build' ? g.next : g.now);
                 acts.appendChild(button('Build tower', 'go', () => build(sel.x, sel.y), towerCost()));
                 acts.appendChild(button('Cancel', 'small', () => { sel = null; }));
-                done(); return;
+                return;
             }
-            say = foeRow(state === 'build' ? g.next : g.now);   // no tips here, just what is coming
-            const running = state === 'wave' && !held, label = state === 'build' ? 'Start wave ' + (g.wave + 1) : held ? 'Resume wave' : 'Pause wave';
+            const running = state === 'wave' && !held, label = state === 'build' ? 'Start wave ' + (g.wave + 1) + ', ' + waveText(g.next) : held ? 'Resume wave' : 'Pause wave';
             const go = button('', (running ? '' : 'go ') + 'play', playPause);
             go.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${running ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'}"/></svg>`;
             go.setAttribute('aria-label', label); go.title = label + ' (Space)'; go.disabled = state === 'build' && !g.towers.length; acts.appendChild(go);
             const au = button('Auto', 'small auto' + (auto ? ' on' : ''), toggleAuto); au.setAttribute('aria-pressed', auto); au.title = 'Start each wave on its own (A)'; acts.appendChild(au);
             const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
-            done();
         }
 
         // ---------- Flow ----------
@@ -1592,7 +1571,7 @@
         $('overMenu').addEventListener('click', home);
         $('againBtn').addEventListener('click', begin);
         $('resumeBtn').addEventListener('click', resume);
-        $('detail').addEventListener('click', () => { peek = null; ui(); });
+        $('detail').addEventListener('click', () => { peek = sel = null; ui(); });
         $('haveDetail').addEventListener('click', () => { $('haveDetail').hidden = true; for (const o of $('have').children) o.classList.remove('on'); });
         $('quitBtn').addEventListener('click', () => { if (state === 'paused') { g.wave = Math.max(1, g.wave); lose(); } });
         $('reroll').addEventListener('click', reroll);
