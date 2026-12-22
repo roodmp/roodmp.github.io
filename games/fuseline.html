@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="../design-system.css" />
     <link rel="stylesheet" href="game-kit.css" />
     <style>
-        html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg-primary); user-select: none; -webkit-user-select: none; }
+        html, body { -webkit-tap-highlight-color: transparent; margin: 0; height: 100%; overflow: hidden; background: var(--bg-primary); user-select: none; -webkit-user-select: none; }
         body { padding: 0 !important; font-family: var(--font-sans); color: var(--text-primary); }
 
         .wrap {
@@ -542,8 +542,8 @@
         const FUSE_ICON = 'M9 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z';
 
         // ---------- Maps ----------
-        // Cells on an 8 by 9 board. Wide screens show the same board turned on
-        // its side, so a run survives a fold or a rotation.
+        // Cells on an 8 by 9 board, drawn the same way up on every screen, so the
+        // map never changes when a phone is unfolded or rotated.
         const COLS = 8, ROWS = 9;
         // The path is the difficulty: a longer one gives towers more time to shoot.
         const MAPS = [
@@ -1199,21 +1199,22 @@
             wide = w > h * 1.12;
             // leave room for the dock beside the board (wide) or under it (tall)
             const side = clamp(w * 0.3, 190, 340);
-            cell = Math.floor(wide ? Math.min((w - side - 14) / ROWS, h / COLS) : Math.min(w / COLS, (h - 34 - 16 - DOCK) / ROWS));
+            cell = Math.floor(wide ? Math.min((w - side - 14) / COLS, h / ROWS) : Math.min(w / COLS, (h - 34 - 16 - DOCK) / ROWS));
             cell = clamp(cell, 24, 96);
-            const bw = cell * (wide ? ROWS : COLS), bh = cell * (wide ? COLS : ROWS), dpr = GameKit.pixelRatio(2.5);
+            const bw = cell * COLS, bh = cell * ROWS, dpr = GameKit.pixelRatio(2.5);
             canvas.style.width = bw + 'px'; canvas.style.height = bh + 'px';
             canvas.width = Math.round(bw * dpr); canvas.height = Math.round(bh * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            stage.className = 'stage ' + (wide ? 'wide' : 'tall') + (wide && bh >= 480 ? ' roomy' : '') + (wide && bh < 640 ? ' snug' : '') + (wide && bh >= 640 ? ' big' : '') + (wide && side < 340 ? ' slim' : '');
+            // the full written list needs a desktop-sized panel; everything else gets tiles
+            const big = wide && bh >= 640 && side >= 340;
+            stage.className = 'stage ' + (wide ? 'wide' : 'tall') + (wide && bh >= 480 ? ' roomy' : '') + (big ? ' big' : wide ? ' snug' : '') + (wide && side < 340 ? ' slim' : '');
             stage.style.width = (wide ? bw + 14 + side : Math.max(bw, Math.min(w, 380))) + 'px';
             stage.style.height = wide ? bh + 'px' : 'auto';
             $('board').style.justifySelf = 'center';
         }
         const DOCK = 92;
-        const X = (x, y) => ((wide ? y : x) + 0.5) * cell;
-        const Y = (x, y) => ((wide ? x : y) + 0.5) * cell;
-        const turn = a => wide ? Math.PI / 2 - a : a;
+        const X = x => (x + 0.5) * cell;
+        const Y = (x, y) => (y + 0.5) * cell;
 
         const FONT = getComputedStyle(document.body).fontFamily;
 
@@ -1226,7 +1227,7 @@
         const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const playing = () => state === 'build' || state === 'wave';
         function render(now) {
-            const bw = cell * (wide ? ROWS : COLS), bh = cell * (wide ? COLS : ROWS);
+            const bw = cell * COLS, bh = cell * ROWS;
             ctx.save();
             ctx.clearRect(0, 0, bw, bh);
             const map = g ? g.map : offer[mode];
@@ -1350,7 +1351,7 @@
             ctx.lineCap = 'round';
             for (const s of g.shots) {
                 const x = X(s.x, s.y), y = Y(s.x, s.y), k = (s.side ? 0.014 : 0.022) * cell;
-                const vx = wide ? s.vy : s.vx, vy = wide ? s.vx : s.vy;
+                const { vx, vy } = s;
                 ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(2, cell * (s.big ? 0.34 : (s.side ? 0.055 : 0.085) * (s.shard ? 1 : g.stats.size)));
                 ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - vx * k, y - vy * k); ctx.stroke();
             }
@@ -1370,7 +1371,7 @@
                 ctx.globalAlpha = Math.min(1, n.t / n.max * 2);
                 ctx.font = `600 ${Math.max(n.max > 1 ? 18 : 13, cell * (n.max > 1 ? 0.34 : 0.27))}px ${FONT}`;
                 ctx.strokeStyle = '#1A1A18'; ctx.lineWidth = 4;
-                const bw = cell * (wide ? ROWS : COLS), half = ctx.measureText(n.text).width / 2 + 4;
+                const bw = cell * COLS, half = ctx.measureText(n.text).width / 2 + 4;
                 const x = clamp(X(n.x, n.y), half, bw - half), y = Math.max(12, Y(n.x, n.y) - (n.max - n.t) * 0.35 * cell + n.line * Math.max(24, cell * 0.44));
                 ctx.strokeText(n.text, x, y); ctx.fillStyle = n.color; ctx.fillText(n.text, x, y);
             }
@@ -1378,7 +1379,7 @@
         }
 
         function tower(t) {
-            const x = X(t.x, t.y), y = Y(t.x, t.y), s = cell * (0.29 + 0.07 * t.pop + 0.13 * (t.grow || 0) + (t.titan ? 0.15 : 0)) * (g.frenzy && !CALM ? 1 + 0.06 * Math.sin(performance.now() / 25 + t.x) : 1), a = turn(t.ang), cs = g.stats.colors;
+            const x = X(t.x, t.y), y = Y(t.x, t.y), s = cell * (0.29 + 0.07 * t.pop + 0.13 * (t.grow || 0) + (t.titan ? 0.15 : 0)) * (g.frenzy && !CALM ? 1 + 0.06 * Math.sin(performance.now() / 25 + t.x) : 1), a = t.ang, cs = g.stats.colors;
             ctx.strokeStyle = '#F5F5F4'; ctx.lineCap = 'round'; ctx.lineWidth = cell * 0.15 * Math.min(2, Math.sqrt(g.stats.size));
             const len = cell * (0.44 - 0.1 * t.kick);
             ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
@@ -1494,8 +1495,8 @@
             }
             if (t) {
                 // keep the card off the tower it describes
-                const a = wide ? t.y : t.x, b = wide ? t.x : t.y, d = $('detail');
-                d.classList.toggle('flip', wide ? a >= 4 && b < 3 : b >= 5);
+                const d = $('detail');
+                d.classList.toggle('flip', wide ? t.x >= 2 && t.y < 3 : t.y >= 5);
                 d.innerHTML = `<b>${Math.round(power(t))} damage</b>, ${s.rate.toFixed(1)} shots a second, ${t.kills} ${t.kills === 1 ? 'kill' : 'kills'}`; d.hidden = false;
                 acts.appendChild(button('Sell', '', () => { sell(t); sel = null; }, undefined, '+' + Math.round(t.spent * (state === 'build' ? 1 : 0.6))));
                 acts.appendChild(button('Done', 'small', () => { sel = null; }));
@@ -1537,9 +1538,9 @@
             for (const k in LEVELS) {
                 const b = document.createElement('button'), q = offer[k], done = best(0, k);
                 b.type = 'button'; b.className = 'mode' + (k === mode ? ' on' : ''); b.setAttribute('aria-pressed', k === mode);
-                const pts = q.pts.map(([x, y]) => (wide ? [y, x] : [x, y]).map(v => v + 0.5).join(',')).join(' '), last = q.pts[q.pts.length - 1];
+                const pts = q.pts.map(([x, y]) => (x + 0.5) + ',' + (y + 0.5)).join(' '), last = q.pts[q.pts.length - 1];
                 const ex = clamp(last[0], 0, COLS - 1) + 0.5, ey = clamp(last[1], 0, ROWS - 1) + 0.5;
-                b.innerHTML = `<svg viewBox="0 0 ${wide ? '9 8' : '8 9'}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/><circle cx="${wide ? ey : ex}" cy="${wide ? ex : ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : 'Not played'}</span>`;
+                b.innerHTML = `<svg viewBox="0 0 8 9" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/><circle cx="${ex}" cy="${ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : 'Not played'}</span>`;
                 b.addEventListener('click', () => { mode = k; save('bridgeTowerMode', k); drawModes(); sound('click'); });
                 wrap.appendChild(b);
             }
@@ -1596,7 +1597,7 @@
         }
         function cellAt(e) {
             const r = canvas.getBoundingClientRect(), a = Math.floor((e.clientX - r.left) / cell), b = Math.floor((e.clientY - r.top) / cell);
-            return wide ? { x: b, y: a } : { x: a, y: b };
+            return { x: a, y: b };
         }
         canvas.addEventListener('pointerdown', e => {
             const q = cellAt(e);
@@ -1625,7 +1626,7 @@
             const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
             if (move) {
                 e.preventDefault();
-                const [dx, dy] = wide ? [move[1], move[0]] : move;
+                const [dx, dy] = move;
                 cursor = cursor ? { x: clamp(cursor.x + dx, 0, COLS - 1), y: clamp(cursor.y + dy, 0, ROWS - 1) } : { x: 3, y: 3 };
             } else if (k === 'Enter' && cursor && document.activeElement?.tagName !== 'BUTTON') tap(cursor.x, cursor.y);
         });

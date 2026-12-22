@@ -99,6 +99,12 @@ const rules = [
     pattern: /overflow-x:\s*(auto|scroll)/,
   },
   {
+    name: 'Fuseline map keeps its orientation',
+    why: 'Turning the board on wide screens made the map flip when the phone was unfolded.',
+    files: /^games\/fuseline\.html$/,
+    pattern: /wide \? ROWS|wide \? COLS|wide \? y : x/,
+  },
+  {
     name: 'Fuseline dialogs do not rely on "safe center"',
     why: 'Browsers without it pin the dialog to the top. Center with auto margins on ::before and ::after.',
     files: /^games\/fuseline\.html$/,

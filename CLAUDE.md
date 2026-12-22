@@ -226,7 +226,7 @@ Fuseline is tested at these sizes. The other games were built to earlier estimat
 Rules the games follow:
 - Size boards from BOTH available width and height (never width breakpoints alone); canvases back-buffer at devicePixelRatio for sharpness.
 - Canvas games pick the field shape from the screen: portrait screens get a portrait field (Brick Breaker grows taller, JezzBall swaps to 24x32, Gravity Run widens its FOV) instead of a letterboxed landscape strip.
-- Fuseline keeps one logical 8x9 board and transposes it on wide screens, so a run survives a fold or rotation. The dock sits under the board (tall) or beside it (wide).
+- Fuseline keeps one logical 8x9 board and draws it the same way up on every screen. Never rotate the map on a fold or rotation; the owner flagged that. The dock sits under the board (tall) or beside it (wide).
 - Use `GameKit.onViewportChange` (games/game-kit.js) for re-layout; it reports `major` for fold/unfold/rotation, which auto-pauses action games.
 - Short landscape (`orientation: landscape and max-height: 540px`) hides the floating header and bottom tab bar; a `.game-back` link replaces them.
 - Pages use `viewport-fit=cover`, so pad with `env(safe-area-inset-*)`.
