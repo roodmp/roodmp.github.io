@@ -106,6 +106,18 @@
         .btn:disabled .price { color: var(--error); }
         .btn.play { flex: 0 0 auto; width: 60px; padding: 0; }
         .btn.play svg { width: 20px; height: 20px; }
+        .btn.od { position: relative; overflow: hidden; min-width: 48px; color: var(--text-secondary); }
+        .btn.od i { position: absolute; inset: auto 0 0; height: var(--fill, 0%); background: rgba(255, 217, 138, 0.22); }
+        .btn.od svg { position: relative; width: 18px; height: 18px; }
+        .btn.od span { position: relative; }
+        .tall .btn.od span, .wide:not(.roomy) .btn.od span { display: none; }
+        .btn.od:disabled { background: var(--bg-secondary); }
+        .btn.od.ready, .btn.od.lit { color: #FFD98A; border-color: #FFD98A; }
+        .btn.od.ready:not(:disabled) { background: #FFD98A; color: #1B1B19; animation: od 1s ease-in-out infinite alternate; }
+        .btn.od.ready i { display: none; }
+        .btn.od.lit i { background: rgba(255, 217, 138, 0.45); }
+        @keyframes od { to { box-shadow: 0 0 0 4px rgba(255, 217, 138, 0.28); } }
+        @media (prefers-reduced-motion: reduce) { .btn.od.ready:not(:disabled) { animation: none; } }
         .btn.auto { color: var(--text-secondary); }
         .btn.auto.on { color: var(--panda-300); border-color: var(--panda-400); background: var(--bg-hover); }
         .tall .acts { justify-content: center; }
@@ -161,6 +173,9 @@
         .roomy.snug .acts .btn { grid-column: span 3; width: auto; min-width: 0; padding: 0; }
         .roomy.snug .acts .play, .roomy.snug .acts .small { grid-column: span 2; }
         .roomy.snug .acts .speed { grid-column: span 1; }
+        .roomy.snug .acts .od { grid-column: 1 / -1; }
+        .roomy:not(.snug).wide .acts { flex-wrap: wrap; }
+        .roomy:not(.snug).wide .acts .od { flex: 1 1 100%; }
         .roomy.snug .chip em { line-height: 1; }
         .roomy.snug .chip .pair.quad svg { width: 12px; height: 12px; }
         /* big windows have room to spell the build out; open slots stay small */
@@ -562,7 +577,7 @@
         // Any two fused upgrades can fuse once more. The name is mashed together from both.
         function overfuse(p, q) {
             const [a, b] = FUSIONS.indexOf(EVOS[p].f) < FUSIONS.indexOf(EVOS[q].f) ? [p, q] : [q, p], name = EVOS[a].f.pre + EVOS[b].f.suf;
-            return (EVOS[name] ||= { name, c: '#E3D26F', w: 9, over: [a, b], f: { name, a, b, over: 1, desc: `${a} and ${b} at once, plus 50% damage` }, desc: `${a} and ${b} at once, plus 50% damage` }).f;
+            return (EVOS[name] ||= { name, c: '#E3D26F', w: 9, over: [a, b], f: { name, a, b, over: 1, desc: `${a} and ${b} at once, and double damage` }, desc: `${a} and ${b} at once, and double damage` }).f;
         }
 
         // ---------- Relics: rules for the whole run ----------
@@ -693,21 +708,22 @@
         const FOES = {
             walker:   { r: 0.20, hp: 20,  sp: 0.95, gold: 4, xp: 1, dmg: 1, label: 'husk' },
             runner:   { r: 0.17, hp: 13,  sp: 1.8,  gold: 4, xp: 1, dmg: 1, label: 'skitter' },
+            mite:     { r: 0.13, hp: 6,   sp: 1.55, gold: 1, xp: 0.25, dmg: 1, label: 'mite' },
             brute:    { r: 0.28, hp: 85,  sp: 0.6,  gold: 10, xp: 3, dmg: 2, label: 'slab' },
             splitter: { r: 0.24, hp: 38,  sp: 0.8,  gold: 5, xp: 2, dmg: 1, label: 'twin' },
             mender:   { r: 0.22, hp: 45,  sp: 0.8,  gold: 8, xp: 2, dmg: 1, label: 'lantern' },
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'warden' }
         };
         // how fast enemy health climbs each wave
-        const GROWTH = { easy: 1.23, normal: 1.26, hard: 1.35 };
+        const GROWTH = { easy: 1.27, normal: 1.29, hard: 1.36 };
         const FOE_COLOR = '#DB7A78';
         // Runs have no last wave, so past wave 30 enemies speed up and shrug off
         // damage based on their own health. Every line breaks eventually.
         const late = w => Math.max(0, w - 30);
-        const hpScale = w => Math.pow(g.growth, w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.0045, Math.max(0, w - 10) ** 2);
+        const hpScale = w => Math.pow(g.growth, w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(g.curve >= 3 ? CLIMB : 1.0045, Math.max(0, w - 10) ** 2);
         // Regular enemies toughen up over waves 4 to 14, so the middle of a run is not a stroll.
         // Runs saved before this keep their old curve.
-        const MIDDLE = { easy: 1, normal: 0.8, hard: 0.2 };
+        const CLIMB = 1.004, MIDDLE = { easy: 1, normal: 0.8, hard: 0.2 };
         // bosses skip this: their waves were already the hard ones
         const middle = (w, type) => g.curve && type !== 'boss' ? 1 + MIDDLE[g.mode] * clamp((w - 4) / 10, 0, 1) : 1;
 
@@ -720,6 +736,11 @@
             // spread the menders out, so they do not arrive as one lump that keeps itself alive
             const m = q.filter(t => t === 'mender').length, rest = q.filter(t => t !== 'mender');
             if (m > 1) { q.length = 0; q.push(...rest); for (let i = 0; i < m; i++) q.splice(Math.floor((i + rand(0.25, 0.75)) * n / m), 0, 'mender'); }
+            // packs of mites: tiny, quick and there to be mown down
+            if (w >= 4) for (let i = 0, packs = 1 + Math.floor(w / 5); i < packs; i++) {
+                const at = Math.round((i + rand(0.3, 0.9)) * q.length / packs);
+                q.splice(at, 0, ...Array(Math.min(16, 6 + Math.floor(w / 3))).fill('mite'));
+            }
             if (w % 5 === 0) { q.splice(Math.floor(n * 0.5), 0, 'boss'); for (let i = 15; i <= w; i += 15) q.push('boss'); }
             return q;
         }
@@ -739,9 +760,9 @@
 
         function newRun() {
             g = {
-                map: offer[mode], mode, growth: GROWTH[mode], curve: 2, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
+                map: offer[mode], mode, growth: GROWTH[mode], curve: 3, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
                 towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], falls: [], pile: [], blood: 0, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], pops: [], notes: [], queue: [], next: waveList(1),
-                spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
+                spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0, charge: 0, od: 0, big: 0, streak: 0, streakT: 0, streakBest: 0
             };
             sel = peek = null; livesWas = 20; held = false;
             retune();
@@ -769,6 +790,10 @@
             for (const q of g.fused) if (id in g.parts[q]) n += g.parts[q][id] + g.mods[q] - 1;
             return n;
         }
+        // every fusion lifts all damage, and a fusion of fusions doubles it
+        const FUSE_DMG = 1.25, OVER_DMG = 2;
+        const fuseDmg = () => g.fused.reduce((a, q) => a * (EVOS[q].over ? OVER_DMG : FUSE_DMG), 1);
+        const fuseUp = f => Math.round(((f.over ? OVER_DMG / FUSE_DMG ** 2 : FUSE_DMG) - 1) * 100);
         // the lasting level, without the one-wave bonus from a relic
         const rawLevel = id => levelOf(id) - (g.lucky === id ? 3 : 0);
         const inside = id => EVOS[id] ? [...new Set(halves(id))] : [id];
@@ -809,7 +834,7 @@
             g.on = new Set(g.fused.flatMap(q => EVOS[q].over || q));
             for (const f of g.fused) if (!was.includes(f)) shout(f + '!', EVOS[f].c);
             const F = on;
-            s.dmg = 10 * Math.pow(1.5, g.fused.filter(q => EVOS[q].over).length) * (1 + 0.35 * n('heavy')) * (1 + 0.08 * n('caliber')) * Math.pow(1 + PERK, perks()) * (has('satellite') ? 0.65 : 1) * (has('glass') ? 2 : 1);
+            s.dmg = 10 * fuseDmg() * (1 + 0.35 * n('heavy')) * (1 + 0.08 * n('caliber')) * Math.pow(1 + PERK, perks()) * (has('satellite') ? 0.65 : 1) * (has('glass') ? 2 : 1);
             s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('fat') ? 0.9 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
             s.range = has('satellite') ? 14 : 1.95 * (1 + 0.15 * Math.min(8, n('reach')));
             // bullet size, and the size of everything that is not a bullet
@@ -853,7 +878,7 @@
                 t.boost = (has('keystone') && !near ? 1.7 : 1) * (1 + (has('phalanx') ? 0.14 * near : 0));
             }
         }
-        const power = t => g.stats.dmg * t.boost * (t.titan ? 5 : 1) * (1 + 2 * (t.grow || 0)) * (1 + (has('veteran') ? Math.min(1.2, t.kills * 0.01) : 0)) * (1 + (t.streak ? Math.min(g.stats.focus * 7.5, g.stats.focus * t.streak) : 0));
+        const power = t => g.stats.dmg * (g.od > 0 ? OD_DMG : 1) * t.boost * (t.titan ? 5 : 1) * (1 + 2 * (t.grow || 0)) * (1 + (has('veteran') ? Math.min(1.2, t.kills * 0.01) : 0)) * (1 + (t.streak ? Math.min(g.stats.focus * 7.5, g.stats.focus * t.streak) : 0));
 
         // ---------- Player actions ----------
         function build(x, y) {
@@ -891,7 +916,41 @@
         }
         function toggleAuto() { auto = !auto; save('fuselineAuto', auto ? 1 : 0); sound('click'); ui(); }
 
+        // ---------- Overdrive ----------
+        // Kills fill it, you set it off, and kills while it burns keep it burning.
+        const OD_TIME = 6, OD_MAX = 12, OD_RATE = 2.5, OD_DMG = 2;
+        function overdrive() {
+            if (state !== 'wave' || held || g.charge < 1 || g.od > 0) return;
+            g.charge = 0; g.od = OD_TIME; g.odLeft = OD_MAX - OD_TIME; g.quake = 0.2;
+            for (const t of g.towers) { t.cd = 0; t.pop = 1; ring(t.x, t.y, 0.9, '#FFD98A'); }
+            shout('Overdrive', '#FFD98A'); sound('win'); GameKit.haptic('success'); ui();
+        }
+        // a fusion clears the board, bosses aside, and hands you an Overdrive
+        function boom() {
+            g.charge = 1; g.quake = 0.3; sound('boom');
+            const x = COLS / 2 - 0.5, y = ROWS / 2 - 0.5;
+            for (const k of [2, 4, 6]) ring(x, y, k, '#FFD98A');
+            for (const e of [...g.foes]) {
+                if (e.dead) continue;
+                if (e.type === 'boss') { e.hp = Math.max(1, e.hp - e.max * 0.35); e.hit = 0.06; } else kill(e, null);
+            }
+        }
+        // what a kill is worth to the charge, against roughly one wave's worth
+        function feed(e) {
+            if (g.od > 0) { const more = Math.min(g.odLeft, 0.06); g.odLeft -= more; g.od += more; }
+            else if (g.charge < 1) {
+                g.charge = Math.min(1, g.charge + FOES[e.type].xp / (18 + g.wave * 3));
+                if (g.charge >= 1) sound('powerup', 7);
+            }
+            g.streak++; g.streakT = 1.5;
+            if (g.streak > g.streakBest) g.streakBest = g.streak;
+            if (g.streak % 50 === 0 || g.streak === 25) shout(g.streak + ' kill streak', '#F5F5F4');
+        }
+        // 1234 reads fine; 1234567 does not
+        const brief = n => n < 10000 ? String(Math.round(n)) : n < 1e6 ? Math.round(n / 1e3) + 'K' : n < 1e9 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + 'M' : (n / 1e9).toFixed(1) + 'B';
+
         function endWave() {
+            g.od = 0; g.streak = 0;
             const income = 22 + g.wave * 3 + (has('interest') ? Math.min(60, Math.round(g.gold * 0.15)) : 0);
             g.gold += income; g.shots.length = g.rollers.length = g.zones.length = g.clouds.length = g.falls.length = g.pile.length = 0; g.rainT = g.snowT = 0; g.frenzy = false;
             note(COLS / 2 - 0.5, ROWS / 2 - 0.5, 'Wave clear  +' + income + 'g', '#F5F5F4', 1.8);
@@ -962,11 +1021,12 @@
                     foot = toward(c.id).filter(f => lv < FUSE_AT || g.mods[f.a === c.id ? f.b : f.a] < FUSE_AT).slice(0, 2).map(f => progress(f, c.id));
                 }
                 const perk = c.relic || c.fuse ? 0 : perkOf(c.id);
+                const gain = c.fuse ? `+${fuseUp(c.fuse)}% damage and a full Overdrive` : perk ? `+${perk}% damage bonus` : '';
                 if (perk) foot = foot.slice(0, 1);   // keep the card short
                 const b = document.createElement('button');
                 b.className = 'card'; b.style.setProperty('--c', col);
                 b.innerHTML = (c.relic ? svg(RELIC_PICS[c.id]) : icon(c.id)) + `<div class="name">${d.name}${tag ? `<small${d.cursed ? ' class="bad"' : ''}>${tag}</small>` : ''}</div><div class="desc">${desc}</div>`
-                    + (perk ? `<div class="perk">+${perk}% damage bonus</div>` : '')
+                    + (gain ? `<div class="perk">${gain}</div>` : '')
                     + (foot.length ? `<div class="fuse">${svg(FUSE_ICON)}<span>${foot.join('<br>')}</span></div>` : '') + `<kbd>${i + 1}</kbd>`;
                 b.addEventListener('click', () => choose(i));
                 wrap.appendChild(b);
@@ -1001,6 +1061,7 @@
                 for (const t of g.towers) t.pop = 1;
             }
             retune();
+            if (c.fuse) boom();
             if (perks() > before) shout(`+${perkUp(before, perks())}% damage`, '#E3D26F');
             sound(c.relic || c.fuse ? 'win' : 'capture');
             g.drafts.shift();
@@ -1141,12 +1202,13 @@
             }
             if (has('midas') && !opt.weak && !e.gold && Math.random() < 0.03 * st.luck) { e.gold = true; freeze(e, 1); ring(e.x, e.y, 0.5, '#E3D26F'); }
             if (has('coldfront') && e.slowT > 0) amt *= 1.3;
+            if (amt > g.big) g.big = amt;
             e.hp -= amt; if (e.hit <= -0.12) e.hit = 0.06; e.by = t;
             if (t && !opt.weak) { e.jolt = 1; e.joltA = Math.atan2(e.y - t.y, e.x - t.x); }
             if (g.stats.slow) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.type === 'boss' ? g.stats.slow * 0.5 : g.stats.slow); e.slowT = 1.6; }
             if (g.stats.burn && !opt.dry) e.burn += amt * g.stats.burn * (has('wildfire') ? 2 : 1) * (on('Plague') ? 1.6 : 1);
             // one number per enemy at a time, and only a few at once, so a crowd stays readable
-            if (crit && !(e.critT > g.time) && g.notes.filter(n => n.max === 0.6).length < 5) { e.critT = g.time + 0.5; note(e.x, e.y - 0.45, String(Math.round(amt)), '#E3D26F', 0.6); }
+            if (crit && !(e.critT > g.time) && g.notes.filter(n => n.max === 0.6).length < 5) { e.critT = g.time + 0.5; note(e.x, e.y - 0.45, brief(amt), '#E3D26F', 0.6); }
             // crits hop between enemies, and each hop can crit again
             if (crit && on('Deadeye') && (opt.hop || 0) < 6) {
                 const o = g.foes.filter(o => o !== e && near(o, e, 2.2)).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
@@ -1163,7 +1225,7 @@
 
         function kill(e, t) {
             if (e.dead) return;
-            e.dead = true; g.kills++;
+            e.dead = true; g.kills++; feed(e);
             const f = FOES[e.type], pay = f.gold * (e.child ? 0.4 : 1) * (has('redmoon') ? 2 : 1) * (e.gold ? 3 : 1) * (1 + g.stats.toll)
                 * (e.reaped && on('Payday') ? 2 : 1) * (brawny(e) && on('Piñata') ? 2 : 1);
             g.bonus += pay; const whole = Math.floor(g.bonus); g.gold += whole; g.bonus -= whole;
@@ -1375,11 +1437,13 @@
 
         function update(dt) {
             g.time += dt;
+            if (g.od > 0 && (g.od -= dt) <= 0) g.od = 0;
+            if (g.streak && (g.streakT -= dt) <= 0) g.streak = 0;
             wild(dt);
             if (g.queue.length && (g.spawnT -= dt) <= 0) {
                 const type = g.queue.shift();
                 spawn(type);
-                g.spawnT = type === 'boss' ? 1.6 : Math.max(0.34, 0.85 - g.wave * 0.022) * (type === 'runner' ? 0.7 : 1);
+                g.spawnT = type === 'boss' ? 1.6 : type === 'mite' ? 0.12 : Math.max(0.34, 0.85 - g.wave * 0.022) * (type === 'runner' ? 0.7 : 1);
             }
             if (g.stats.mine) for (const t of g.towers) {
                 if ((t.mineT = (t.mineT ?? rand(0.5, g.stats.mineEvery)) - dt) > 0 || g.mines.length >= 40) continue;
@@ -1402,7 +1466,7 @@
             }
             g.mines = g.mines.filter(q => !q.gone);
             for (const t of g.towers) {
-                t.cd -= dt * (g.frenzy ? 3 : 1);
+                t.cd -= dt * (g.frenzy ? 3 : 1) * (g.od > 0 ? OD_RATE : 1);
                 if (t.again > 0 && (t.againT -= dt) <= 0) { t.again--; t.againT = 0.07; if (volley(t) && on('Kaleidoscope')) spray(t, t, 8, null, power(t) * 0.6); }
                 if (t.cd > 0) continue;
                 if (volley(t)) {
@@ -1590,6 +1654,7 @@
                 ctx.beginPath(); ctx.arc(px, py, Math.max(1.3, cell * 0.035), 0, TAU); ctx.fill();
             }
             if (g) scene(now);
+            if (g && g.od > 0) { ctx.globalAlpha = Math.min(1, g.od) * (CALM ? 0.6 : 0.6 + 0.25 * Math.sin(now / 90)); ctx.strokeStyle = '#FFD98A'; ctx.lineWidth = Math.max(5, cell * 0.12); ctx.strokeRect(0, 0, bw, bh); ctx.globalAlpha = 1; }
             if (g && g.shake > 0) { ctx.globalAlpha = Math.min(1, g.shake * 3); ctx.strokeStyle = '#C97373'; ctx.lineWidth = 6; ctx.strokeRect(0, 0, bw, bh); ctx.globalAlpha = 1; }
             ctx.restore();
         }
@@ -1670,7 +1735,7 @@
                     for (const [k, c] of [[1, MODS.ember.c], [0.5, '#FFD98A']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx, fy - h * k); ctx.quadraticCurveTo(fx + w * 1.5 * k, fy - h * 0.1 * k, fx, fy + w * 0.7 * k); ctx.quadraticCurveTo(fx - w * 1.5 * k, fy - h * 0.1 * k, fx, fy - h * k); ctx.fill(); }
                 }
                 // everyone wears the same bar; a boss's is gold and a little thicker
-                if (e.hp < e.max || e.type === 'boss') {
+                if (e.type !== 'mite' && (e.hp < e.max || e.type === 'boss')) {
                     const boss = e.type === 'boss', w = Math.max(r * 1.7, cell * 0.34), h = Math.max(2, cell * 0.045) * (boss ? 1.7 : 1), top = Math.max(3, y - r * (boss ? 1.62 : 1.2) - cell * 0.13);
                     ctx.fillStyle = '#11110F'; ctx.fillRect(x - w / 2 - (boss ? 1.5 : 0), top - (boss ? 1.5 : 0), w + (boss ? 3 : 0), h + (boss ? 3 : 0));
                     ctx.fillStyle = boss ? '#F2C230' : '#F5F5F4'; ctx.fillRect(x - w / 2, top, w * clamp(e.hp / e.max, 0, 1), h);
@@ -1803,7 +1868,7 @@
                 path([-0.85, 0.6], [-1, -0.5, -0.2, -0.9], [0.7, -1, 0.85, -0.1], [0.95, 0.5, 0.7, 0.7], [0, 0.85, -0.85, 0.6]); ink(tone);
                 patch([-0.85, 0.6], [-0.9, 0.1, -0.65, -0.35], [-0.6, 0.35, 0.1, 0.72], [-0.4, 0.75, -0.85, 0.6]);
                 eye(0.38, -0.15, 0.19);
-            } else if (type === 'runner') {
+            } else if (type === 'runner' || type === 'mite') {
                 const k = Math.sin(d * 16) * 0.3;
                 c.scale(1.15 + 0.14 * dash, 1.15 - 0.1 * dash);
                 for (const q of [-0.5, -0.05, 0.4]) leg(q, 0.3, q + (q < 0 ? k : -k), 0.85, 0.12);
@@ -1849,7 +1914,7 @@
 
         // a plate, then a square turret that turns with its aim, with two barrels that recoil in turn
         function tower(t) {
-            const grown = 1 + 0.2 * t.pop + 0.4 * (t.grow || 0) + (t.titan ? 0.45 : 0), shiver = g.frenzy && !CALM ? 1 + 0.05 * Math.sin(performance.now() / 25 + t.x) : 1;
+            const grown = 1 + 0.2 * t.pop + 0.4 * (t.grow || 0) + (t.titan ? 0.45 : 0), shiver = (g.frenzy || g.od > 0) && !CALM ? 1 + 0.05 * Math.sin(performance.now() / 25 + t.x) : 1;
             const px = X(t.x, t.y), py = Y(t.x, t.y), u = cell * grown * shiver, edge = Math.max(1.2, cell * 0.032), bore = u * 0.11 * Math.min(1.35, Math.sqrt(g.stats.size));
             const box = (...a) => { ctx.beginPath(); ctx.roundRect(...a); ctx.strokeStyle = '#1B1B19'; ctx.lineWidth = edge * 2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill(); };
             ctx.fillStyle = '#4A4A44'; ctx.beginPath(); ctx.roundRect(px - u * 0.37, py - u * 0.37, u * 0.74, u * 0.74, u * 0.13); ctx.fill();
@@ -1922,10 +1987,10 @@
             }).join('');
             else {
                 const d = def(id), e = EVOS[id];
-                html = `<h3 style="--c:${d.c}">${icon(id)}${d.name}<small>${maxed(id) ? 'max level' : 'level ' + g.mods[id]}</small></h3>` + (e?.over ? e.over.map(q => `<div>${EVOS[q].desc}</div>`).join('') + '<div>All towers deal 50% more damage</div>' : `<div>${d.desc}</div>`) + (e || maxed(id) ? '' : `<div class="perk">${perkNote(id)}</div>`);
+                html = `<h3 style="--c:${d.c}">${icon(id)}${d.name}<small>${maxed(id) ? 'max level' : 'level ' + g.mods[id]}</small></h3>` + (e?.over ? e.over.map(q => `<div>${EVOS[q].desc}</div>`).join('') + '<div>All towers deal double damage</div>' : `<div>${d.desc}</div>`) + (e || maxed(id) ? '' : `<div class="perk">${perkNote(id)}</div>`);
                 if (e && !e.over) {
                     const to = pairs().filter(f => f.a === id || f.b === id);
-                    html += `<h4>Fuses at level ${FUSE_AT} with</h4>` + (to.length ? to.map(f => { const o = f.a === id ? f.b : f.a; return opt(tile(o), '#E3D26F', f.name, o + ' ' + lv(o), 'Both at once, plus 50% damage'); }).join('') : opt(svg(FUSE_ICON), '#E3D26F', 'Any other fused upgrade', '', 'You get both at once, plus 50% damage'));
+                    html += `<h4>Fuses at level ${FUSE_AT} with</h4>` + (to.length ? to.map(f => { const o = f.a === id ? f.b : f.a; return opt(tile(o), '#E3D26F', f.name, o + ' ' + lv(o), 'Both at once, and double damage'); }).join('') : opt(svg(FUSE_ICON), '#E3D26F', 'Any other fused upgrade', '', 'You get both at once, and double damage'));
                 } else if (!e) html += `<h4>Fuses at level ${FUSE_AT} with</h4>` + FUSIONS.filter(f => f.a === id || f.b === id).map(f => {
                     const o = f.a === id ? f.b : f.a;
                     return opt(tile(o), MODS[o].c, MODS[o].name + ': ' + f.name, g.on.has(f.name) ? 'made' : lv(o), f.desc);
@@ -1937,8 +2002,19 @@
             // if it has to scroll regardless, it may as well say everything
             if (tooLong(el)) { if (id === 'passives') el.classList.remove('brief'); el.classList.add('scrolls'); }
         }
+        // the button is its own gauge: it fills with kills and drains while it burns
+        function meter() {
+            const b = $('od'); if (!b) return;
+            const k = g.od > 0 ? Math.min(1, g.od / OD_TIME) : g.charge, ready = g.charge >= 1 && !(g.od > 0);
+            b.style.setProperty('--fill', Math.round(k * 100) + '%');
+            b.classList.toggle('ready', ready); b.classList.toggle('lit', g.od > 0);
+            b.disabled = !(ready && state === 'wave' && !held);
+            const say = 'Overdrive, ' + (g.od > 0 ? 'running' : ready ? 'ready' : Math.floor(k * 10) * 10 + '% charged');
+            if (b.getAttribute('aria-label') !== say) b.setAttribute('aria-label', say);
+        }
         let hudKey = '', livesWas = 20;
         function hud() {
+            meter();
             const key = [g.gold, g.lives, g.wave, g.level, g.xp, state, speed].join();
             if (key === hudKey) return;
             hudKey = key;
@@ -2001,7 +2077,7 @@
                 // keep the card off the tower it describes
                 const d = $('detail');
                 d.classList.toggle('flip', wide ? t.x >= 2 && t.y < 3 : t.y >= 5);
-                d.innerHTML = `<b>${Math.round(power(t))} damage</b>, ${s.rate.toFixed(1)} shots a second, ${t.kills} ${t.kills === 1 ? 'kill' : 'kills'}`; d.hidden = false;
+                d.innerHTML = `<b>${brief(power(t))} damage</b>, ${s.rate.toFixed(1)} shots a second, ${t.kills} ${t.kills === 1 ? 'kill' : 'kills'}`; d.hidden = false;
                 acts.appendChild(button('Sell', '', () => { sell(t); sel = null; }, undefined, '+' + Math.round(t.spent * (state === 'build' ? 1 : 0.6))));
                 acts.appendChild(button('Done', 'small', () => { sel = null; }));
                 return;
@@ -2017,6 +2093,9 @@
             go.setAttribute('aria-label', label); go.title = label + ' (Space)'; go.disabled = state === 'build' && !g.towers.length; acts.appendChild(go);
             const au = button('Auto', 'small auto' + (auto ? ' on' : ''), toggleAuto); au.setAttribute('aria-pressed', auto); au.title = 'Start each wave on its own (A)'; acts.appendChild(au);
             const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; save('fuselineSpeed', speed); }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
+            const od = button('', 'small od', overdrive);
+            od.id = 'od'; od.innerHTML = `<i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L5 14h5.5L9.5 22 19 9.5h-6z"/></svg><span>Overdrive</span>`;
+            od.title = 'Overdrive (O): double damage, much faster fire'; acts.appendChild(od); meter();
         }
 
         // ---------- Flow ----------
@@ -2039,7 +2118,7 @@
         // The run is saved every time something changes between waves, so closing the page costs
         // at most the wave in progress. Bump SAVED if the shape of a run changes; a save that
         // no longer makes sense is dropped rather than half loaded.
-        const SAVED = 1, KEEP = ['mode', 'growth', 'curve', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus'];
+        const SAVED = 1, KEEP = ['mode', 'growth', 'curve', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus', 'charge', 'big', 'streakBest'];
         function keep() {
             if (!g || !(state === 'build' || (state === 'draft' && after === 'build')) || !(g.wave || g.towers.length)) return;
             const run = { v: SAVED, map: g.map.id, passed: [...g.passed], over: g.fused.filter(q => EVOS[q].over).map(q => EVOS[q].over) };
@@ -2066,7 +2145,8 @@
                 mode = q.mode; newRun();
                 for (const k of KEEP) g[k] = q[k];
                 // a run keeps the difficulty it started with; hard was 1.3 before this was saved
-                g.growth ||= g.mode === 'hard' ? 1.3 : GROWTH[g.mode];
+                g.charge ||= 0; g.big ||= 0; g.streakBest ||= 0;
+                g.growth ||= { easy: 1.23, normal: 1.26, hard: 1.3 }[g.mode];
                 g.map = MAPS.find(m => m.id === q.map); g.passed = new Set(q.passed); g.towers = q.towers;
                 g.mines = q.mines.map(m => ({ ...m, t: g.towers[m.t] }));
                 g.fused = Object.keys(g.mods).filter(id => EVOS[id]);   // already fused, so nothing to announce
@@ -2105,9 +2185,8 @@
         }
         function resume() { if (state === 'paused') { state = back; show(null); last = performance.now(); ui(); } }
         function fillEnd(id) {
-            const top = [...g.towers].sort((a, b) => b.kills - a.kills)[0];
             const cleared = Math.max(0, g.wave - 1);
-            $(id + 'Stats').innerHTML = [[cleared, cleared === 1 ? 'wave' : 'waves'], [g.kills, 'kills'], [g.level, 'level'], [top ? top.kills : 0, 'best tower']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+            $(id + 'Stats').innerHTML = [[cleared, cleared === 1 ? 'wave' : 'waves'], [g.kills, 'kills'], [g.streakBest, 'best streak'], [brief(g.big), 'biggest hit']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
             sheet($(id + 'Build'));
         }
         function lose() {
@@ -2175,6 +2254,7 @@
             if (state !== 'build' && state !== 'wave') return;
             if (k === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); playPause(); return; }
             if (k === 'a' || k === 'A') { toggleAuto(); return; }
+            if (k === 'o' || k === 'O') { overdrive(); return; }
             const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
             if (move) {
                 e.preventDefault();
@@ -2222,7 +2302,7 @@
         // test hook for automated checks
         window.__td = {
             get g() { return g; }, get state() { return state; }, get cards() { return cards; }, set mode(k) { mode = k; }, get mode() { return mode; }, deal, MODS, RELICS, FUSIONS, EVOS, levelOf, ready, shout, toward, overfuse, abilities, skip: reroll, set opened(v) { openedAt = v; }, MAPS, COLS, ROWS,
-            begin, startWave, playPause, toggleAuto, get held() { return held; }, get auto() { return auto; }, build, sell, free, towerCost, tap, retune, choose: i => choose(i, true), ui, nextDraft,
+            begin, startWave, overdrive, playPause, toggleAuto, get held() { return held; }, get auto() { return auto; }, build, sell, free, towerCost, tap, retune, choose: i => choose(i, true), ui, nextDraft,
             step(dt) { if (state === 'wave') { update(dt); fade(dt); } }, get wide() { return wide; }, get cell() { return cell; }
         };
     })();
