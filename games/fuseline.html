@@ -308,6 +308,18 @@
         }
 
         /* The build, as compact tags */
+        /* Folded Duo with a page-widening add-on: Safari's buttons cover the right 84px. Add-ons rewrite
+           whatever reaches under them (it once squeezed the cards to nothing), so menus stay clear of it. */
+        @media (min-width: 455px) and (max-width: 480px) and (orientation: portrait) {
+            .overlay { padding-left: 84px; padding-right: 84px; }
+            .tall .detail { right: 82px; }
+            /* centered while there is room, then sliding left, never under the strip */
+            .tall .pouch::before, .tall .acts::before { content: ''; flex: 1 1000 75px; min-width: 0; }
+            .tall .pouch::after, .tall .acts::after { content: ''; flex: 1 0 75px; }
+            .tall .pouch { gap: 4px; }
+        }
+        /* a min-width beats any width or max-width forced from outside */
+        @media (max-width: 559px) { .cards, .modes { min-width: min(296px, 100vw - 32px); } .card { box-sizing: border-box; min-width: 100%; } }
         .sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 460px; }
         .sheet:empty { display: none; }
         .sheet .line { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); font-size: 13px; }

@@ -166,6 +166,15 @@ for (const rule of rules) {
 }
 
 // Owner's rule: every Fuseline upgrade needs at least 2 fusions, or it can end up a dead pick.
+// The folded Duo shows Safari's buttons over the right 84px, and a page-widening add-on rewrites whatever
+// reaches under them. It once squeezed the upgrade cards to nothing.
+test('Fuseline keeps clear of the button strip on the folded Duo', () => {
+  const html = readFileSync('games/fuseline.html', 'utf8');
+  const block = html.match(/@media \(min-width: 455px\) and \(max-width: 480px\) and \(orientation: portrait\) \{([\s\S]*?)\n        \}/)?.[1] ?? '';
+  for (const part of [/\.overlay \{[^}]*padding-right: 84px/, /\.tall \.detail \{ right: 82px/, /\.tall \.acts::after \{[^}]*75px/]) assert.match(block, part);
+  assert.match(html, /\.cards, \.modes \{ min-width:/, 'cards need a min-width so nothing can collapse them');
+});
+
 test('Every Fuseline upgrade has at least 2 fusions', () => {
   const html = readFileSync('games/fuseline.html', 'utf8');
   const block = (name, end) => html.split(`const ${name} = `)[1].split(end)[0];
