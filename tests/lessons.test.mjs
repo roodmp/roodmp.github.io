@@ -99,6 +99,12 @@ const rules = [
     pattern: /overflow-x:\s*(auto|scroll)/,
   },
   {
+    name: 'Fuseline bosses have no separate health bar',
+    why: 'A boss wears its health bar over its head like every other enemy, in gold. No bar or name plate pinned to the board.',
+    files: /^games\/fuseline\.html$/,
+    pattern: /fillText\([^)]*Warden|boss-?(bar|health|hud)/i,
+  },
+  {
     name: 'Fuseline map keeps its orientation',
     why: 'Turning the board on wide screens made the map flip when the phone was unfolded.',
     files: /^games\/fuseline\.html$/,

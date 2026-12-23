@@ -1588,16 +1588,6 @@
                 ctx.fillStyle = '#22221F'; ctx.beginPath(); ctx.arc(x, y, cell * 0.12, 0, TAU); ctx.fill();
                 ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * ((q.small ? 0.05 : 0.08) + 0.14 * (q.fat || 0)), 0, TAU); ctx.fill();
             }
-            // the boss bar sits under everything that moves, so it never hides an enemy
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            const wardens = g.foes.filter(e => e.type === 'boss' && !e.dead), drop = wardens.length ? 38 : 0;
-            if (drop) {
-                const w = Math.min(260, cell * COLS * 0.56), x = (cell * COLS - w) / 2, sum = k => wardens.reduce((a, e) => a + Math.max(0, e[k]), 0);
-                ctx.beginPath(); ctx.roundRect(x - 10, 6, w + 20, 34, 8); ctx.fillStyle = 'rgba(26, 26, 24, 0.88)'; ctx.fill();
-                ctx.font = `600 13px ${FONT}`; ctx.fillStyle = '#F5F5F4'; ctx.fillText(wardens.length > 1 ? 'Wardens x' + wardens.length : 'Warden', x + w / 2, 17);
-                ctx.beginPath(); ctx.roundRect(x, 27, w, 7, 3.5); ctx.fillStyle = '#4A2A2A'; ctx.fill();
-                ctx.beginPath(); ctx.roundRect(x, 27, Math.max(7, w * clamp(sum('hp') / sum('max'), 0, 1)), 7, 3.5); ctx.fillStyle = FOE_COLOR; ctx.fill();
-            }
             // enemies: one color, told apart by silhouette. Lower ones stand in front
             ctx.lineCap = 'round';
             for (const e of g.foes) if (e.linkT > g.time && !e.dead) for (const o of e.links) if (!o.dead) {
@@ -1633,11 +1623,11 @@
                     const w = Math.max(3, cell * 0.085), h = w * (2.1 + (CALM ? 0 : 0.5 * Math.sin(now / 60 + e.phase * 9))), fx = x - (e.face || 1) * r * 0.45, fy = y - r * 0.75;
                     for (const [k, c] of [[1, MODS.ember.c], [0.5, '#FFD98A']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx, fy - h * k); ctx.quadraticCurveTo(fx + w * 1.5 * k, fy - h * 0.1 * k, fx, fy + w * 0.7 * k); ctx.quadraticCurveTo(fx - w * 1.5 * k, fy - h * 0.1 * k, fx, fy - h * k); ctx.fill(); }
                 }
-                // the boss has its bar at the top of the board
-                if (e.hp < e.max && e.type !== 'boss') {
-                    const w = Math.max(r * 1.7, cell * 0.34), h = Math.max(2, cell * 0.045), top = y - r * 1.2 - cell * 0.13;
-                    ctx.fillStyle = '#11110F'; ctx.fillRect(x - w / 2, top, w, h);
-                    ctx.fillStyle = '#F5F5F4'; ctx.fillRect(x - w / 2, top, w * clamp(e.hp / e.max, 0, 1), h);
+                // everyone wears the same bar; a boss's is gold and a little thicker
+                if (e.hp < e.max || e.type === 'boss') {
+                    const boss = e.type === 'boss', w = Math.max(r * 1.7, cell * 0.34), h = Math.max(2, cell * 0.045) * (boss ? 1.7 : 1), top = Math.max(3, y - r * (boss ? 1.62 : 1.2) - cell * 0.13);
+                    ctx.fillStyle = '#11110F'; ctx.fillRect(x - w / 2 - (boss ? 1.5 : 0), top - (boss ? 1.5 : 0), w + (boss ? 3 : 0), h + (boss ? 3 : 0));
+                    ctx.fillStyle = boss ? '#F2C230' : '#F5F5F4'; ctx.fillRect(x - w / 2, top, w * clamp(e.hp / e.max, 0, 1), h);
                 }
             }
             // the dead flash white and swell for a moment before they are gone
@@ -1731,7 +1721,7 @@
                 ctx.font = `${punch > 1 ? 700 : 600} ${Math.round(punch * Math.max(n.max > 1 ? 18 : 13, cell * (n.max > 1 ? 0.34 : 0.27)))}px ${FONT}`;
                 // big news gets a pill at the top of the board, clear of the towers
                 if (n.max === 1.8) {
-                    const size = clamp(cell * 0.28, 15, 20), h = size * 2, y = cell * 0.62 + drop + n.line * (h + 6); ctx.font = `600 ${size}px ${FONT}`;
+                    const size = clamp(cell * 0.28, 15, 20), h = size * 2, y = cell * 0.62 + n.line * (h + 6); ctx.font = `600 ${size}px ${FONT}`;
                     const w = ctx.measureText(n.text).width + size * 1.8, x = cell * COLS / 2;
                     ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = '#1A1A18'; ctx.fill(); ctx.strokeStyle = n.color; ctx.lineWidth = 1.5; ctx.stroke();
                     ctx.fillStyle = n.color; ctx.textBaseline = 'middle'; ctx.fillText(n.text, x, y + 1); ctx.textBaseline = 'alphabetic';
