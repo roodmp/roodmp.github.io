@@ -180,7 +180,10 @@
         /* What an upgrade does and what it can fuse with. Sits over the board, clear of the dock */
         .detail { position: absolute; z-index: 5; left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); overflow: clip; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.4; text-align: left; color: var(--text-secondary); cursor: pointer; }
         .detail[hidden], .btn[hidden] { display: none; }
-        #continueBtn[hidden] + .btn { height: 44px; padding: 0 32px; font-size: 15px; }
+        /* one clear choice first, the other under it */
+        .stack { display: grid; gap: 8px; }
+        .stack .btn { height: 44px; padding: 0 28px; font-size: 15px; }
+        .stack .btn:not(.go) { height: 40px; font-size: 14px; }
         /* Safari on the Duo widens every scroll area by 72px to clear its floating buttons, which
            shows as a stray strip. So long cards drop their fine print first and scroll last */
         .detail.brief .opt span { display: none; }
@@ -335,6 +338,8 @@
             .mode { padding: 5px; grid-template-columns: auto 1fr; column-gap: 8px; justify-items: start; text-align: left; }
             .mode svg { height: 38px; margin: 0; grid-row: span 2; }
             .modes { max-width: 500px; }
+            .stack { gap: 6px; }
+            .stack .btn:not(.go) { height: 32px; }
         }
         @media (prefers-reduced-motion: reduce) { .overlay.show, .hud .hurt { animation: none; } .xp i { transition: none; } }
         /* narrow phones: tighten the dock so nothing runs off the side */
@@ -431,7 +436,7 @@
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a pair to level 3 and they merge, freeing a slot. Then fuse the fusions.</span></div>
         </div>
         <div class="modes" id="modes" role="group" aria-label="Difficulty"></div>
-        <div class="duo"><button class="btn go" id="continueBtn" type="button" hidden>Continue</button><button class="btn go" id="startBtn" type="button">Play</button></div>
+        <div class="stack"><button class="btn go" id="continueBtn" type="button" hidden>Continue</button><button class="btn go" id="startBtn" type="button">Play</button></div>
     </div>
 
     <div class="overlay" id="draft" role="dialog" aria-modal="true" aria-label="Choose an upgrade" tabindex="-1">
@@ -2036,7 +2041,7 @@
         // the start screen shows the exact path each difficulty will use
         function drawModes() {
             const run = saved();
-            $('continueBtn').hidden = !run; $('startBtn').textContent = run ? 'New run' : 'Play'; $('startBtn').classList.toggle('go', !run);
+            $('continueBtn').hidden = !run; $('startBtn').textContent = run ? `New ${LEVELS[mode]} run` : 'Play'; $('startBtn').classList.toggle('go', !run);
             if (run) $('continueBtn').textContent = `Continue ${LEVELS[run.mode]}, wave ${run.wave + 1}`;
             const wrap = $('modes'); wrap.innerHTML = '';
             for (const k in LEVELS) {
@@ -2044,7 +2049,7 @@
                 b.type = 'button'; b.className = 'mode' + (k === mode ? ' on' : ''); b.setAttribute('aria-pressed', k === mode);
                 const pts = q.pts.map(([x, y]) => (x + 0.5) + ',' + (y + 0.5)).join(' '), last = q.pts[q.pts.length - 1];
                 const ex = clamp(last[0], 0, COLS - 1) + 0.5, ey = clamp(last[1], 0, ROWS - 1) + 0.5;
-                b.innerHTML = `<svg viewBox="0 0 8 9" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/><circle cx="${ex}" cy="${ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : { easy: 'Long path', normal: 'Winding path', hard: 'Short path' }[k]}</span>`;
+                b.innerHTML = `<svg viewBox="-0.4 -0.4 8.8 9.8" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/><circle cx="${ex}" cy="${ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : { easy: 'Long path', normal: 'Winding path', hard: 'Short path' }[k]}</span>`;
                 b.addEventListener('click', () => { mode = k; save('bridgeTowerMode', k); drawModes(); sound('click'); });
                 wrap.appendChild(b);
             }
