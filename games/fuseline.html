@@ -179,7 +179,8 @@
 
         /* What an upgrade does and what it can fuse with. Sits over the board, clear of the dock */
         .detail { position: absolute; z-index: 5; left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); overflow: clip; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-lg); background: var(--bg-tertiary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.4; text-align: left; color: var(--text-secondary); cursor: pointer; }
-        .detail[hidden] { display: none; }
+        .detail[hidden], .btn[hidden] { display: none; }
+        #continueBtn[hidden] + .btn { height: 44px; padding: 0 32px; font-size: 15px; }
         /* Safari on the Duo widens every scroll area by 72px to clear its floating buttons, which
            shows as a stray strip. So long cards drop their fine print first and scroll last */
         .detail.brief .opt span { display: none; }
@@ -430,7 +431,7 @@
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a pair to level 3 and they merge, freeing a slot. Then fuse the fusions.</span></div>
         </div>
         <div class="modes" id="modes" role="group" aria-label="Difficulty"></div>
-        <button class="btn go" id="startBtn" type="button">Play</button>
+        <div class="duo"><button class="btn go" id="continueBtn" type="button" hidden>Continue</button><button class="btn go" id="startBtn" type="button">Play</button></div>
     </div>
 
     <div class="overlay" id="draft" role="dialog" aria-modal="true" aria-label="Choose an upgrade" tabindex="-1">
@@ -881,6 +882,7 @@
             });
             $('reroll').innerHTML = merge ? 'Not yet' : `Reroll<span class="price">${g.rerollCost}<i>gold</i></span>`;
             $('reroll').disabled = !merge && g.gold < g.rerollCost;
+            keep();
         }
         // "Thermal Shock: Ember 2/3, Frost 1/3", or what this pick would finish
         function progress(f, id) {
@@ -1738,6 +1740,7 @@
         };
         function ui() {
             if (!g) return;
+            keep();
             hudKey = ''; hud();
             const row = $('pouch'), acts = $('acts'), t = sel && towerAt(sel.x, sel.y), s = g.stats;
             row.innerHTML = ''; acts.innerHTML = '';
@@ -1779,7 +1782,7 @@
             go.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${running ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'}"/></svg>`;
             go.setAttribute('aria-label', label); go.title = label + ' (Space)'; go.disabled = state === 'build' && !g.towers.length; acts.appendChild(go);
             const au = button('Auto', 'small auto' + (auto ? ' on' : ''), toggleAuto); au.setAttribute('aria-pressed', auto); au.title = 'Start each wave on its own (A)'; acts.appendChild(au);
-            const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
+            const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; save('fuselineSpeed', speed); }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
         }
 
         // ---------- Flow ----------
@@ -1799,8 +1802,52 @@
             if (w > b) save('bridgeTowerBest_' + k, w);
             return Math.max(b, w || 0);
         }
+        // The run is saved every time something changes between waves, so closing the page costs
+        // at most the wave in progress. Bump SAVED if the shape of a run changes; a save that
+        // no longer makes sense is dropped rather than half loaded.
+        const SAVED = 1, KEEP = ['mode', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus'];
+        function keep() {
+            if (!g || !(state === 'build' || (state === 'draft' && after === 'build')) || !(g.wave || g.towers.length)) return;
+            const run = { v: SAVED, map: g.map.name, passed: [...g.passed], over: g.fused.filter(q => EVOS[q].over).map(q => EVOS[q].over) };
+            for (const k of KEEP) run[k] = g[k];
+            run.towers = g.towers.map(t => Object.fromEntries(Object.entries(t).filter(([, v]) => typeof v !== 'object')));
+            run.mines = g.mines.map(q => ({ x: q.x, y: q.y, small: q.small, fat: q.fat, t: g.towers.indexOf(q.t) })).filter(q => q.t >= 0);
+            // the cards on the table too, so a reload is not a free reroll
+            if (state === 'draft') run.cards = cards.map(c => ({ id: c.id, relic: c.relic, fuse: !!c.fuse }));
+            save('fuselineRun', JSON.stringify(run));
+        }
+        const forget = () => { try { localStorage.removeItem('fuselineRun'); } catch (e) { /* storage blocked */ } };
+        function saved() {
+            try {
+                const q = JSON.parse(read('fuselineRun'));
+                if (!q || q.v !== SAVED || !LEVELS[q.mode] || !MAPS.some(m => m.name === q.map)) return null;
+                for (const [a, b] of q.over) overfuse(a, b);
+                return Object.keys(q.mods).every(def) && Object.keys(q.relics).every(id => RELICS[id]) && q.next.every(t => FOES[t]) ? q : null;
+            } catch (e) { return null; }
+        }
+        function load() {
+            const q = saved(), was = mode;
+            if (!q) { forget(); drawModes(); return; }
+            try {
+                mode = q.mode; newRun();
+                for (const k of KEEP) g[k] = q[k];
+                g.map = MAPS.find(m => m.name === q.map); g.passed = new Set(q.passed); g.towers = q.towers;
+                g.mines = q.mines.map(m => ({ ...m, t: g.towers[m.t] }));
+                g.fused = Object.keys(g.mods).filter(id => EVOS[id]);   // already fused, so nothing to announce
+                livesWas = g.lives; after = 'build'; autoT = 3;
+                retune();
+                if (g.drafts.length && q.cards) {
+                    cards = q.cards.map(c => c.fuse ? { id: c.id, fuse: ready().find(f => f.name === c.id) } : { id: c.id, relic: c.relic });
+                    state = 'draft'; openedAt = performance.now(); ui(); drawCards(); show('draft');
+                } else { state = 'build'; show(null); ui(); }
+            } catch (e) { forget(); mode = was; home(); }
+        }
+
         // the start screen shows the exact path each difficulty will use
         function drawModes() {
+            const run = saved();
+            $('continueBtn').hidden = !run; $('startBtn').textContent = run ? 'New run' : 'Play'; $('startBtn').classList.toggle('go', !run);
+            if (run) $('continueBtn').textContent = `Continue ${LEVELS[run.mode]}, wave ${run.wave + 1}`;
             const wrap = $('modes'); wrap.innerHTML = '';
             for (const k in LEVELS) {
                 const b = document.createElement('button'), q = offer[k], done = best(0, k);
@@ -1828,7 +1875,7 @@
             sheet($(id + 'Build'));
         }
         function lose() {
-            state = 'over'; sound('gameover'); GameKit.haptic('error');
+            state = 'over'; forget(); sound('gameover'); GameKit.haptic('error');
             const prev = g.bestBefore, b = best(g.wave - 1);
             $('overTitle').textContent = 'Fell on wave ' + g.wave; $('overKicker').textContent = LEVELS[g.mode] + ', ' + g.map.name;
             fillEnd('over');
@@ -1837,6 +1884,7 @@
         }
 
         $('startBtn').addEventListener('click', begin);
+        $('continueBtn').addEventListener('click', load);
         $('overMenu').addEventListener('click', home);
         $('againBtn').addEventListener('click', begin);
         $('resumeBtn').addEventListener('click', resume);
@@ -1930,7 +1978,7 @@
             requestAnimationFrame(frame);
         }
         resize();
-        auto = read('fuselineAuto') === '1';
+        auto = read('fuselineAuto') === '1'; speed = clamp(Math.round(+read('fuselineSpeed')) || 1, 1, 3);
         if (LEVELS[read('bridgeTowerMode')]) mode = read('bridgeTowerMode');
         drawModes();
         requestAnimationFrame(frame);
