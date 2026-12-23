@@ -194,6 +194,7 @@
         .detail > b { font-weight: 600; color: var(--text-primary); }
         .detail h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
         .detail h3 small { font: 500 13px var(--font-mono); color: var(--c); }
+        .detail .perk { color: #E3D26F; }
         .detail h4 { margin: 10px 0 0; font: 500 13px var(--font-mono); color: var(--text-secondary); }
         .detail svg { width: 18px; height: 18px; color: var(--c); flex-shrink: 0; }
         .detail h3 .pair svg { width: 16px; height: 16px; }
@@ -248,6 +249,7 @@
         .card .name small.bad { color: var(--c); }
         .card .desc { font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
         .card .fuse { grid-column: 2; display: flex; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--success); }
+        .card .perk { grid-column: 2; margin-top: 4px; font-size: 14px; font-weight: 500; line-height: 1.4; color: #E3D26F; }
         .card .fuse svg { width: 16px; height: 16px; color: inherit; flex-shrink: 0; }
         .card kbd { display: none; }
         @media (hover: hover) { .card kbd { display: block; position: absolute; top: 12px; right: 12px; padding: 1px 7px; border: 1px solid var(--surface-border); border-radius: var(--radius-sm); font: 500 13px var(--font-mono); color: var(--text-secondary); } }
@@ -313,7 +315,7 @@
             .card { flex: 1 1 0; max-width: 300px; grid-template-columns: 1fr; align-content: start; justify-items: center; text-align: center; row-gap: 6px; padding: 18px 16px; }
             .card .fuse { justify-content: center; }
             .card .name small { display: block; margin: 3px 0 0; }
-            .card .fuse { grid-column: 1; }
+            .card .fuse, .card .perk { grid-column: 1; }
             .card svg, .card .pair { grid-row: auto; }
             .card .pair { flex-direction: row; gap: 8px; }
             .card .pair svg { width: 28px; height: 28px; }
@@ -367,7 +369,7 @@
             .card .name { font-size: 19px; }
             .card .name small { font-size: 14px; }
             .card .desc { font-size: 16px; }
-            .card .fuse { font-size: 15px; }
+            .card .fuse, .card .perk { font-size: 15px; }
             .overlay p, .how div { font-size: 16px; }
             .how { max-width: 440px; gap: 18px; }
             .overlay .btn { height: 48px; font-size: 16px; }
@@ -508,6 +510,10 @@
         // Get both halves to level FUSE_AT and they merge into one upgrade. Abilities
         // are used up, so a pair of them opens a slot. A passive half is kept.
         const FUSE_AT = 3;
+        // the last level that does anything, for upgrades that top out. They are not offered past it
+        const CAPS = { carry: 3, acid: 4, kick: 4, reaper: 5, frost: 6, area: 6, reach: 8, echo: 8, luck: 8 };
+        // stacking one upgrade pays off: every 5th level, and topping one out, adds this much damage
+        const PERK = 0.15, PERK_EVERY = 5;
         // Every upgrade belongs to at least 2 of these, and one half is always an ability
         const FUSIONS = [
             { name: 'Thermal Shock', a: 'ember', b: 'frost', pre: 'Thermo', suf: 'shock', desc: 'Slowed, burning enemies take 50% more and burst into steam, hitting everyone close' },
@@ -699,6 +705,11 @@
         // damage based on their own health. Every line breaks eventually.
         const late = w => Math.max(0, w - 30);
         const hpScale = w => Math.pow(g.growth, w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.0045, Math.max(0, w - 10) ** 2);
+        // Regular enemies toughen up over waves 4 to 14, so the middle of a run is not a stroll.
+        // Runs saved before this keep their old curve.
+        const MIDDLE = { easy: 1, normal: 0.8, hard: 0.2 };
+        // bosses skip this: their waves were already the hard ones
+        const middle = (w, type) => g.curve && type !== 'boss' ? 1 + MIDDLE[g.mode] * clamp((w - 4) / 10, 0, 1) : 1;
 
         function waveList(w) {
             const n = Math.round(8 + w * 1.7), q = [];
@@ -728,7 +739,7 @@
 
         function newRun() {
             g = {
-                map: offer[mode], mode, growth: GROWTH[mode], wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
+                map: offer[mode], mode, growth: GROWTH[mode], curve: 2, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
                 towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], falls: [], pile: [], blood: 0, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], pops: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
@@ -758,6 +769,28 @@
             for (const q of g.fused) if (id in g.parts[q]) n += g.parts[q][id] + g.mods[q] - 1;
             return n;
         }
+        // the lasting level, without the one-wave bonus from a relic
+        const rawLevel = id => levelOf(id) - (g.lucky === id ? 3 : 0);
+        const inside = id => EVOS[id] ? [...new Set(halves(id))] : [id];
+        const maxed = id => inside(id).every(q => rawLevel(q) >= CAPS[q]);
+        const perks = () => Object.keys(MODS).reduce((sum, id) => {
+            const n = rawLevel(id), cap = CAPS[id] || Infinity;
+            return sum + Math.floor(Math.min(n, cap) / PERK_EVERY) + (n >= cap && cap % PERK_EVERY ? 1 : 0);
+        }, 0);
+        const perkUp = (from, to) => Math.round((Math.pow(1 + PERK, to - from) - 1) * 100);
+        // what a card would add in bonus damage, in percent
+        function perkOf(id) {
+            const was = g.mods[id], from = perks();
+            g.mods[id] = (was || 0) + 1; const to = perks();
+            if (was) g.mods[id] = was; else delete g.mods[id];
+            return perkUp(from, to);
+        }
+        // the next bonus for one upgrade, in words
+        function perkNote(id) {
+            const n = rawLevel(id), cap = CAPS[id] || Infinity, next = Math.min(cap, (Math.floor(n / PERK_EVERY) + 1) * PERK_EVERY);
+            if (n >= cap) return 'Maxed out';
+            return `Level ${next}${next === cap ? ' (max)' : ''}: +${Math.round(PERK * 100)}% damage for all towers` + (n !== g.mods[id] ? `. Now ${n}, counting fusions` : '');
+        }
         function fuse(f) {
             const part = {};
             for (const id of [f.a, f.b]) {
@@ -776,15 +809,17 @@
             g.on = new Set(g.fused.flatMap(q => EVOS[q].over || q));
             for (const f of g.fused) if (!was.includes(f)) shout(f + '!', EVOS[f].c);
             const F = on;
-            s.dmg = 10 * Math.pow(1.5, g.fused.filter(q => EVOS[q].over).length) * (1 + 0.35 * n('heavy')) * (1 + 0.08 * n('caliber')) * (has('satellite') ? 0.65 : 1) * (has('glass') ? 2 : 1);
+            s.dmg = 10 * Math.pow(1.5, g.fused.filter(q => EVOS[q].over).length) * (1 + 0.35 * n('heavy')) * (1 + 0.08 * n('caliber')) * Math.pow(1 + PERK, perks()) * (has('satellite') ? 0.65 : 1) * (has('glass') ? 2 : 1);
             s.rate = 1.15 * (1 + 0.18 * n('rapid')) * Math.pow(0.95, n('heavy')) * (has('overclock') ? 1.25 : 1) * (has('fat') ? 0.9 : 1) * (has('monolith') && g.towers.length <= 3 ? 2.5 : 1);
             s.range = has('satellite') ? 14 : 1.95 * (1 + 0.15 * Math.min(8, n('reach')));
             // bullet size, and the size of everything that is not a bullet
             s.size = Math.min(6, (1 + 0.3 * n('caliber')) * (has('fat') ? 3 : 1));
             s.wide = Math.min(2.2, 1 + 0.2 * n('area'));
             s.luck = 1 + 0.25 * Math.min(8, n('luck'));
-            s.crit = Math.min(0.85, (0.12 * n('scope') + 0.05 * n('luck')) * s.luck);
-            s.critX = F('Deadeye') ? 3.5 : 2.5;
+            // chance past the ceiling is not wasted: crits hit harder instead
+            const crit = (0.12 * n('scope') + 0.05 * n('luck')) * s.luck;
+            s.crit = Math.min(0.85, crit);
+            s.critX = (F('Deadeye') ? 3.5 : 2.5) + Math.max(0, crit - 0.85);
             // past 5 extra shots, more copies make each one hit harder instead
             s.extra = Math.min(5, n('split')); s.side = 0.4 * Math.max(1, n('split') / 5);
             s.burn = 0.35 * n('ember');
@@ -802,12 +837,12 @@
             s.focus = 0.08 * n('focus');
             s.slayer = 0.4 * n('slayer');
             s.kick = Math.min(0.45, Math.min(0.32, 0.08 * n('kick')) * s.luck);
-            s.hex = Math.min(0.35, 0.05 * n('hex') * s.luck);
+            s.hex = Math.min(0.35, 0.05 * n('hex') * s.luck); s.hexDmg = 1.25 + Math.max(0, 0.05 * n('hex') * s.luck - 0.35);
             s.blades = n('orbit') ? Math.min(3, 1 + Math.floor(n('orbit') / 3)) * (F('Saturn') ? 2 : 1) : 0; s.blade = 0.55 * n('orbit');
             s.pull = n('magnet');
             s.nova = 0.6 * n('nova'); s.novaAt = F('Supernova') ? 3 : 6;
             s.mine = 2.2 * n('mines'); s.mineEvery = F('Minefield') ? 4.5 : 6; s.mineR = (F('Minefield') ? 1 : 0.8) * s.wide;
-            s.carry = n('carry') ? Math.min(1, 0.5 * n('carry')) : 0;
+            s.carry = n('carry') ? Math.min(1, 0.25 + 0.25 * n('carry')) : 0;
             s.toll = 0.2 * n('toll');
             s.colors = Object.keys(MODS).filter(k => !MODS[k].passive && n(k)).map(k => MODS[k].c);
             if (!s.colors.length) s.colors = ['#F5F5F4'];
@@ -884,7 +919,9 @@
         function rollCards(kind) {
             if (kind === 'fuse') return ready().slice(0, 3).map(f => ({ id: f.name, fuse: f }));
             const out = [], full = abilities().length >= KINDS;
-            const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused];
+            // a maxed upgrade only comes back if this copy still has a fusion to reach
+            const useful = id => !maxed(id) || ((g.mods[id] || 0) < FUSE_AT && toward(id).length > 0);
+            const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused].filter(useful);
             // what you hold, and what it can fuse with, turns up more often
             const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 7 : 1);
             const relics = Object.keys(RELICS).filter(id => RELICS[id].again || !has(id));
@@ -919,14 +956,17 @@
                     tag = a.name + ' + ' + b.name;
                     foot = [kept ? `Replaces ${(kept === a ? b : a).name}, keeps ${kept.name}` : 'Opens a slot for a new upgrade'];
                 } else {
-                    tag = (d.passive ? 'passive, ' : '') + (lv ? 'level ' + (lv + 1) : d.passive ? 'no slot' : 'new, slot ' + (abilities().length + 1) + ' of ' + KINDS);
+                    tag = (d.passive ? 'passive, ' : '') + (lv ? 'level ' + (lv + 1) + (CAPS[c.id] && rawLevel(c.id) + 1 >= CAPS[c.id] ? ', max' : '') : d.passive ? 'no slot' : 'new, slot ' + (abilities().length + 1) + ' of ' + KINDS);
                     if (d.over) desc = '+1 level of everything inside it';
                     else if (d.f) desc = `+1 level of ${MODS[d.f.a].name} and ${MODS[d.f.b].name}`;
                     foot = toward(c.id).filter(f => lv < FUSE_AT || g.mods[f.a === c.id ? f.b : f.a] < FUSE_AT).slice(0, 2).map(f => progress(f, c.id));
                 }
+                const perk = c.relic || c.fuse ? 0 : perkOf(c.id);
+                if (perk) foot = foot.slice(0, 1);   // keep the card short
                 const b = document.createElement('button');
                 b.className = 'card'; b.style.setProperty('--c', col);
                 b.innerHTML = (c.relic ? svg(RELIC_PICS[c.id]) : icon(c.id)) + `<div class="name">${d.name}${tag ? `<small${d.cursed ? ' class="bad"' : ''}>${tag}</small>` : ''}</div><div class="desc">${desc}</div>`
+                    + (perk ? `<div class="perk">+${perk}% damage bonus</div>` : '')
                     + (foot.length ? `<div class="fuse">${svg(FUSE_ICON)}<span>${foot.join('<br>')}</span></div>` : '') + `<kbd>${i + 1}</kbd>`;
                 b.addEventListener('click', () => choose(i));
                 wrap.appendChild(b);
@@ -943,7 +983,7 @@
         }
         function choose(i, force) {
             if (state !== 'draft' || !cards[i] || (!force && tooSoon())) return;
-            const c = cards[i];
+            const c = cards[i], before = perks();
             if (c.relic) {
                 g.relics[c.id] = has(c.id) + 1;
                 if (c.id === 'mend') g.lives += 6;
@@ -961,6 +1001,7 @@
                 for (const t of g.towers) t.pop = 1;
             }
             retune();
+            if (perks() > before) shout(`+${perkUp(before, perks())}% damage`, '#E3D26F');
             sound(c.relic || c.fuse ? 'win' : 'capture');
             g.drafts.shift();
             if (g.drafts[0] !== 'fuse' && ready().some(f => !g.passed.has(f.name))) g.drafts.unshift('fuse');
@@ -1005,7 +1046,7 @@
             for (const e of line) e.side += ((e.tight ? e.lane * Math.max(0, 0.38 - e.r) : 0) - e.side) * Math.min(1, dt * (e.tight ? 5 : 1.5));
         }
         function spawn(type, d = 0) {
-            const f = FOES[type], hp = f.hp * 0.85 * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1);
+            const f = FOES[type], hp = f.hp * 0.85 * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1) * middle(g.wave, type);
             const e = { type, d, hp, max: hp, sp: f.sp * (1 + 0.03 * late(g.wave)) * (has('redmoon') ? 1.25 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0, side: 0, push: 0, phase: rand(0, TAU) };
             // each kind takes turns, since enemies of a kind walk at the same pace
             e.lane = (g.lanes ||= {})[type] = -(g.lanes[type] || 1);
@@ -1057,7 +1098,7 @@
             if (big) amt *= 1 + st.slayer;
             if (e.mark) amt *= 1 + e.mark;
             if (hexed(e)) {
-                amt *= 1.25;
+                amt *= st.hexDmg || 1.25;
                 if (on('Roast Chicken') && e.burn > 0 && !e.roasted) {
                     e.roasted = true; const r = 1.1 * st.wide; ring(e.x, e.y, r, MODS.ember.c); puff(e.x, e.y, MODS.ember.c, 10); sound('boom', 3, 160);
                     for (const o of g.foes) if (near(o, e, r)) hurt(o, power(t) * 3.5, t);
@@ -1877,11 +1918,11 @@
             else if (RELICS[id]) html = `<h3 style="--c:${relicColor(id)}">${svg(RELIC_PICS[id])}${RELICS[id].name}${RELICS[id].cursed ? '<small>cursed</small>' : ''}</h3><div>${RELICS[id].desc}</div>`;
             else if (id === 'passives') html = '<h3>Passives</h3>' + passives().map(q => {
                 const to = FUSIONS.filter(f => (f.a === q || f.b === q) && !g.on.has(f.name)).map(f => `${MODS[f.a === q ? f.b : f.a].name}: ${f.name}`);
-                return opt(svg(MODS[q].icon), MODS[q].c, MODS[q].name, 'level ' + g.mods[q], MODS[q].desc, to.join(', '));
+                return opt(svg(MODS[q].icon), MODS[q].c, MODS[q].name, maxed(q) ? 'max level' : 'level ' + g.mods[q], MODS[q].desc, to.join(', '));
             }).join('');
             else {
                 const d = def(id), e = EVOS[id];
-                html = `<h3 style="--c:${d.c}">${icon(id)}${d.name}<small>level ${g.mods[id]}</small></h3>` + (e?.over ? e.over.map(q => `<div>${EVOS[q].desc}</div>`).join('') + '<div>All towers deal 50% more damage</div>' : `<div>${d.desc}</div>`);
+                html = `<h3 style="--c:${d.c}">${icon(id)}${d.name}<small>${maxed(id) ? 'max level' : 'level ' + g.mods[id]}</small></h3>` + (e?.over ? e.over.map(q => `<div>${EVOS[q].desc}</div>`).join('') + '<div>All towers deal 50% more damage</div>' : `<div>${d.desc}</div>`) + (e || maxed(id) ? '' : `<div class="perk">${perkNote(id)}</div>`);
                 if (e && !e.over) {
                     const to = pairs().filter(f => f.a === id || f.b === id);
                     html += `<h4>Fuses at level ${FUSE_AT} with</h4>` + (to.length ? to.map(f => { const o = f.a === id ? f.b : f.a; return opt(tile(o), '#E3D26F', f.name, o + ' ' + lv(o), 'Both at once, plus 50% damage'); }).join('') : opt(svg(FUSE_ICON), '#E3D26F', 'Any other fused upgrade', '', 'You get both at once, plus 50% damage'));
@@ -1998,7 +2039,7 @@
         // The run is saved every time something changes between waves, so closing the page costs
         // at most the wave in progress. Bump SAVED if the shape of a run changes; a save that
         // no longer makes sense is dropped rather than half loaded.
-        const SAVED = 1, KEEP = ['mode', 'growth', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus'];
+        const SAVED = 1, KEEP = ['mode', 'growth', 'curve', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus'];
         function keep() {
             if (!g || !(state === 'build' || (state === 'draft' && after === 'build')) || !(g.wave || g.towers.length)) return;
             const run = { v: SAVED, map: g.map.id, passed: [...g.passed], over: g.fused.filter(q => EVOS[q].over).map(q => EVOS[q].over) };
