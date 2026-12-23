@@ -1264,7 +1264,7 @@
             }
             const huge = e.type === 'boss';
             puff(e.x, e.y, FOE_COLOR, huge ? 18 : 4); puff(e.x, e.y, shade(FOE_COLOR), huge ? 12 : 3);
-            if (g.pops.length < 24) { const t = huge ? 0.35 : 0.15; g.pops.push({ type: e.type, x: e.x, y: e.y, r: e.r, d: e.d, face: e.face, t, max: t }); }
+            if (g.pops.length < 24) { const t = huge ? 0.35 : 0.15; g.pops.push({ type: e.type, x: e.x, y: e.y, r: e.r, d: e.d, t, max: t }); }
             if (huge) { ring(e.x, e.y, 1.5, '#F5F5F4'); g.quake = 0.15; }
             sound(e.type === 'boss' ? 'boom' : 'hit', Math.floor(rand(-3, 4)), 70);
             if (t) t.kills++;
@@ -1522,7 +1522,6 @@
                 if (e.dead) continue;
                 e.hit = Math.max(-0.12, e.hit - dt);
                 if (e.jolt) e.jolt = Math.max(0, e.jolt - dt * 8);
-                if (e.type === 'brute') { const n = plates(e); if (n < (e.plates ?? 3)) puff(e.x, e.y, STONE, 5); e.plates = n; }
                 if (e.pending) { const p = e.pending; e.pending = 0; strike(e.pendBy, e, p, { weak: 1, dry: 1 }); if (e.dead) continue; }
                 if (e.burn > 0) {
                     const tick = Math.min(e.burn, (e.burn * 0.8 + 1) * dt);
@@ -1711,7 +1710,7 @@
                 ctx.fillStyle = '#22221F'; ctx.beginPath(); ctx.arc(x, y, cell * 0.12, 0, TAU); ctx.fill();
                 ctx.fillStyle = MODS.mines.c; ctx.beginPath(); ctx.arc(x, y, cell * ((q.small ? 0.05 : 0.08) + 0.14 * (q.fat || 0)), 0, TAU); ctx.fill();
             }
-            // enemies: one color, told apart by silhouette. Lower ones stand in front
+            // enemies: one color, told apart by shape. Lower ones stand in front
             ctx.lineCap = 'round';
             for (const e of g.foes) if (e.linkT > g.time && !e.dead) for (const o of e.links) if (!o.dead) {
                 const x = X(e.x, e.y), y = Y(e.x, e.y), k = (e.linkT - g.time) / 0.6, bx = X(o.x, o.y), by = Y(o.x, o.y);
@@ -1738,17 +1737,15 @@
                     continue;
                 }
                 // chilled enemies turn cold instead of wearing a ring
-                ctx.fillStyle = e.hit > 0 ? '#FFFFFF' : e.gold ? '#E3D26F' : e.iceT > g.time ? '#A9CDE6' : e.slowT > 0 ? '#B690AC' : FOE_COLOR;
-                const tone = ctx.fillStyle, hx = heading(g.map, e.d)[0];
-                if (Math.abs(hx) > 0.35) e.face = hx > 0 ? 1 : -1;
-                critter(e.type, x, y, r * BULK, e.face || 1, e.d, now, tone, plates(e), e.dash || 0);
-                if (e.burn > 0.5) {
-                    const w = Math.max(3, cell * 0.085), h = w * (2.1 + (CALM ? 0 : 0.5 * Math.sin(now / 60 + e.phase * 9))), fx = x - (e.face || 1) * r * 0.45, fy = y - r * 0.75;
+                const tone = e.hit > 0 ? '#FFFFFF' : e.gold ? '#E3D26F' : e.iceT > g.time ? '#A9CDE6' : e.slowT > 0 ? CHILL : FOE_COLOR, [hx, hy] = heading(g.map, e.d);
+                critter(e.type, x, y, r * BULK, Math.atan2(hy, hx), tone);
+                if (e.burn > 0.5 && e.type !== 'mite') {
+                    const w = Math.max(3, cell * 0.085), h = w * (2.1 + (CALM ? 0 : 0.5 * Math.sin(now / 60 + e.phase * 9))), fx = x, fy = y - r * 0.8;
                     for (const [k, c] of [[1, MODS.ember.c], [0.5, '#FFD98A']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx, fy - h * k); ctx.quadraticCurveTo(fx + w * 1.5 * k, fy - h * 0.1 * k, fx, fy + w * 0.7 * k); ctx.quadraticCurveTo(fx - w * 1.5 * k, fy - h * 0.1 * k, fx, fy - h * k); ctx.fill(); }
                 }
-                // everyone wears the same bar; a boss's is gold and a little thicker
-                if (e.type !== 'mite' && (e.hp < e.max || e.type === 'boss')) {
-                    const boss = e.type === 'boss', w = Math.max(r * 1.7, cell * 0.34), h = Math.max(2, cell * 0.045) * (boss ? 1.7 : 1), top = Math.max(3, y - r * (boss ? 1.62 : 1.2) - cell * 0.13);
+                // only the ones worth tracking wear a bar; a boss's is gold and a little thicker
+                if (e.type === 'boss' || (e.hp < e.max && (e.type === 'brute' || e.type === 'mender'))) {
+                    const boss = e.type === 'boss', w = Math.max(r * 1.7, cell * 0.34), h = Math.max(2, cell * 0.045) * (boss ? 1.7 : 1), top = Math.max(3, y - r * (boss ? 1.25 : 1.15) - cell * 0.13);
                     ctx.fillStyle = '#11110F'; ctx.fillRect(x - w / 2 - (boss ? 1.5 : 0), top - (boss ? 1.5 : 0), w + (boss ? 3 : 0), h + (boss ? 3 : 0));
                     ctx.fillStyle = boss ? '#F2C230' : '#F5F5F4'; ctx.fillRect(x - w / 2, top, w * clamp(e.hp / e.max, 0, 1), h);
                 }
@@ -1756,7 +1753,7 @@
             // the dead flash white and swell for a moment before they are gone
             for (const q of g.pops) {
                 const k = q.t / q.max; ctx.globalAlpha = k;
-                critter(q.type, X(q.x, q.y), Y(q.x, q.y), q.r * cell * BULK * (1.35 - 0.35 * k), q.face || 1, q.d, now, '#FFFFFF', 0, 0); ctx.globalAlpha = 1;
+                const [hx, hy] = heading(g.map, q.d); critter(q.type, X(q.x, q.y), Y(q.x, q.y), q.r * cell * BULK * (1.35 - 0.35 * k), Math.atan2(hy, hx), '#FFFFFF'); ctx.globalAlpha = 1;
             }
             for (const q of g.rollers) {
                 const x = X(q.x, q.y), y = Y(q.x, q.y), u = cell * (q.kind === 'rock' ? 0.3 * Math.min(1.6, g.stats.size) : 0.2);
@@ -1860,66 +1857,31 @@
 
         // ---------- Creatures ----------
         // Drawn in units of their own size, facing right. A pair is a corner, four numbers are a curve.
-        const INK = '#161614', STONE = '#A9A9A2', BULK = 1.2;
+        const INK = '#161614', BULK = 1.12, HEAL = '#7CB97E', CHILL = '#B690AC';
         const shades = {};
         const shade = c => shades[c] ||= '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.62).toString(16).padStart(2, '0')).join('');
-        // slabs lose a stone plate at each quarter of their health
-        const plates = e => e.type === 'brute' ? clamp(Math.ceil(e.hp / e.max * 4) - 1, 0, 3) : 0;
-        function critter(type, x, y, s, face, d, now, tone, armor, dash) {
-            const c = ctx, white = tone.toUpperCase() === '#FFFFFF', dark = white ? '#F3D9D7' : shade(tone), t = CALM ? 0 : now / 1000, edge = Math.max(0.13, 1.5 / s);
-            const path = (...a) => { c.beginPath(); a.forEach((q, i) => q.length > 2 ? c.quadraticCurveTo(...q) : c[i ? 'lineTo' : 'moveTo'](...q)); c.closePath(); };
-            const ink = f => { c.strokeStyle = INK; c.lineWidth = edge * 2; c.stroke(); c.fillStyle = f; c.fill(); };
-            const patch = (...a) => { path(...a); c.fillStyle = dark; c.fill(); };
-            const leg = (x1, y1, x2, y2, w) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = INK; c.lineWidth = w + edge * 1.6; c.stroke(); c.strokeStyle = dark; c.lineWidth = w; c.stroke(); };
-            const eye = (a, b, r) => { c.fillStyle = INK; c.beginPath(); c.arc(a, b, r * 1.55, 0, TAU); c.fill(); c.fillStyle = '#FFE9B0'; c.beginPath(); c.arc(a + r * 0.2, b, r, 0, TAU); c.fill(); };
-            c.save(); c.translate(x, y); c.scale(face * s, s); c.lineJoin = c.lineCap = 'round';
-            // legs follow the ground covered, so slowed enemies trudge and frozen ones stop
-            if (type === 'walker') {
-                const k = Math.sin(d * 11) * 0.22;
-                leg(-0.35, 0.6, -0.4 + k, 1, 0.2); leg(0.25, 0.6, 0.3 - k, 1, 0.2);
-                path([-0.85, 0.6], [-1, -0.5, -0.2, -0.9], [0.7, -1, 0.85, -0.1], [0.95, 0.5, 0.7, 0.7], [0, 0.85, -0.85, 0.6]); ink(tone);
-                patch([-0.85, 0.6], [-0.9, 0.1, -0.65, -0.35], [-0.6, 0.35, 0.1, 0.72], [-0.4, 0.75, -0.85, 0.6]);
-                eye(0.38, -0.15, 0.19);
-            } else if (type === 'runner' || type === 'mite') {
-                const k = Math.sin(d * 16) * 0.3;
-                c.scale(1.15 + 0.14 * dash, 1.15 - 0.1 * dash);
-                for (const q of [-0.5, -0.05, 0.4]) leg(q, 0.3, q + (q < 0 ? k : -k), 0.85, 0.12);
-                path([-1.15, 0.05], [-0.5, -0.6, 0.2, -0.5], [0.8, -0.4, 1.2, 0.25], [0.5, 0.52, -0.3, 0.47], [-0.8, 0.4, -1.15, 0.05]); ink(tone);
-                patch([-1.15, 0.05], [-0.6, -0.3, -0.35, -0.45], [-0.5, 0.1, -0.3, 0.47], [-0.8, 0.4, -1.15, 0.05]);
-                eye(0.5, -0.02, 0.17);
-            } else if (type === 'brute') {
-                const k = Math.sin(d * 7) * 0.12;
-                leg(-0.5, 0.7, -0.5 + k, 1.02, 0.36); leg(0.45, 0.7, 0.45 - k, 1.02, 0.36);
-                path([-1, 0.72], [-1.2, -0.95, 0.05, -0.95], [1.1, -0.9, 1.05, 0.2], [1.02, 0.6, 0.85, 0.78], [-0.1, 0.9, -1, 0.72]); ink(tone);
-                patch([-1, 0.72], [-1.05, 0.1, -0.8, -0.25], [-0.6, 0.45, 0.2, 0.83], [-0.5, 0.85, -1, 0.72]);
-                // a segmented shell along the back
-                const stone = white ? '#FFFFFF' : STONE;
-                if (armor > 0) { path([-1.12, 0.45], [-1.3, -0.4, -0.72, -0.75], [-0.42, -0.35, -0.5, 0.35], [-0.8, 0.55, -1.12, 0.45]); ink(stone); }
-                if (armor > 1) { path([-0.8, -0.7], [-0.4, -1.2, 0.12, -1.12], [0.2, -0.7, -0.02, -0.32], [-0.35, -0.2, -0.52, -0.02], [-0.5, -0.45, -0.8, -0.7]); ink(stone); }
-                if (armor > 2) { path([0.1, -1.12], [0.75, -1.1, 0.98, -0.5], [0.6, -0.55, 0.02, -0.38], [0.18, -0.75, 0.1, -1.12]); ink(stone); }
-                eye(0.55, -0.08, 0.17);
-                c.strokeStyle = INK; c.lineWidth = 0.1; c.beginPath(); c.moveTo(0.98, 0.42); c.lineTo(0.55, 0.45); c.stroke();
-            } else if (type === 'splitter') {
-                const b = Math.sin(d * 9) * 0.08;
-                path([-1.05, 0.5], [-1.2, -0.7 + b, -0.42, -0.7 + b], [-0.1, -0.7, 0, -0.42], [0.1, -0.75, 0.45, -0.7 - b], [1.2, -0.7 - b, 1.05, 0.5], [0.95, 0.88, 0.47, 0.78], [0.15, 0.78, 0, 0.5], [-0.2, 0.83, -0.5, 0.8], [-1, 0.88, -1.05, 0.5]); ink(tone);
-                c.strokeStyle = dark; c.lineWidth = 0.13; c.beginPath(); c.moveTo(0, -0.36); c.lineTo(0, 0.44); c.stroke();
-                eye(-0.45, 0, 0.16); eye(0.5, -0.02, 0.16);
-            } else if (type === 'mender') {
-                const b = Math.sin(t * 2.5 + d) * 0.1;
-                for (const q of [-0.45, -0.1, 0.25, 0.6]) {
-                    const w = Math.sin(t * 3 + q * 4) * 0.15; c.beginPath(); c.moveTo(q, 0.1 + b); c.quadraticCurveTo(q - 0.2 + w, 0.6, q + w, 1.05);
-                    c.strokeStyle = INK; c.lineWidth = 0.13 + edge * 1.4; c.stroke(); c.strokeStyle = '#7CB97E'; c.lineWidth = 0.13; c.stroke();
-                }
-                path([-0.95, 0.2 + b], [-0.95, -1.05 + b, 0.03, -1.05 + b], [1.02, -1.05 + b, 1.02, 0.2 + b], [0.05, 0.47 + b, -0.95, 0.2 + b]); ink(tone);
-                c.fillStyle = INK; c.fillRect(-0.16, -0.81 + b, 0.38, 0.88); c.fillRect(-0.41, -0.56 + b, 0.88, 0.38);
-                c.fillStyle = '#B9EBBA'; c.fillRect(-0.07, -0.72 + b, 0.2, 0.7); c.fillRect(-0.32, -0.47 + b, 0.7, 0.2);
-            } else {
-                const b = Math.sin(t * 2) * 0.05;
-                for (const q of [-1, 1]) { path([q * 0.5, -0.6], [q * 1.3, -0.75, q * 1.2, -1.3 + b], [q * 0.8, -1.05, q * 0.2, -0.85]); ink(dark); }
-                for (const q of [-0.7, -0.25, 0.25, 0.7]) leg(q * 0.8, 0.6, q + Math.sin(d * 8 + q * 5) * 0.08, 1.02, 0.22);
-                path([-1.05, 0.5], [-1.2, -0.5, -0.5, -0.95], [0, -1.15, 0.5, -0.95], [1.2, -0.5, 1.05, 0.5], [0.6, 0.95, 0, 0.9], [-0.6, 0.95, -1.05, 0.5]); ink(tone);
-                patch([-0.6, 0.45], [0, 0.2, 0.6, 0.45], [0.35, 0.8, 0, 0.78], [-0.35, 0.8, -0.6, 0.45]);
-                eye(0, -0.25, 0.25); eye(-0.57, -0.3, 0.09); eye(0.6, -0.3, 0.09);
+        // Enemies are icons: a flat shape, one line weight and one mark each, seen from above like the
+        // towers and pointing where they walk. No shading and no limbs, so a crowd stays readable.
+        function critter(type, x, y, s, a, tone) {
+            const c = ctx, line = Math.max(0.17, 1.6 / s);
+            const shape = f => { c.strokeStyle = INK; c.lineWidth = line * 1.7; c.stroke(); c.fillStyle = f; c.fill(); };
+            const dot = (px, py, q) => { c.fillStyle = INK; c.beginPath(); c.arc(px, py, q, 0, TAU); c.fill(); };
+            const mark = (...p) => { c.strokeStyle = INK; c.lineWidth = line * 1.15; c.beginPath(); p.forEach(([px, py, up], n) => c[n && !up ? 'lineTo' : 'moveTo'](px, py)); c.stroke(); };
+            c.save(); c.translate(x, y); c.scale(s, s); c.rotate(type === 'mender' ? 0 : a); c.lineJoin = c.lineCap = 'round';
+            c.beginPath();
+            if (type === 'walker') { c.arc(0, 0, 0.95, 0, TAU); shape(tone); dot(0.38, 0, 0.24); }
+            else if (type === 'mite') { c.moveTo(1.15, 0); c.lineTo(-0.8, 0.85); c.lineTo(-0.8, -0.85); c.closePath(); shape(tone); }
+            else if (type === 'runner') { c.moveTo(1.4, 0); c.lineTo(-1, 0.98); c.lineTo(-0.5, 0); c.lineTo(-1, -0.98); c.closePath(); shape(tone); dot(0.28, 0, 0.2); }
+            else if (type === 'brute') { c.roundRect(-0.95, -0.95, 1.9, 1.9, 0.32); shape(tone); c.strokeStyle = INK; c.lineWidth = line; c.beginPath(); c.roundRect(-0.42, -0.42, 0.84, 0.84, 0.1); c.stroke(); }
+            else if (type === 'splitter') {
+                // a capsule with the seam it breaks along
+                c.roundRect(-0.66, -1.12, 1.32, 2.24, 0.66); shape(tone); mark([-0.6, 0], [0.6, 0]);
+            } else if (type === 'mender') { c.arc(0, 0, 1, 0, TAU); shape(tone === FOE_COLOR || tone === CHILL ? HEAL : tone); mark([-0.46, 0], [0.46, 0], [0, -0.46, 1], [0, 0.46]); }
+            else {
+                // the boss: an octagon with a ring and a crown of points
+                for (let n = 0; n < 8; n++) { const q = n * TAU / 8 + TAU / 16; c[n ? 'lineTo' : 'moveTo'](Math.cos(q) * 1.06, Math.sin(q) * 1.06); }
+                c.closePath(); shape(tone);
+                c.strokeStyle = INK; c.lineWidth = line * 0.8; c.beginPath(); c.arc(0, 0, 0.62, 0, TAU); c.stroke(); dot(0.18, 0, 0.26);
             }
             c.restore();
         }
