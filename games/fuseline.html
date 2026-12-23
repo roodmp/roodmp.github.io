@@ -633,6 +633,11 @@
             return [s.ax + s.dx * k, s.ay + s.dy * k];
         }
         for (const m of MAPS) for (let d = 1; d < m.len - 0.5; d += 0.3) { const q = along(m, d); if (q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS) m.spots.push(q); }
+        // which way the path runs at d, turning gradually through corners
+        function heading(map, d) {
+            const [ax, ay] = along(map, d - 0.22), [bx, by] = along(map, d + 0.22), l = Math.hypot(bx - ax, by - ay) || 1;
+            return [(bx - ax) / l, (by - ay) / l];
+        }
         const LEVELS = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
         // ---------- Enemies ----------
@@ -658,6 +663,9 @@
                 const r = Math.random();
                 q.push(w >= 7 && r < 0.09 ? 'mender' : w >= 5 && r < 0.21 ? 'splitter' : w >= 3 && r < 0.36 ? 'brute' : w >= 2 && r < 0.6 ? 'runner' : 'walker');
             }
+            // spread the menders out, so they do not arrive as one lump that keeps itself alive
+            const m = q.filter(t => t === 'mender').length, rest = q.filter(t => t !== 'mender');
+            if (m > 1) { q.length = 0; q.push(...rest); for (let i = 0; i < m; i++) q.splice(Math.floor((i + rand(0.25, 0.75)) * n / m), 0, 'mender'); }
             if (w % 5 === 0) { q.splice(Math.floor(n * 0.5), 0, 'boss'); for (let i = 15; i <= w; i += 15) q.push('boss'); }
             return q;
         }
@@ -927,10 +935,38 @@
         }
 
         // ---------- Combat ----------
+        // where an enemy stands: its distance along the path, plus a step to one side in a crowd
+        function place(e) {
+            [e.x, e.y] = along(g.map, e.d);
+            if (e.side) { const [hx, hy] = heading(g.map, e.d); e.x -= hy * e.side; e.y += hx * e.side; }
+        }
+        // Enemies that would overlap split into two lanes and nudge each other apart along the path.
+        // The nudge is even both ways and scaled to walking speed, so slows and freezes still hold.
+        function spread(dt) {
+            const line = g.foes.filter(e => !e.dead).sort((a, b) => a.d - b.d);
+            for (const e of line) { e.push = e.jam = 0; e.tight = false; }
+            for (let i = 0; i < line.length; i++) for (let j = i + 1; j < line.length; j++) {
+                const a = line[i], b = line[j], gap = b.d - a.d, want = (a.r + b.r) * 1.1;
+                if (gap > 0.95) break;
+                if (gap >= want) continue;
+                a.tight = b.tight = true;
+                // jam is how much fuller an enemy's own lane is than the other one
+                const close = (1 - gap / want) * (a.lane === b.lane ? 1 : -1); a.jam += close; b.jam += close;
+                const over = 1 - Math.hypot(gap, b.side - a.side) / want;
+                // someone passing just takes the other lane; shoving the slow one along would speed up the wave
+                if (over > 0 && Math.abs(a.sp - b.sp) < 0.25) { a.push -= over; b.push += over; }
+            }
+            // one switch at a time per lump, or a pair would keep swapping together
+            let last = -9;
+            for (const e of line) if (e.jam > 0.25 && !(e.swapT > g.time) && e.d - last > 0.5) { e.lane = -e.lane; e.swapT = g.time + 0.8; last = e.d; }
+            for (const e of line) e.side += ((e.tight ? e.lane * Math.max(0, 0.38 - e.r) : 0) - e.side) * Math.min(1, dt * (e.tight ? 5 : 1.5));
+        }
         function spawn(type, d = 0) {
             const f = FOES[type], hp = f.hp * 0.85 * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1);
-            const e = { type, d, hp, max: hp, sp: f.sp * (1 + 0.03 * late(g.wave)) * (has('redmoon') ? 1.25 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0 };
-            [e.x, e.y] = along(g.map, d);
+            const e = { type, d, hp, max: hp, sp: f.sp * (1 + 0.03 * late(g.wave)) * (has('redmoon') ? 1.25 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0, side: 0, push: 0 };
+            // each kind takes turns, since enemies of a kind walk at the same pace
+            e.lane = (g.lanes ||= {})[type] = -(g.lanes[type] || 1);
+            place(e);
             g.foes.push(e);
             return e;
         }
@@ -991,7 +1027,7 @@
                 if (st.acid && !(e.acidT > g.time)) { e.acidT = g.time + 0.1; e.hp -= Math.max(0, e.hp) * st.acid * (e.type === 'boss' ? 0.25 : 1); }
                 if (st.kick && !(e.kickT > g.time) && (e.kicks || 0) < 4 && Math.random() < st.kick) {
                     e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // four knocks at most, further apart each time
-                    e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); [e.x, e.y] = along(g.map, e.d);
+                    e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); place(e);
                     if (on('Pinball')) {
                         let from = e; const hit = new Set([e]);
                         for (let i = 0; i < 5; i++) {
@@ -1316,6 +1352,7 @@
             }
             g.shots = g.shots.filter(s => s.life > 0 && s.x > -1.5 && s.y > -1.5 && s.x < COLS + 0.5 && s.y < ROWS + 0.5);
 
+            spread(dt);
             for (const e of g.foes.slice()) {
                 if (e.dead) continue;
                 e.hit = Math.max(-0.12, e.hit - dt);
@@ -1333,18 +1370,19 @@
                 }
                 // frozen runs on its own clock, so later hits cannot stretch it
                 if (e.ballT > g.time) {
-                    e.d = Math.max(0, e.d - 3 * dt); [e.x, e.y] = along(g.map, e.d);
+                    e.d = Math.max(0, e.d - 3 * dt); place(e);
                     for (const o of g.foes) if (!e.bumped.has(o) && near(o, e, 0.4)) { e.bumped.add(o); freeze(o, 1); hurt(o, power(e.ballBy) * 1.2, e.ballBy); }
                     continue;
                 }
-                e.d += e.sp * (hexed(e) ? 0.45 : 1) * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow)) * dt;
+                const pace = e.sp * (hexed(e) ? 0.45 : 1) * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow));
+                e.d += pace * (1 + clamp(e.push * 0.8, -0.35, 0.35)) * dt;
                 if (e.d >= g.map.len) {
                     e.dead = true;
                     g.lives -= FOES[e.type].dmg * (has('glass') ? 2 : 1);
                     g.shake = 0.3; sound('lose', 0, 200); GameKit.haptic('medium');
                     continue;
                 }
-                [e.x, e.y] = along(g.map, e.d);
+                place(e);
             }
             g.foes = g.foes.filter(e => !e.dead);
             if (g.lives <= 0) { g.lives = 0; lose(); return; }
@@ -1511,7 +1549,7 @@
                 // chilled enemies turn cold instead of wearing a ring
                 ctx.fillStyle = e.hit > 0 ? '#E9B3B0' : e.gold ? '#E3D26F' : e.iceT > g.time ? '#A9CDE6' : e.slowT > 0 ? '#B690AC' : FOE_COLOR;
                 if (e.type === 'walker') { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); }
-                else if (e.type === 'runner') { const [nx, ny] = along(g.map, e.d + 0.1); poly(x, y, r * 1.25, 3, Math.atan2(Y(nx, ny) - y, X(nx, ny) - x)); }
+                else if (e.type === 'runner') { const [hx, hy] = heading(g.map, e.d); poly(x, y, r * 1.25, 3, Math.atan2(hy, hx)); }
                 else if (e.type === 'brute') { ctx.beginPath(); ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.25); }
                 else if (e.type === 'splitter') poly(x, y, r * 1.2, 4, 0);
                 else if (e.type === 'mender') poly(x, y, r * 1.1, 6, 0);
