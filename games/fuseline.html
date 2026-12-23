@@ -605,23 +605,61 @@
         // map never changes when a phone is unfolded or rotated.
         const COLS = 8, ROWS = 9;
         // The path is the difficulty: a longer one gives towers more time to shoot.
+        // Paths may cross themselves once or twice, straight through. Retired maps are never dealt,
+        // but stay here so a run saved on one still loads.
         const MAPS = [
-            { level: 'easy', name: 'Switchbacks', pts: [[1, -1], [1, 1], [6, 1], [6, 3], [1, 3], [1, 5], [6, 5], [6, 7], [1, 7], [1, 9]] },
-            { level: 'easy', name: 'Coil', pts: [[0, -1], [0, 7], [6, 7], [6, 1], [2, 1], [2, 5], [4, 5], [4, 3]] },
-            { level: 'normal', name: 'Bends', pts: [[1, -1], [1, 1], [6, 1], [6, 4], [1, 4], [1, 7], [5, 7], [5, 9]] },
-            { level: 'normal', name: 'Spiral', pts: [[6, -1], [6, 7], [1, 7], [1, 2], [4, 2], [4, 5]] },
-            { level: 'normal', name: 'Zigzag', pts: [[3, -1], [3, 1], [6, 1], [6, 3], [1, 3], [1, 6], [6, 6], [6, 9]] },
-            { level: 'normal', name: 'Crossroads', pts: [[2, -1], [2, 6], [6, 6], [6, 2], [-1, 2]] },
-            { level: 'hard', name: 'Step', pts: [[2, -1], [2, 4], [5, 4], [5, 9]] },
-            { level: 'hard', name: 'Corner', pts: [[1, -1], [1, 5], [8, 5]] },
-            { level: 'hard', name: 'Shortcut', pts: [[-1, 2], [4, 2], [4, 6], [8, 6]] }
+            { level: 'easy', name: 'Pretzel', pts: [[2, -1], [2, 3], [0, 3], [0, 0], [6, 0], [6, 3], [4, 3], [4, 8], [7, 8], [7, 6], [-1, 6]] },
+            { level: 'easy', name: 'Overpass', pts: [[0, -1], [0, 3], [7, 3], [7, 6], [3, 6], [3, 8], [0, 8], [0, 5], [2, 5], [2, 0], [8, 0]] },
+            { level: 'easy', name: 'Serpent', pts: [[-1, 2], [7, 2], [7, 0], [1, 0], [1, 5], [7, 5], [7, 7], [-1, 7]] },
+            { level: 'easy', name: 'Harbor', pts: [[-1, 1], [5, 1], [5, 4], [0, 4], [0, 8], [3, 8], [3, 6], [5, 6], [5, 8], [7, 8], [7, -1]] },
+            { level: 'easy', name: 'Trident', pts: [[2, -1], [2, 6], [4, 6], [4, 0], [6, 0], [6, 8], [0, 8], [0, -1]] },
+            { level: 'easy', name: 'Turnpike', pts: [[-1, 0], [5, 0], [5, 8], [7, 8], [7, 5], [3, 5], [3, 7], [0, 7], [0, 2], [8, 2]] },
+            { level: 'easy', name: 'Eyelets', pts: [[0, -1], [0, 3], [4, 3], [4, 1], [2, 1], [2, 8], [0, 8], [0, 6], [6, 6], [6, 0], [8, 0]] },
+            { level: 'easy', name: 'Labyrinth', pts: [[-1, 1], [7, 1], [7, 3], [2, 3], [2, 6], [7, 6], [7, 8], [0, 8], [0, -1]] },
+            { level: 'easy', name: 'Snail', pts: [[-1, 3], [2, 3], [2, 6], [4, 6], [4, 1], [0, 1], [0, 8], [6, 8], [6, -1]] },
+            { level: 'easy', name: 'Paperclip', pts: [[2, -1], [2, 6], [0, 6], [0, 0], [5, 0], [5, 8], [7, 8], [7, -1]] },
+            { level: 'normal', name: 'Battlements', pts: [[-1, 3], [1, 3], [1, 0], [3, 0], [3, 3], [5, 3], [5, 0], [7, 0], [7, 8], [-1, 8]] },
+            { level: 'normal', name: 'Buckle', pts: [[0, -1], [0, 2], [2, 2], [2, 8], [4, 8], [4, 6], [6, 6], [6, 1], [4, 1], [4, 4], [8, 4]] },
+            { level: 'normal', name: 'Clover', pts: [[-1, 3], [6, 3], [6, 6], [3, 6], [3, 0], [1, 0], [1, 9]] },
+            { level: 'normal', name: 'Canyon', pts: [[-1, 0], [5, 0], [5, 4], [2, 4], [2, 6], [5, 6], [5, 8], [7, 8], [7, -1]] },
+            { level: 'normal', name: 'Rabbit', pts: [[2, -1], [2, 8], [0, 8], [0, 5], [6, 5], [6, 8], [4, 8], [4, -1]] },
+            { level: 'normal', name: 'Lasso', pts: [[-1, 3], [7, 3], [7, 8], [1, 8], [1, 1], [8, 1]] },
+            { level: 'normal', name: 'Crown', pts: [[3, -1], [3, 3], [5, 3], [5, 1], [0, 1], [0, 4], [2, 4], [2, 7], [6, 7], [6, 4], [8, 4]] },
+            { level: 'normal', name: 'Horseshoe', pts: [[-1, 1], [6, 1], [6, 7], [4, 7], [4, 3], [2, 3], [2, 6], [0, 6], [0, 9]] },
+            { level: 'normal', name: 'Switchbacks', pts: [[1, -1], [1, 1], [6, 1], [6, 3], [1, 3], [1, 5], [6, 5], [6, 7], [1, 7], [1, 9]] },
+            { level: 'normal', name: 'Coil', pts: [[0, -1], [0, 7], [6, 7], [6, 1], [2, 1], [2, 5], [4, 5], [4, 3]] },
+            { level: 'hard', name: 'Dogleg', pts: [[3, -1], [3, 2], [6, 2], [6, 4], [1, 4], [1, 7], [8, 7]] },
+            { level: 'hard', name: 'Lollipop', pts: [[-1, 2], [1, 2], [1, 4], [6, 4], [6, 1], [3, 1], [3, 9]] },
+            { level: 'hard', name: 'Kink', pts: [[-1, 2], [1, 2], [1, 0], [4, 0], [4, 3], [2, 3], [2, 5], [8, 5]] },
+            { level: 'hard', name: 'Hairpin', pts: [[-1, 4], [5, 4], [5, 2], [0, 2], [0, 0], [8, 0]] },
+            { level: 'hard', name: 'Tail', pts: [[-1, 0], [5, 0], [5, 8], [7, 8], [7, 6], [1, 6]] },
+            { level: 'hard', name: 'Loop', pts: [[-1, 3], [6, 3], [6, 7], [1, 7], [1, -1]] },
+            { level: 'hard', name: 'Latch', pts: [[2, -1], [2, 2], [0, 2], [0, 0], [7, 0], [7, 9]] },
+            { level: 'hard', name: 'Bolt', pts: [[2, -1], [2, 1], [5, 1], [5, 6], [0, 6], [0, 8], [5, 8], [5, 9]] },
+            { level: 'retired', name: 'Bends', pts: [[1, -1], [1, 1], [6, 1], [6, 4], [1, 4], [1, 7], [5, 7], [5, 9]] },
+            { level: 'hard', name: 'Spiral', pts: [[6, -1], [6, 7], [1, 7], [1, 2], [4, 2], [4, 5]] },
+            { level: 'hard', name: 'Zigzag', pts: [[3, -1], [3, 1], [6, 1], [6, 3], [1, 3], [1, 6], [6, 6], [6, 9]] },
+            { level: 'hard', name: 'Crossroads', pts: [[2, -1], [2, 6], [6, 6], [6, 2], [-1, 2]] },
+            { level: 'retired', name: 'Step', pts: [[2, -1], [2, 4], [5, 4], [5, 9]] },
+            { level: 'retired', name: 'Corner', pts: [[1, -1], [1, 5], [8, 5]] },
+            { level: 'retired', name: 'Shortcut', pts: [[-1, 2], [4, 2], [4, 6], [8, 6]] }
         ];
+        for (const m of [...MAPS]) {
+            m.id = m.name;
+            // every map also comes mirrored
+            if (m.level !== 'retired') MAPS.push({ ...m, id: m.name + ' mirrored', pts: m.pts.map(([x, y]) => [COLS - 1 - x, y]) });
+        }
         for (const m of MAPS) {
-            m.segs = []; m.len = 0; m.cells = new Set();
+            m.segs = []; m.len = 0; m.cells = new Set(); m.bridges = [];
             for (let i = 1; i < m.pts.length; i++) {
                 const [ax, ay] = m.pts[i - 1], [bx, by] = m.pts[i], l = Math.abs(bx - ax) + Math.abs(by - ay);
                 m.segs.push({ ax, ay, dx: (bx - ax) / l, dy: (by - ay) / l, l, at: m.len });
-                for (let k = 0; k <= l; k++) m.cells.add((ax + (bx - ax) / l * k) + ',' + (ay + (by - ay) / l * k));
+                for (let k = 0; k <= l; k++) {
+                    const x = ax + (bx - ax) / l * k, y = ay + (by - ay) / l * k;
+                    // the second pass over a square is a bridge
+                    if (k && m.cells.has(x + ',' + y)) m.bridges.push([x, y, ax === bx]);
+                    m.cells.add(x + ',' + y);
+                }
                 m.len += l;
             }
             m.spots = [];
@@ -650,12 +688,12 @@
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
         // how fast enemy health climbs each wave
-        const GROWTH = { easy: 1.23, normal: 1.26, hard: 1.3 };
+        const GROWTH = { easy: 1.23, normal: 1.26, hard: 1.35 };
         const FOE_COLOR = '#DB7A78';
         // Runs have no last wave, so past wave 30 enemies speed up and shrug off
         // damage based on their own health. Every line breaks eventually.
         const late = w => Math.max(0, w - 30);
-        const hpScale = w => Math.pow(GROWTH[g.mode], w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.0045, Math.max(0, w - 10) ** 2);
+        const hpScale = w => Math.pow(g.growth, w - 1) * (1 + 0.06 * (w - 1)) * Math.pow(1.0045, Math.max(0, w - 10) ** 2);
 
         function waveList(w) {
             const n = Math.round(8 + w * 1.7), q = [];
@@ -678,14 +716,14 @@
 
         const KINDS = 5;        // ability slots, so builds stay distinct. Passives are free
         let mode = 'normal', offer = {};
-        const deal = () => { for (const k in LEVELS) offer[k] = pick(MAPS.filter(q => q.level === k && q !== offer[k])); };
+        const deal = () => { for (const k in LEVELS) offer[k] = pick(MAPS.filter(q => q.level === k && q.name !== offer[k]?.name)); };
         deal();
         const xpNeed = l => Math.round(8 + (l - 1) * 1.7);
         const has = id => g.relics[id] || 0;
 
         function newRun() {
             g = {
-                map: offer[mode], mode, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
+                map: offer[mode], mode, growth: GROWTH[mode], wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
                 towers: [], mods: {}, fused: [], on: new Set(), lucky: null, parts: {}, rollers: [], zones: [], clouds: [], falls: [], pile: [], blood: 0, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0
             };
@@ -1460,13 +1498,25 @@
             const trace = () => { ctx.beginPath(); map.pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x, y), Y(x, y))); };
             ctx.lineJoin = 'round'; ctx.lineCap = 'round';
             ctx.strokeStyle = '#3F3F3A'; ctx.lineWidth = cell * 0.66; trace(); ctx.stroke();
+            // where the path crosses itself, rails show which way goes over
+            ctx.strokeStyle = '#22221F'; ctx.lineWidth = Math.max(2, cell * 0.06); ctx.lineCap = 'butt';
+            for (const [x, y, up] of map.bridges) for (const k of [-0.33, 0.33]) {
+                const px = X(x, y), py = Y(x, y), a = k * cell, b = 0.4 * cell;
+                ctx.beginPath(); if (up) { ctx.moveTo(px + a, py - b); ctx.lineTo(px + a, py + b); } else { ctx.moveTo(px - b, py + a); ctx.lineTo(px + b, py + a); } ctx.stroke();
+            }
+            ctx.lineCap = 'round';
             // chevrons drift toward home, so the direction is never in doubt
             ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = Math.max(1.6, cell * 0.045);
             const drift = CALM ? 0 : (now / 2600) % 1, u = cell * 0.09;
             for (let d = drift; d < map.len - 1.3; d++) {
                 const [ax, ay] = along(map, d), [bx, by] = along(map, d + 0.02), x = X(ax, ay), y = Y(ax, ay), a = Math.atan2(Y(bx, by) - y, X(bx, by) - x), co = Math.cos(a), si = Math.sin(a);
+                // hidden while passing under a bridge, and by the entrance marker
+                if (d < 1 || map.bridges.some(q => q[2] === (Math.abs(si) < 0.5) && Math.hypot(ax - q[0], ay - q[1]) < 0.5)) continue;
                 ctx.beginPath(); ctx.moveTo(x - co * u + si * u, y - si * u - co * u); ctx.lineTo(x, y); ctx.lineTo(x - co * u - si * u, y - si * u + co * u); ctx.stroke();
             }
+            // the way in, since paths can start on any side
+            const [ix, iy] = along(map, 0.68), way = map.segs[0];
+            ctx.fillStyle = FOE_COLOR; poly(X(ix, iy), Y(ix, iy), cell * 0.13, 3, Math.atan2(way.dy, way.dx)); ctx.fill();
             // home
             const end = map.pts[map.pts.length - 1], hx = clamp(end[0], 0, COLS - 1), hy = clamp(end[1], 0, ROWS - 1);
             ctx.strokeStyle = '#E8845A'; ctx.lineWidth = Math.max(2, cell * 0.06);
@@ -1843,10 +1893,10 @@
         // The run is saved every time something changes between waves, so closing the page costs
         // at most the wave in progress. Bump SAVED if the shape of a run changes; a save that
         // no longer makes sense is dropped rather than half loaded.
-        const SAVED = 1, KEEP = ['mode', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus'];
+        const SAVED = 1, KEEP = ['mode', 'growth', 'wave', 'gold', 'lives', 'level', 'xp', 'drafts', 'rerollCost', 'mods', 'parts', 'relics', 'lucky', 'blood', 'next', 'bestBefore', 'kills', 'time', 'bonus'];
         function keep() {
             if (!g || !(state === 'build' || (state === 'draft' && after === 'build')) || !(g.wave || g.towers.length)) return;
-            const run = { v: SAVED, map: g.map.name, passed: [...g.passed], over: g.fused.filter(q => EVOS[q].over).map(q => EVOS[q].over) };
+            const run = { v: SAVED, map: g.map.id, passed: [...g.passed], over: g.fused.filter(q => EVOS[q].over).map(q => EVOS[q].over) };
             for (const k of KEEP) run[k] = g[k];
             run.towers = g.towers.map(t => Object.fromEntries(Object.entries(t).filter(([, v]) => typeof v !== 'object')));
             run.mines = g.mines.map(q => ({ x: q.x, y: q.y, small: q.small, fat: q.fat, t: g.towers.indexOf(q.t) })).filter(q => q.t >= 0);
@@ -1858,7 +1908,7 @@
         function saved() {
             try {
                 const q = JSON.parse(read('fuselineRun'));
-                if (!q || q.v !== SAVED || !LEVELS[q.mode] || !MAPS.some(m => m.name === q.map)) return null;
+                if (!q || q.v !== SAVED || !LEVELS[q.mode] || !MAPS.some(m => m.id === q.map)) return null;
                 for (const [a, b] of q.over) overfuse(a, b);
                 return Object.keys(q.mods).every(def) && Object.keys(q.relics).every(id => RELICS[id]) && q.next.every(t => FOES[t]) ? q : null;
             } catch (e) { return null; }
@@ -1869,7 +1919,9 @@
             try {
                 mode = q.mode; newRun();
                 for (const k of KEEP) g[k] = q[k];
-                g.map = MAPS.find(m => m.name === q.map); g.passed = new Set(q.passed); g.towers = q.towers;
+                // a run keeps the difficulty it started with; hard was 1.3 before this was saved
+                g.growth ||= g.mode === 'hard' ? 1.3 : GROWTH[g.mode];
+                g.map = MAPS.find(m => m.id === q.map); g.passed = new Set(q.passed); g.towers = q.towers;
                 g.mines = q.mines.map(m => ({ ...m, t: g.towers[m.t] }));
                 g.fused = Object.keys(g.mods).filter(id => EVOS[id]);   // already fused, so nothing to announce
                 livesWas = g.lives; after = 'build'; autoT = 3;
