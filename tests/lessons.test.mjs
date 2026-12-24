@@ -175,6 +175,14 @@ test('Fuseline keeps clear of the button strip on the folded Duo', () => {
   assert.match(html, /\.cards, \.modes \{ min-width:/, 'cards need a min-width so nothing can collapse them');
 });
 
+// Hidden weighting once made some upgrades 17 times likelier than others. Upgrade picks stay evenly random.
+test('Fuseline upgrade options are evenly random', () => {
+  const html = readFileSync('games/fuseline.html', 'utf8');
+  const roll = html.match(/function rollCards\([\s\S]*?\n        \}/)[0];
+  assert.match(roll, /bag\[Math\.floor\(Math\.random\(\) \* bag\.length\)\]/);
+  assert.doesNotMatch(roll, /weighted\((pool|bag)|lean/);
+});
+
 test('Every Fuseline upgrade has at least 2 fusions', () => {
   const html = readFileSync('games/fuseline.html', 'utf8');
   const block = (name, end) => html.split(`const ${name} = `)[1].split(end)[0];

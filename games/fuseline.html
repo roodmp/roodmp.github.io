@@ -102,6 +102,9 @@
         .price { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); color: var(--warning); }
         .price::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
         .price i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .till { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+        .purse { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--text-secondary); }
+        .purse[hidden] { display: none; }
         .btn.go .price { color: inherit; }
         .btn:disabled .price { color: var(--error); }
         .btn.play { flex: 0 0 auto; width: 60px; padding: 0; }
@@ -462,7 +465,7 @@
         <div class="how">
             <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="30" rx="5.5" fill="#4A4A44"/><g stroke="#1B1B19" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"><rect x="13" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="22" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="10.5" y="13" width="19" height="19" rx="4" fill="#F5F5F4"/></g><circle cx="20" cy="22.5" r="5.6" fill="#E8845A"/></svg><span><b>Build</b>Place towers beside the path. Kills pay gold for more.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Upgrades change every tower at once. Hold 5, plus any passives.</span></div>
-            <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a pair to level 3 and they merge, freeing a slot. Then fuse the fusions.</span></div>
+            <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Get a pair to level 2 and they merge, freeing a slot. Then fuse the fusions.</span></div>
         </div>
         <div class="modes" id="modes" role="group" aria-label="Difficulty"></div>
         <div class="stack"><button class="btn go" id="continueBtn" type="button" hidden>Continue</button><button class="btn go" id="startBtn" type="button">Play</button></div>
@@ -473,7 +476,7 @@
         <h2 id="draftTitle">Choose an upgrade</h2>
         <div class="mine"><div id="have"></div><div class="detail" id="haveDetail" aria-live="polite" hidden></div></div>
         <div class="cards" id="cards"></div>
-        <button class="btn" id="reroll" type="button">Reroll</button>
+        <div class="till"><span class="purse" id="purse"></span><button class="btn" id="reroll" type="button">Reroll</button></div>
     </div>
 
     <div class="overlay" id="pause" role="dialog" aria-modal="true" aria-label="Paused" tabindex="-1">
@@ -536,7 +539,7 @@
         };
         // Get both halves to level FUSE_AT and they merge into one upgrade. Abilities
         // are used up, so a pair of them opens a slot. A passive half is kept.
-        const FUSE_AT = 3;
+        const FUSE_AT = 2;
         // the last level that does anything, for upgrades that top out. They are not offered past it
         const CAPS = { carry: 3, acid: 4, kick: 4, reaper: 5, frost: 6, area: 6, reach: 8, echo: 8, luck: 8 };
         // stacking one upgrade pays off: every 5th level, and topping one out, adds this much damage
@@ -725,7 +728,7 @@
             boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
         // how fast enemy health climbs each wave
-        const GROWTH = { easy: 1.27, normal: 1.29, hard: 1.36 };
+        const GROWTH = { easy: 1.27, normal: 1.29, hard: 1.375 };
         const FOE_COLOR = '#DB7A78';
         // Runs have no last wave, so past wave 30 enemies speed up and shrug off
         // damage based on their own health. Every line breaks eventually.
@@ -986,19 +989,21 @@
             for (const p of pool) if ((r -= w(p)) <= 0) return p;
             return pool[pool.length - 1];
         }
-        function rollCards(kind) {
+        // last: the cards a reroll is replacing
+        function rollCards(kind, last = []) {
             if (kind === 'fuse') return ready().slice(0, 3).map(f => ({ id: f.name, fuse: f }));
             const out = [], full = abilities().length >= KINDS;
             // a maxed upgrade only comes back if this copy still has a fusion to reach
             const useful = id => !maxed(id) || ((g.mods[id] || 0) < FUSE_AT && toward(id).length > 0);
             const pool = [...Object.keys(MODS).filter(id => MODS[id].passive || g.mods[id] || (!full && !spent(id))), ...g.fused].filter(useful);
-            // what you hold, and what it can fuse with, turns up more often
-            const lean = id => (def(id).passive ? 0.5 : g.mods[id] ? 2.4 : 1) * (toward(id).length ? 7 : 1);
+            // every upgrade you could take is equally likely; a reroll just avoids handing back the same cards
+            const fresh = list => { const q = list.filter(id => !last.includes(id)); return q.length >= 3 ? q : list; };
+            const bag = fresh(pool);
             const relics = Object.keys(RELICS).filter(id => RELICS[id].again || !has(id));
             while (out.length < 3) {
                 const relic = relics.length && (kind === 'relic' || (g.level > 2 && Math.random() < 0.16));
-                const id = relic ? weighted(relics, p => RELICS[p].w)
-                    : weighted(pool, p => def(p).w * lean(p));
+                const id = relic ? weighted(fresh(relics), p => RELICS[p].w)
+                    : bag[Math.floor(Math.random() * bag.length)];
                 if (out.some(c => c.id === id)) { if (relic && relics.length <= 3) break; continue; }
                 out.push({ id, relic: !!relic });
             }
@@ -1043,6 +1048,8 @@
                 wrap.appendChild(b);
             });
             $('reroll').innerHTML = merge ? 'Not yet' : `Reroll<span class="price">${g.rerollCost}<i>gold</i></span>`;
+            $('purse').hidden = merge;
+            $('purse').innerHTML = `You have <span class="price">${Math.floor(g.gold)}<i>gold</i></span>`;
             $('reroll').disabled = !merge && g.gold < g.rerollCost;
             keep();
         }
@@ -1087,7 +1094,7 @@
             }
             if (state !== 'draft' || g.gold < g.rerollCost || tooSoon()) return;
             g.gold -= g.rerollCost; g.rerollCost += 10;
-            cards = rollCards(g.drafts[0]); drawCards(); sound('click');
+            cards = rollCards(g.drafts[0], cards.map(c => c.id)); drawCards(); sound('click');
         }
 
         // ---------- Combat ----------
