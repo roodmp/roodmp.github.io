@@ -194,3 +194,18 @@ test('Every Fuseline upgrade has at least 2 fusions', () => {
   const passive = new Set(mods.filter((m) => m.passive).map((m) => m.id));
   assert.deepEqual(pairs.filter((p) => p.every((id) => passive.has(id))), [], 'Two passives cannot fuse: the result would take a slot without freeing one');
 });
+
+// Owner's rules: a fusion unlocks something new with its own look, upgrades stop at level 10,
+// cursed relics show a real prize next to their price, and nothing is bolted on outside the upgrades.
+test('Fuseline fusions, level cap, curses and Overdrive follow the rules', () => {
+  const html = readFileSync('games/fuseline.html', 'utf8');
+  const block = (name, end) => html.split(`const ${name} = `)[1].split(end)[0];
+  const names = [...block('FUSIONS', '\n        ];').matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
+  const forms = new Map([...block('FORMS', '\n        };').matchAll(/'([^']+)': \['(\w+)', '([^']+)'\]/g)].map((m) => [m[1], m[3]]));
+  assert.deepEqual(names.filter((n) => !forms.has(n)), [], 'Every fusion needs its own icon in FORMS');
+  assert.equal(new Set(forms.values()).size, forms.size, 'Two fusions share an icon');
+  assert.match(html, /const TOP = 10,/);
+  for (const line of block('RELICS', '\n        };').split('\n').filter((l) => /cursed: 1/.test(l))) assert.match(line, /up: '.+', down: '.+'/);
+  assert.match(html, /out\.length === seat && dark\.length/, 'a boss draft must include a cursed relic');
+  assert.doesNotMatch(html.match(/function boom\([\s\S]*?\n        \}/)[0], /charge/, 'Overdrive only comes from its upgrade');
+});
