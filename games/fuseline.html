@@ -718,13 +718,11 @@
 
         // ---------- Enemies ----------
         const FOES = {
-            walker:   { r: 0.20, hp: 20,  sp: 0.95, gold: 4, xp: 1, dmg: 1, label: 'husk' },
-            runner:   { r: 0.17, hp: 13,  sp: 1.8,  gold: 4, xp: 1, dmg: 1, label: 'skitter' },
-            mite:     { r: 0.13, hp: 6,   sp: 1.55, gold: 1, xp: 0.25, dmg: 1, label: 'mite' },
+            walker:   { r: 0.20, hp: 20,  sp: 0.95, gold: 4, xp: 1.2, dmg: 1, label: 'husk' },
+            mite:     { r: 0.13, hp: 6,   sp: 1.55, gold: 1.2, xp: 0.35, dmg: 1, label: 'mite' },
             brute:    { r: 0.28, hp: 85,  sp: 0.6,  gold: 10, xp: 3, dmg: 2, label: 'slab' },
-            splitter: { r: 0.24, hp: 38,  sp: 0.8,  gold: 5, xp: 2, dmg: 1, label: 'twin' },
-            mender:   { r: 0.22, hp: 45,  sp: 0.8,  gold: 8, xp: 2, dmg: 1, label: 'lantern' },
-            boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'warden' }
+            mender:   { r: 0.22, hp: 45,  sp: 0.8,  gold: 8, xp: 2, dmg: 1, label: 'healer' },
+            boss:     { r: 0.42, hp: 400, sp: 0.5, gold: 60, xp: 12, dmg: 8, label: 'boss' }
         };
         // how fast enemy health climbs each wave
         const GROWTH = { easy: 1.27, normal: 1.29, hard: 1.36 };
@@ -743,7 +741,8 @@
             const n = Math.round(8 + w * 1.7), q = [];
             for (let i = 0; i < n; i++) {
                 const r = Math.random();
-                q.push(w >= 7 && r < 0.09 ? 'mender' : w >= 5 && r < 0.21 ? 'splitter' : w >= 3 && r < 0.36 ? 'brute' : w >= 2 && r < 0.6 ? 'runner' : 'walker');
+                if (w >= 2 && r > 0.72) q.push('mite', 'mite', 'mite');
+                else q.push(w >= 7 && r < 0.09 ? 'mender' : w >= 3 && r < 0.23 ? 'brute' : 'walker');
             }
             // spread the menders out, so they do not arrive as one lump that keeps itself alive
             const m = q.filter(t => t === 'mender').length, rest = q.filter(t => t !== 'mender');
@@ -1238,10 +1237,10 @@
         function kill(e, t) {
             if (e.dead) return;
             e.dead = true; g.kills++; feed(e);
-            const f = FOES[e.type], pay = f.gold * (e.child ? 0.4 : 1) * (has('redmoon') ? 2 : 1) * (e.gold ? 3 : 1) * (1 + g.stats.toll)
+            const f = FOES[e.type], pay = f.gold * (has('redmoon') ? 2 : 1) * (e.gold ? 3 : 1) * (1 + g.stats.toll)
                 * (e.reaped && on('Payday') ? 2 : 1) * (brawny(e) && on('Piñata') ? 2 : 1);
             g.bonus += pay; const whole = Math.floor(g.bonus); g.gold += whole; g.bonus -= whole;
-            g.xp += e.child ? 0.5 : f.xp;
+            g.xp += f.xp;
             while (g.xp >= xpNeed(g.level)) {
                 g.xp -= xpNeed(g.level); g.level++; g.drafts.push('mod');
                 note(COLS / 2 - 0.5, 0.2, 'Level ' + g.level, '#7CB97E', 1.4); sound('powerup');
@@ -1268,7 +1267,6 @@
             if (huge) { ring(e.x, e.y, 1.5, '#F5F5F4'); g.quake = 0.15; }
             sound(e.type === 'boss' ? 'boom' : 'hit', Math.floor(rand(-3, 4)), 70);
             if (t) t.kills++;
-            if (e.type === 'splitter') for (const o of [-0.25, 0.25]) { const c = spawn('runner', Math.max(0, e.d + o)); c.child = 1; }
             if (e.burn > 1) { let n = 2; for (const o of g.foes) if (n && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 0.9) { o.burn += e.burn * 0.35; o.by = t; n--; } }
             if (t && on('Shatter') && e.slowT > 0) {
                 ring(e.x, e.y, 0.5, MODS.frost.c);
@@ -1455,7 +1453,7 @@
             if (g.queue.length && (g.spawnT -= dt) <= 0) {
                 const type = g.queue.shift();
                 spawn(type);
-                g.spawnT = type === 'boss' ? 1.6 : type === 'mite' ? 0.12 : Math.max(0.34, 0.85 - g.wave * 0.022) * (type === 'runner' ? 0.7 : 1);
+                g.spawnT = type === 'boss' ? 1.6 : type === 'mite' ? 0.12 : Math.max(0.34, 0.85 - g.wave * 0.022);
             }
             if (g.stats.mine) for (const t of g.towers) {
                 if ((t.mineT = (t.mineT ?? rand(0.5, g.stats.mineEvery)) - dt) > 0 || g.mines.length >= 40) continue;
@@ -1542,9 +1540,7 @@
                     continue;
                 }
                 const pace = e.sp * (hexed(e) ? 0.45 : 1) * (1 - (e.iceT > g.time ? Math.max(e.slow, e.type === 'boss' ? 0.6 : 0.97) : e.slow));
-                // skitters move in bursts that average out to their normal speed
-                e.dash = e.type === 'runner' ? Math.sin(g.time * 7 + e.phase) : 0;
-                e.d += pace * (1 + 0.65 * e.dash + clamp(e.push * 0.8, -0.35, 0.35)) * dt;
+                e.d += pace * (1 + clamp(e.push * 0.8, -0.35, 0.35)) * dt;
                 if (e.d >= g.map.len) {
                     e.dead = true;
                     g.lives -= FOES[e.type].dmg * (has('glass') ? 2 : 1);
@@ -1860,28 +1856,23 @@
         const INK = '#161614', BULK = 1.12, HEAL = '#7CB97E', CHILL = '#B690AC';
         const shades = {};
         const shade = c => shades[c] ||= '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.62).toString(16).padStart(2, '0')).join('');
-        // Enemies are icons: a flat shape, one line weight and one mark each, seen from above like the
-        // towers and pointing where they walk. No shading and no limbs, so a crowd stays readable.
+        // Five enemies, five basic shapes, one job each: triangle (crowd), circle (standard), square (tough),
+        // green plus (healer), octagon (boss). Flat, one line weight, no faces, so a crowd stays readable.
         function critter(type, x, y, s, a, tone) {
             const c = ctx, line = Math.max(0.17, 1.6 / s);
             const shape = f => { c.strokeStyle = INK; c.lineWidth = line * 1.7; c.stroke(); c.fillStyle = f; c.fill(); };
-            const dot = (px, py, q) => { c.fillStyle = INK; c.beginPath(); c.arc(px, py, q, 0, TAU); c.fill(); };
-            const mark = (...p) => { c.strokeStyle = INK; c.lineWidth = line * 1.15; c.beginPath(); p.forEach(([px, py, up], n) => c[n && !up ? 'lineTo' : 'moveTo'](px, py)); c.stroke(); };
             c.save(); c.translate(x, y); c.scale(s, s); c.rotate(type === 'mender' ? 0 : a); c.lineJoin = c.lineCap = 'round';
             c.beginPath();
-            if (type === 'walker') { c.arc(0, 0, 0.95, 0, TAU); shape(tone); dot(0.38, 0, 0.24); }
-            else if (type === 'mite') { c.moveTo(1.15, 0); c.lineTo(-0.8, 0.85); c.lineTo(-0.8, -0.85); c.closePath(); shape(tone); }
-            else if (type === 'runner') { c.moveTo(1.4, 0); c.lineTo(-1, 0.98); c.lineTo(-0.5, 0); c.lineTo(-1, -0.98); c.closePath(); shape(tone); dot(0.28, 0, 0.2); }
-            else if (type === 'brute') { c.roundRect(-0.95, -0.95, 1.9, 1.9, 0.32); shape(tone); c.strokeStyle = INK; c.lineWidth = line; c.beginPath(); c.roundRect(-0.42, -0.42, 0.84, 0.84, 0.1); c.stroke(); }
-            else if (type === 'splitter') {
-                // a capsule with the seam it breaks along
-                c.roundRect(-0.66, -1.12, 1.32, 2.24, 0.66); shape(tone); mark([-0.6, 0], [0.6, 0]);
-            } else if (type === 'mender') { c.arc(0, 0, 1, 0, TAU); shape(tone === FOE_COLOR || tone === CHILL ? HEAL : tone); mark([-0.46, 0], [0.46, 0], [0, -0.46, 1], [0, 0.46]); }
-            else {
-                // the boss: an octagon with a ring and a crown of points
+            if (type === 'mite') { c.moveTo(1.15, 0); c.lineTo(-0.8, 0.85); c.lineTo(-0.8, -0.85); c.closePath(); shape(tone); }
+            else if (type === 'walker') { c.arc(0, 0, 0.95, 0, TAU); shape(tone); }
+            else if (type === 'brute') { c.roundRect(-0.95, -0.95, 1.9, 1.9, 0.3); shape(tone); }
+            else if (type === 'mender') {
+                c.arc(0, 0, 1, 0, TAU); shape(tone === FOE_COLOR || tone === CHILL ? HEAL : tone);
+                c.strokeStyle = INK; c.lineWidth = line * 1.3; c.beginPath(); c.moveTo(-0.45, 0); c.lineTo(0.45, 0); c.moveTo(0, -0.45); c.lineTo(0, 0.45); c.stroke();
+            } else {
                 for (let n = 0; n < 8; n++) { const q = n * TAU / 8 + TAU / 16; c[n ? 'lineTo' : 'moveTo'](Math.cos(q) * 1.06, Math.sin(q) * 1.06); }
                 c.closePath(); shape(tone);
-                c.strokeStyle = INK; c.lineWidth = line * 0.8; c.beginPath(); c.arc(0, 0, 0.62, 0, TAU); c.stroke(); dot(0.18, 0, 0.26);
+                c.strokeStyle = INK; c.lineWidth = line; c.beginPath(); c.arc(0, 0, 0.5, 0, TAU); c.stroke();
             }
             c.restore();
         }
@@ -2107,6 +2098,8 @@
         function saved() {
             try {
                 const q = JSON.parse(read('fuselineRun'));
+                // enemies that no longer exist, from older saves
+                if (q?.next) q.next = q.next.flatMap(t => t === 'runner' ? ['mite', 'mite', 'mite'] : t === 'splitter' ? 'walker' : t);
                 if (!q || q.v !== SAVED || !LEVELS[q.mode] || !MAPS.some(m => m.id === q.map)) return null;
                 for (const [a, b] of q.over) overfuse(a, b);
                 return Object.keys(q.mods).every(def) && Object.keys(q.relics).every(id => RELICS[id]) && q.next.every(t => FOES[t]) ? q : null;
