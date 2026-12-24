@@ -187,6 +187,30 @@
         .big .chip svg { width: 20px; height: 20px; grid-row: span 2; }
         .big .chip .nm { display: block; font-weight: 600; }
         .big .chip .ds { display: block; grid-column: 2 / -1; font-size: 13.5px; font-weight: 400; line-height: 1.35; color: var(--text-secondary); }
+        /* three kinds, three forms: upgrades are cards, passives are gray pills, relics are gold tags */
+        .bits { display: none; }
+        .big .chip:not(.extra):not(.evo) > svg { width: 32px; height: 32px; box-sizing: border-box; padding: 6px; border-radius: 7px; background: color-mix(in srgb, var(--c) 17%, transparent); }
+        .big .chip:not(.extra):not(.evo):not(.empty) { grid-template-columns: 32px auto 1fr; gap: 0 10px; padding: 6px 12px 6px 8px; }
+        .big .chip.extra { display: block; min-height: 0; margin-top: 8px; padding: 0; border-color: transparent; background: none; }
+        .big .chip.extra > svg { display: none; }
+        .big .chip.extra .nm { display: inline; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+        .big .chip.extra em { margin-left: 6px; color: var(--text-secondary); }
+        .big .chip .bits { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+        .bit { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; border-radius: 13px; background: rgba(255, 255, 255, 0.07); font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+        .big .chip .bit svg { width: 14px; height: 14px; }
+        .bit b { font: 600 13px var(--font-mono); color: var(--text-secondary); }
+        .bit.relic { border: 1px solid rgba(212, 168, 87, 0.55); border-radius: 5px; background: rgba(212, 168, 87, 0.1); color: #EBCB8B; }
+        .bit.cursed { border-color: rgba(232, 147, 144, 0.55); background: rgba(232, 147, 144, 0.1); color: #E89390; }
+        .big .chip.extra:hover .bit, .big .chip.extra.on .bit { filter: brightness(1.2); }
+        .sheet .line { border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--c) 10%, transparent); }
+        .sheet .line.pas { border-color: transparent; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+        .sheet .line.rel { border-color: rgba(212, 168, 87, 0.55); border-radius: 5px; background: rgba(212, 168, 87, 0.1); color: #EBCB8B; }
+        .sheet .line.rel.cursed { border-color: rgba(232, 147, 144, 0.55); background: rgba(232, 147, 144, 0.1); color: #E89390; }
+        /* a build too long for the screen drops the descriptions; a tap still shows them */
+        .big .tight .chip .ds { display: none; }
+        .big .tight .chip.chip:not(.extra) { min-height: 36px; padding-top: 3px; padding-bottom: 3px; }
+        .big .tight .chip.chip:not(.extra) > svg, .big .tight .chip .pair { grid-row: span 1; }
+        .big .tight .chip.chip:not(.extra):not(.evo) > svg { width: 28px; height: 28px; padding: 5px; margin-right: 4px; }
         .big .chip.empty { width: 40px; min-height: 40px; }
         .big .chip.empty .nm { display: none; }
         .wide:not(.roomy) .acts .btn { gap: 5px; padding: 0 8px; font-size: 13px; }
@@ -224,14 +248,14 @@
         .detail .opt i { display: block; font-style: normal; color: var(--success); }
         .mine { position: relative; width: 100%; display: flex; justify-content: center; }
         .mine .detail { top: calc(100% + 6px); bottom: auto; left: 50%; right: auto; width: min(400px, 100%); max-height: 60vh; max-height: 60dvh; transform: translateX(-50%); }
-        .tap .line { border: 1px solid transparent; color: inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+        .tap .line { color: inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
         .tap .line:hover { background: var(--bg-elevated); }
         .tap .line.on { border-color: var(--c); }
         .tap .line:focus-visible { outline: 2px solid var(--accent-300); outline-offset: 2px; }
         .tap .evo { border-color: rgba(124, 185, 126, 0.45); }
         .tap .over { border-color: rgba(227, 210, 111, 0.5); }
         .sheet.mini { gap: 5px; }
-        .sheet.mini .line { gap: 5px; min-width: 34px; height: 32px; justify-content: center; padding: 0 8px; border-radius: var(--radius-md); box-sizing: border-box; }
+        .sheet.mini .line { gap: 5px; min-width: 34px; height: 32px; justify-content: center; padding: 0 8px; box-sizing: border-box; }
         .sheet.mini b { font: 600 13px var(--font-mono); color: var(--text-primary); }
 
         #pause .mine { flex-direction: column; align-items: center; gap: 10px; }
@@ -325,7 +349,7 @@
         @media (max-width: 559px) { .cards, .modes { min-width: min(296px, 100vw - 32px); } .card { box-sizing: border-box; min-width: 100%; } }
         .sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 460px; }
         .sheet:empty { display: none; }
-        .sheet .line { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); font-size: 13px; }
+        .sheet .line { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 13px; }
         .sheet svg { width: 16px; height: 16px; color: var(--c); flex-shrink: 0; }
         .sheet b { font-weight: 500; }
         #pause .duo .btn { padding: 0 18px; }
@@ -1023,7 +1047,7 @@
             tags($('have'), $('haveDetail'), true);
             const wrap = $('cards'); wrap.innerHTML = '';
             cards.forEach((c, i) => {
-                const d = c.relic ? RELICS[c.id] : def(c.id), col = c.relic ? (d.cursed ? '#E89390' : '#F5F5F4') : d.c, lv = g.mods[c.id] || 0;
+                const d = c.relic ? RELICS[c.id] : def(c.id), col = c.relic ? relicColor(c.id) : d.c, lv = g.mods[c.id] || 0;
                 let tag, desc = d.desc, foot = [];
                 if (c.relic) tag = (d.cursed ? 'cursed' : '') + (relic ? '' : d.cursed ? ' relic' : 'relic');
                 else if (c.fuse) {
@@ -1918,12 +1942,14 @@
         const PASSIVE_ICON = 'M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4';
         const named = id => def(id).name + (g.mods[id] > 1 ? ' x' + g.mods[id] : '');
         const relicsHeld = () => Object.keys(g.relics).filter(id => id !== 'mend');
-        const relicColor = id => RELICS[id].cursed ? '#E89390' : '#F5F5F4';
+        const relicColor = id => RELICS[id].cursed ? '#E89390' : '#EBCB8B';
+        // how a tag looks depends on what it is
+        const sort = id => RELICS[id] ? ' rel' + (RELICS[id].cursed ? ' cursed' : '') : MODS[id]?.passive ? ' pas' : '';
         // the whole build as small tags: every upgrade, fusion and relic in the run
         function sheet(el) {
-            const row = (pic, col, name) => `<div class="line" style="--c:${col}">${pic}<b>${name}</b></div>`;
+            const row = (id, pic, col, name) => `<div class="line${sort(id)}" style="--c:${col}">${pic}<b>${name}</b></div>`;
             el.className = 'sheet';
-            el.innerHTML = [...abilities(), ...passives()].map(id => row(icon(id), def(id).c, named(id))).join('') + relicsHeld().map(id => row(svg(RELIC_PICS[id]), relicColor(id), RELICS[id].name)).join('');
+            el.innerHTML = [...abilities(), ...passives()].map(id => row(id, icon(id), def(id).c, named(id))).join('') + relicsHeld().map(id => row(id, svg(RELIC_PICS[id]), relicColor(id), RELICS[id].name)).join('');
         }
         // the same, but each one opens its details. Mini drops the names, to stay out of the way of the cards
         function tags(el, box, mini) {
@@ -1931,7 +1957,7 @@
             el.className = 'sheet tap' + (mini ? ' mini' : ''); el.innerHTML = ''; fillDetail(box, null);
             for (const id of ids) {
                 const q = RELICS[id], b = document.createElement('button'), n = g.mods[id];
-                b.type = 'button'; b.className = 'line' + (EVOS[id] ? EVOS[id].over ? ' over' : ' evo' : ''); b.style.setProperty('--c', q ? relicColor(id) : def(id).c);
+                b.type = 'button'; b.className = 'line' + sort(id) + (EVOS[id] ? EVOS[id].over ? ' over' : ' evo' : ''); b.style.setProperty('--c', q ? relicColor(id) : def(id).c);
                 b.innerHTML = (q ? svg(RELIC_PICS[id]) : icon(id)) + (mini ? (n > 1 ? `<b>x${n}</b>` : '') : `<b>${q ? q.name : named(id)}</b>`);
                 b.setAttribute('aria-label', 'About ' + (q || def(id)).name);
                 b.addEventListener('click', () => {
@@ -1951,7 +1977,7 @@
             const lv = q => Math.min(FUSE_AT, g.mods[q] || 0) + '/' + FUSE_AT;
             const tile = q => EVOS[q] ? svg(FUSE_ICON) : svg(MODS[q].icon);
             let html;
-            if (id === 'relics') html = '<h3>Relics</h3>' + Object.keys(g.relics).filter(q => q !== 'mend').map(q => opt(svg(RELIC_PICS[q]), RELICS[q].cursed ? '#E89390' : '#F5F5F4', RELICS[q].name, '', RELICS[q].desc)).join('');
+            if (id === 'relics') html = '<h3>Relics</h3>' + Object.keys(g.relics).filter(q => q !== 'mend').map(q => opt(svg(RELIC_PICS[q]), relicColor(q), RELICS[q].name, '', RELICS[q].desc)).join('');
             else if (RELICS[id]) html = `<h3 style="--c:${relicColor(id)}">${svg(RELIC_PICS[id])}${RELICS[id].name}${RELICS[id].cursed ? '<small>cursed</small>' : ''}</h3><div>${RELICS[id].desc}</div>`;
             else if (id === 'passives') html = '<h3>Passives</h3>' + passives().map(q => {
                 const to = FUSIONS.filter(f => (f.a === q || f.b === q) && !g.on.has(f.name)).map(f => `${MODS[f.a === q ? f.b : f.a].name}: ${f.name}`);
@@ -2033,15 +2059,15 @@
             if (pas.length) {
                 const b = document.createElement('button'), all = pas.map(named).join(', ');
                 b.type = 'button'; b.className = 'chip extra' + (peek === 'passives' ? ' on' : ''); b.style.setProperty('--c', '#B0AEA6');
-                b.innerHTML = svg(PASSIVE_ICON) + `<span class="nm">Passives</span><em>${pas.length}</em><span class="ds">${all}</span>`; b.setAttribute('aria-label', 'Passives: ' + all);
+                b.innerHTML = svg(PASSIVE_ICON) + `<span class="nm">Passives</span><em>${pas.length}</em><span class="bits">${pas.map(id => `<span class="bit" style="--c:${def(id).c}">${svg(MODS[id].icon)}${def(id).name}${g.mods[id] > 1 ? `<b>x${g.mods[id]}</b>` : ''}</span>`).join('')}</span>`; b.setAttribute('aria-label', 'Passives: ' + all);
                 b.addEventListener('click', () => { peek = peek === 'passives' ? null : 'passives'; sel = null; ui(); });
                 row.appendChild(b);
             }
             const relics = relicsHeld();
             if (relics.length) {
                 const b = document.createElement('button');
-                b.type = 'button'; b.className = 'chip extra' + (peek === 'relics' ? ' on' : ''); b.style.setProperty('--c', '#F5F5F4');
-                b.innerHTML = svg(RELIC_ICON) + `<span class="nm">${relics.length === 1 ? 'Relic' : 'Relics'}</span><em>${relics.length}</em><span class="ds">${relics.map(id => RELICS[id].name).join(', ')}</span>`; b.setAttribute('aria-label', 'Relics: ' + relics.map(id => RELICS[id].name).join(', '));
+                b.type = 'button'; b.className = 'chip extra' + (peek === 'relics' ? ' on' : ''); b.style.setProperty('--c', '#EBCB8B');
+                b.innerHTML = svg(RELIC_ICON) + `<span class="nm">${relics.length === 1 ? 'Relic' : 'Relics'}</span><em>${relics.length}</em><span class="bits">${relics.map(id => `<span class="bit relic${RELICS[id].cursed ? ' cursed' : ''}" style="--c:${relicColor(id)}">${svg(RELIC_PICS[id])}${RELICS[id].name}</span>`).join('')}</span>`; b.setAttribute('aria-label', 'Relics: ' + relics.map(id => RELICS[id].name).join(', '));
                 b.addEventListener('click', () => { peek = peek === 'relics' ? null : 'relics'; sel = null; ui(); });
                 row.appendChild(b);
             }
@@ -2068,6 +2094,8 @@
             const od = button('', 'small od', overdrive);
             od.id = 'od'; od.innerHTML = `<i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L5 14h5.5L9.5 22 19 9.5h-6z"/></svg><span>Overdrive</span>`;
             od.title = 'Overdrive (O): double damage, much faster fire'; acts.appendChild(od); meter();
+            const dock = row.closest('.dock'); dock.classList.remove('tight');
+            if (tooLong(dock)) dock.classList.add('tight');
         }
 
         // ---------- Flow ----------
