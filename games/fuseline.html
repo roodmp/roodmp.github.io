@@ -109,18 +109,6 @@
         .btn:disabled .price { color: var(--error); }
         .btn.play { flex: 0 0 auto; width: 60px; padding: 0; }
         .btn.play svg { width: 20px; height: 20px; }
-        .btn.od { position: relative; overflow: hidden; min-width: 48px; color: var(--text-secondary); }
-        .btn.od i { position: absolute; inset: auto 0 0; height: var(--fill, 0%); background: rgba(255, 217, 138, 0.22); }
-        .btn.od svg { position: relative; width: 18px; height: 18px; }
-        .btn.od span { position: relative; }
-        .tall .btn.od span, .wide:not(.roomy) .btn.od span { display: none; }
-        .btn.od:disabled { background: var(--bg-secondary); }
-        .btn.od.ready, .btn.od.lit { color: #FFD98A; border-color: #FFD98A; }
-        .btn.od.ready:not(:disabled) { background: #FFD98A; color: #1B1B19; animation: od 1s ease-in-out infinite alternate; }
-        .btn.od.ready i { display: none; }
-        .btn.od.lit i { background: rgba(255, 217, 138, 0.45); }
-        @keyframes od { to { box-shadow: 0 0 0 4px rgba(255, 217, 138, 0.28); } }
-        @media (prefers-reduced-motion: reduce) { .btn.od.ready:not(:disabled) { animation: none; } }
         .btn.auto { color: var(--text-secondary); }
         .btn.auto.on { color: var(--panda-300); border-color: var(--panda-400); background: var(--bg-hover); }
         .tall .acts { justify-content: center; }
@@ -176,9 +164,6 @@
         .roomy.snug .acts .btn { grid-column: span 3; width: auto; min-width: 0; padding: 0; }
         .roomy.snug .acts .play, .roomy.snug .acts .small { grid-column: span 2; }
         .roomy.snug .acts .speed { grid-column: span 1; }
-        .roomy.snug .acts .od { grid-column: 1 / -1; }
-        .roomy:not(.snug).wide .acts { flex-wrap: wrap; }
-        .roomy:not(.snug).wide .acts .od { flex: 1 1 100%; }
         .roomy.snug .chip em { line-height: 1; }
         .roomy.snug .chip .pair.quad svg { width: 12px; height: 12px; }
         /* big windows have room to spell the build out; open slots stay small */
@@ -188,20 +173,25 @@
         .big .chip .nm { display: block; font-weight: 600; }
         .big .chip .ds { display: block; grid-column: 2 / -1; font-size: 13.5px; font-weight: 400; line-height: 1.35; color: var(--text-secondary); }
         /* three kinds, three forms: upgrades are cards, passives are gray pills, relics are gold tags */
-        .bits { display: none; }
         .big .chip:not(.extra):not(.evo) > svg { width: 32px; height: 32px; box-sizing: border-box; padding: 6px; border-radius: 7px; background: color-mix(in srgb, var(--c) 17%, transparent); }
         .big .chip:not(.extra):not(.evo):not(.empty) { grid-template-columns: 32px auto 1fr; gap: 0 10px; padding: 6px 12px 6px 8px; }
-        .big .chip.extra { display: block; min-height: 0; margin-top: 8px; padding: 0; border-color: transparent; background: none; }
-        .big .chip.extra > svg { display: none; }
-        .big .chip.extra .nm { display: inline; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-        .big .chip.extra em { margin-left: 6px; color: var(--text-secondary); }
-        .big .chip .bits { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-        .bit { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; border-radius: 13px; background: rgba(255, 255, 255, 0.07); font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
-        .big .chip .bit svg { width: 14px; height: 14px; }
+        /* passives and relics start folded to one slim row each */
+        .big .chip.extra { display: flex; justify-content: flex-start; gap: 8px; min-height: 34px; padding: 0 12px; border-color: transparent; background: none; }
+        .big .chip.extra:hover { background: var(--bg-secondary); }
+        .big .chip.extra svg { width: 16px; height: 16px; }
+        .big .chip.extra .nm { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+        .big .chip.extra em { color: var(--text-secondary); }
+        .big .chip.extra .fold { margin-left: auto; color: var(--text-secondary); transition: transform 0.15s; }
+        .big .chip.extra.open .fold { transform: rotate(180deg); }
+        .bits { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; padding: 0 0 4px 12px; box-sizing: border-box; }
+        .bit { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 8px; border: 1px solid transparent; border-radius: 14px; background: rgba(255, 255, 255, 0.07); font: 500 13px var(--font-sans); color: var(--text-primary); white-space: nowrap; cursor: pointer; }
+        .bit svg { width: 14px; height: 14px; color: var(--c); }
         .bit b { font: 600 13px var(--font-mono); color: var(--text-secondary); }
-        .bit.relic { border: 1px solid rgba(212, 168, 87, 0.55); border-radius: 5px; background: rgba(212, 168, 87, 0.1); color: #EBCB8B; }
+        .bit.relic { border-color: rgba(212, 168, 87, 0.55); border-radius: 5px; background: rgba(212, 168, 87, 0.1); color: #EBCB8B; }
         .bit.cursed { border-color: rgba(232, 147, 144, 0.55); background: rgba(232, 147, 144, 0.1); color: #E89390; }
-        .big .chip.extra:hover .bit, .big .chip.extra.on .bit { filter: brightness(1.2); }
+        .bit:hover { filter: brightness(1.2); }
+        .bit.on { border-color: var(--c); }
+        .bit:focus-visible { outline: 2px solid var(--accent-300); outline-offset: 2px; }
         .sheet .line { border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--c) 10%, transparent); }
         .sheet .line.pas { border-color: transparent; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
         .sheet .line.rel { border-color: rgba(212, 168, 87, 0.55); border-radius: 5px; background: rgba(212, 168, 87, 0.1); color: #EBCB8B; }
@@ -955,13 +945,14 @@
         function toggleAuto() { auto = !auto; save('fuselineAuto', auto ? 1 : 0); sound('click'); ui(); }
 
         // ---------- Overdrive ----------
-        // Kills fill it, you set it off, and kills while it burns keep it burning.
+        // Kills fill it, then it goes off by itself once there is a crowd or a boss to spend it on.
+        // The owner found a button to time too much to focus on, so there is nothing to press.
         const OD_TIME = 6, OD_MAX = 12, OD_RATE = 2.5, OD_DMG = 2;
         function overdrive() {
-            if (state !== 'wave' || held || g.charge < 1 || g.od > 0) return;
+            if (g.charge < 1 || g.od > 0 || !(g.foes.length >= 8 || g.foes.some(e => e.type === 'boss'))) return;
             g.charge = 0; g.od = OD_TIME; g.odLeft = OD_MAX - OD_TIME; g.quake = 0.2;
             for (const t of g.towers) { t.cd = 0; t.pop = 1; ring(t.x, t.y, 0.9, '#FFD98A'); }
-            shout('Overdrive', '#FFD98A'); sound('win'); GameKit.haptic('success'); ui();
+            shout('Overdrive', '#FFD98A'); sound('win'); GameKit.haptic('success');
         }
         // a fusion clears the board, bosses aside, and hands you an Overdrive
         function boom() {
@@ -978,7 +969,6 @@
             if (g.od > 0) { const more = Math.min(g.odLeft, 0.06); g.odLeft -= more; g.od += more; }
             else if (g.charge < 1) {
                 g.charge = Math.min(1, g.charge + FOES[e.type].xp / (18 + g.wave * 3));
-                if (g.charge >= 1) sound('powerup', 7);
             }
             g.streak++; g.streakT = 1.5;
             if (g.streak > g.streakBest) g.streakBest = g.streak;
@@ -1061,7 +1051,7 @@
                     foot = toward(c.id).filter(f => lv < FUSE_AT || g.mods[f.a === c.id ? f.b : f.a] < FUSE_AT).slice(0, 2).map(f => progress(f, c.id));
                 }
                 const perk = c.relic || c.fuse ? 0 : perkOf(c.id);
-                const gain = c.fuse ? `+${fuseUp(c.fuse)}% damage and a full Overdrive` : perk ? `+${perk}% damage bonus` : '';
+                const gain = c.fuse ? `+${fuseUp(c.fuse)}% damage and an Overdrive` : perk ? `+${perk}% damage bonus` : '';
                 if (perk) foot = foot.slice(0, 1);   // keep the card short
                 const b = document.createElement('button');
                 b.className = 'card'; b.style.setProperty('--c', col);
@@ -1478,6 +1468,7 @@
 
         function update(dt) {
             g.time += dt;
+            overdrive();
             if (g.od > 0 && (g.od -= dt) <= 0) g.od = 0;
             if (g.streak && (g.streakT -= dt) <= 0) g.streak = 0;
             wild(dt);
@@ -1944,6 +1935,7 @@
         const relicsHeld = () => Object.keys(g.relics).filter(id => id !== 'mend');
         const relicColor = id => RELICS[id].cursed ? '#E89390' : '#EBCB8B';
         // how a tag looks depends on what it is
+        const unfolded = new Set();   // which of the two lists are open on desktop
         const sort = id => RELICS[id] ? ' rel' + (RELICS[id].cursed ? ' cursed' : '') : MODS[id]?.passive ? ' pas' : '';
         // the whole build as small tags: every upgrade, fusion and relic in the run
         function sheet(el) {
@@ -2000,19 +1992,8 @@
             // if it has to scroll regardless, it may as well say everything
             if (tooLong(el)) { if (id === 'passives') el.classList.remove('brief'); el.classList.add('scrolls'); }
         }
-        // the button is its own gauge: it fills with kills and drains while it burns
-        function meter() {
-            const b = $('od'); if (!b) return;
-            const k = g.od > 0 ? Math.min(1, g.od / OD_TIME) : g.charge, ready = g.charge >= 1 && !(g.od > 0);
-            b.style.setProperty('--fill', Math.round(k * 100) + '%');
-            b.classList.toggle('ready', ready); b.classList.toggle('lit', g.od > 0);
-            b.disabled = !(ready && state === 'wave' && !held);
-            const say = 'Overdrive, ' + (g.od > 0 ? 'running' : ready ? 'ready' : Math.floor(k * 10) * 10 + '% charged');
-            if (b.getAttribute('aria-label') !== say) b.setAttribute('aria-label', say);
-        }
         let hudKey = '', livesWas = 20;
         function hud() {
-            meter();
             const key = [g.gold, g.lives, g.wave, g.level, g.xp, state, speed].join();
             if (key === hudKey) return;
             hudKey = key;
@@ -2056,20 +2037,30 @@
             const slots = abilities(), pas = passives();
             for (const id of slots) row.appendChild(chip(id, (EVOS[id] ? EVOS[id].over ? 'evo over ' : 'evo ' : '') + (peek === id ? 'on' : ''), () => { peek = peek === id ? null : id; sel = null; }, `<span class="nm">${def(id).name}</span>` + (g.mods[id] > 1 ? `<em>x${g.mods[id]}</em>` : '') + `<span class="ds">${def(id).desc}</span>`));
             for (let i = slots.length; i < KINDS; i++) { const d = document.createElement('span'); d.className = 'chip slot empty'; d.innerHTML = '<span class="nm">Open slot</span>'; row.appendChild(d); }
-            if (pas.length) {
-                const b = document.createElement('button'), all = pas.map(named).join(', ');
-                b.type = 'button'; b.className = 'chip extra' + (peek === 'passives' ? ' on' : ''); b.style.setProperty('--c', '#B0AEA6');
-                b.innerHTML = svg(PASSIVE_ICON) + `<span class="nm">Passives</span><em>${pas.length}</em><span class="bits">${pas.map(id => `<span class="bit" style="--c:${def(id).c}">${svg(MODS[id].icon)}${def(id).name}${g.mods[id] > 1 ? `<b>x${g.mods[id]}</b>` : ''}</span>`).join('')}</span>`; b.setAttribute('aria-label', 'Passives: ' + all);
-                b.addEventListener('click', () => { peek = peek === 'passives' ? null : 'passives'; sel = null; ui(); });
+            const relics = relicsHeld(), big = $('stage').classList.contains('big');
+            for (const [key, title, ids, pic, col] of [['passives', 'Passives', pas, PASSIVE_ICON, '#B0AEA6'], ['relics', relics.length === 1 ? 'Relic' : 'Relics', relics, RELIC_ICON, '#EBCB8B']]) {
+                if (!ids.length) continue;
+                const b = document.createElement('button'), open = big && unfolded.has(key), all = ids.map(id => RELICS[id] ? RELICS[id].name : named(id)).join(', ');
+                b.type = 'button'; b.className = 'chip extra' + (big ? open ? ' open' : '' : peek === key ? ' on' : ''); b.style.setProperty('--c', col);
+                b.innerHTML = svg(pic) + `<span class="nm">${title}</span><em>${ids.length}</em>` + (big ? svg('M6 9l6 6 6-6').replace('<svg', '<svg class="fold"') : '');
+                b.setAttribute('aria-label', title + ': ' + all); if (big) { b.setAttribute('aria-expanded', open); b.title = all; }
+                b.addEventListener('click', () => {
+                    if (big) { if (open) { unfolded.delete(key); if (ids.includes(peek)) peek = null; } else unfolded.add(key); }
+                    else { peek = peek === key ? null : key; sel = null; }
+                    ui();
+                });
                 row.appendChild(b);
-            }
-            const relics = relicsHeld();
-            if (relics.length) {
-                const b = document.createElement('button');
-                b.type = 'button'; b.className = 'chip extra' + (peek === 'relics' ? ' on' : ''); b.style.setProperty('--c', '#EBCB8B');
-                b.innerHTML = svg(RELIC_ICON) + `<span class="nm">${relics.length === 1 ? 'Relic' : 'Relics'}</span><em>${relics.length}</em><span class="bits">${relics.map(id => `<span class="bit relic${RELICS[id].cursed ? ' cursed' : ''}" style="--c:${relicColor(id)}">${svg(RELIC_PICS[id])}${RELICS[id].name}</span>`).join('')}</span>`; b.setAttribute('aria-label', 'Relics: ' + relics.map(id => RELICS[id].name).join(', '));
-                b.addEventListener('click', () => { peek = peek === 'relics' ? null : 'relics'; sel = null; ui(); });
-                row.appendChild(b);
+                if (!open) continue;
+                const list = document.createElement('div'); list.className = 'bits';
+                for (const id of ids) {
+                    const q = RELICS[id], c = document.createElement('button');
+                    c.type = 'button'; c.className = 'bit' + (q ? ' relic' + (q.cursed ? ' cursed' : '') : '') + (peek === id ? ' on' : ''); c.style.setProperty('--c', q ? relicColor(id) : def(id).c);
+                    c.innerHTML = svg(q ? RELIC_PICS[id] : MODS[id].icon) + (q || def(id)).name + (g.mods[id] > 1 ? `<b>x${g.mods[id]}</b>` : '');
+                    c.title = (q || def(id)).desc;
+                    c.addEventListener('click', () => { peek = peek === id ? null : id; sel = null; ui(); });
+                    list.appendChild(c);
+                }
+                row.appendChild(list);
             }
             if (t) {
                 // keep the card off the tower it describes
@@ -2091,9 +2082,6 @@
             go.setAttribute('aria-label', label); go.title = label + ' (Space)'; go.disabled = state === 'build' && !g.towers.length; acts.appendChild(go);
             const au = button('Auto', 'small auto' + (auto ? ' on' : ''), toggleAuto); au.setAttribute('aria-pressed', auto); au.title = 'Start each wave on its own (A)'; acts.appendChild(au);
             const sp = button(speed + 'x', 'small speed', () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; save('fuselineSpeed', speed); }); sp.setAttribute('aria-label', 'Game speed ' + speed + 'x'); acts.appendChild(sp);
-            const od = button('', 'small od', overdrive);
-            od.id = 'od'; od.innerHTML = `<i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L5 14h5.5L9.5 22 19 9.5h-6z"/></svg><span>Overdrive</span>`;
-            od.title = 'Overdrive (O): double damage, much faster fire'; acts.appendChild(od); meter();
             const dock = row.closest('.dock'); dock.classList.remove('tight');
             if (tooLong(dock)) dock.classList.add('tight');
         }
@@ -2256,7 +2244,6 @@
             if (state !== 'build' && state !== 'wave') return;
             if (k === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); playPause(); return; }
             if (k === 'a' || k === 'A') { toggleAuto(); return; }
-            if (k === 'o' || k === 'O') { overdrive(); return; }
             const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
             if (move) {
                 e.preventDefault();
