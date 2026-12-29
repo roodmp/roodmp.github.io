@@ -479,7 +479,7 @@
         <h1>Fuseline</h1>
         <p>One tower. Endless waves. Hold the line.</p>
         <div class="how">
-            <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="30" rx="5.5" fill="#4A4A44"/><g stroke="#1B1B19" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"><rect x="13" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="22" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="10.5" y="13" width="19" height="19" rx="4" fill="#F5F5F4"/></g><circle cx="20" cy="22.5" r="5.6" fill="#E8845A"/></svg><span><b>Build</b>Place towers beside the path. Kills pay gold for more.</span></div>
+            <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="30" rx="5.5" fill="#4A4A44"/><g stroke="#1B1B19" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"><rect x="13" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="22" y="4" width="5" height="14" rx="1" fill="#C9C9C2"/><rect x="10.5" y="13" width="19" height="19" rx="4" fill="#F5F5F4"/></g><circle cx="20" cy="22.5" r="5.6" fill="#E8845A"/></svg><span><b>Build</b>Place towers beside the path. Enemies cannot be hit until they pass the gate.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#E8845A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><span><b>Level up</b>Upgrades change every tower at once. Hold 5, plus any passives.</span></div>
             <div><svg viewBox="0 0 24 24" fill="none" stroke="#7CB97E" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span><b>Fuse</b>Two upgrades at level 2 unlock something new. Two fusions unlock a champion.</span></div>
         </div>
@@ -778,6 +778,10 @@
             { level: 'retired', name: 'Corner', pts: [[1, -1], [1, 5], [8, 5]] },
             { level: 'retired', name: 'Shortcut', pts: [[-1, 2], [4, 2], [4, 6], [8, 6]] }
         ];
+        // Nothing can touch enemies on the first stretch of the path, up to the gate. Without it, towers
+        // around the entrance killed nearly everything as it appeared and the rest of the board went unused.
+        // Longer paths protect a bigger share. g.coming holds enemies short of the gate, so no attack sees them.
+        const ENTRANCE = { easy: 0.25, normal: 0.22, hard: 0.05, retired: 0.05 }, HURRY = 2;
         for (const m of [...MAPS]) {
             m.id = m.name;
             // every map also comes mirrored
@@ -797,6 +801,8 @@
                 m.len += l;
             }
             m.spots = [];
+            // the half puts it on the line between two squares
+            m.gate = Math.round(m.len * ENTRANCE[m.level]) + 0.5;
         }
         function along(map, d) {
             let s = map.segs[0];
@@ -804,7 +810,9 @@
             const k = d - s.at;
             return [s.ax + s.dx * k, s.ay + s.dy * k];
         }
-        for (const m of MAPS) for (let d = 1; d < m.len - 0.5; d += 0.3) { const q = along(m, d); if (q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS) m.spots.push(q); }
+        // the path past the gate, where the fighting happens
+        for (const m of MAPS) m.open = [along(m, m.gate), ...m.pts.filter((q, i) => i && m.segs[i - 1].at + m.segs[i - 1].l > m.gate)];
+        for (const m of MAPS) for (let d = m.gate + 0.3; d < m.len - 0.5; d += 0.3) { const q = along(m, d); if (q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS) m.spots.push(q); }
         // which way the path runs at d, turning gradually through corners
         function heading(map, d) {
             const [ax, ay] = along(map, d - 0.22), [bx, by] = along(map, d + 0.22), l = Math.hypot(bx - ax, by - ay) || 1;
@@ -869,7 +877,7 @@
         function newRun() {
             g = {
                 map: offer[mode], mode, growth: GROWTH[mode], curve: 4, wave: 0, gold: 130, lives: 20, level: 1, xp: 0, drafts: [], rerollCost: 15,
-                towers: [], mods: {}, fused: [], on: new Set(), lift: {}, champ: {}, champs: [], lucky: null, parts: {}, rollers: [], zones: [], clouds: [], falls: [], pile: [], blood: 0, passed: new Set(), stats: {}, relics: {}, foes: [], shots: [], mines: [], sparks: [], arcs: [], pops: [], notes: [], queue: [], next: waveList(1),
+                towers: [], mods: {}, fused: [], on: new Set(), lift: {}, champ: {}, champs: [], lucky: null, parts: {}, rollers: [], zones: [], clouds: [], falls: [], pile: [], blood: 0, passed: new Set(), stats: {}, relics: {}, foes: [], coming: [], shots: [], mines: [], sparks: [], arcs: [], pops: [], notes: [], queue: [], next: waveList(1),
                 spawnT: 0, bestBefore: best(0), kills: 0, time: 0, bonus: 0, charge: 0, od: 0, big: 0, streak: 0, streakT: 0, streakBest: 0
             };
             sel = peek = null; livesWas = 20; held = false;
@@ -1040,7 +1048,7 @@
             if (!s.odTime || g.charge < 1 || g.od > 0 || !(g.foes.length >= 8 || g.foes.some(e => e.type === 'boss'))) return;
             g.charge = 0; g.od = s.odTime; g.odLeft = on('Nitro') ? Infinity : s.odTime; g.quake = 0.15;
             for (const t of g.towers) { t.cd = 0; t.pop = 1; ring(t.x, t.y, 0.9, MODS.drive.c); }
-            if (on('Afterburner')) for (let d = 1; d < g.map.len; d += 1.7) {
+            if (on('Afterburner')) for (let d = g.map.gate; d < g.map.len; d += 1.7) {
                 const [x, y] = along(g.map, d), by = pick(g.towers);
                 g.zones.push({ kind: 'fire', x, y, d, r: 0.95, t: s.odTime, dps: power(by) * 0.6 * lift('Afterburner'), by });
             }
@@ -1051,7 +1059,7 @@
             g.quake = 0.3; sound('boom');
             const x = COLS / 2 - 0.5, y = ROWS / 2 - 0.5;
             for (const k of [2, 4, 6]) ring(x, y, k, '#FFD98A');
-            for (const e of [...g.foes]) {
+            for (const e of [...g.foes, ...g.coming]) {
                 if (e.dead) continue;
                 if (e.type === 'boss') { e.hp = Math.max(1, e.hp - e.max * 0.35); e.hit = 0.06; } else kill(e, null);
             }
@@ -1224,7 +1232,7 @@
         // Enemies that would overlap split into two lanes and nudge each other apart along the path.
         // The nudge is even both ways and scaled to walking speed, so slows and freezes still hold.
         function spread(dt) {
-            const line = g.foes.filter(e => !e.dead).sort((a, b) => a.d - b.d);
+            const line = [...g.foes, ...g.coming].filter(e => !e.dead).sort((a, b) => a.d - b.d);
             for (const e of line) { e.push = e.jam = 0; e.tight = false; }
             for (let i = 0; i < line.length; i++) for (let j = i + 1; j < line.length; j++) {
                 const a = line[i], b = line[j], gap = b.d - a.d, want = (a.r + b.r) * 1.1;
@@ -1242,13 +1250,13 @@
             for (const e of line) if (e.jam > 0.25 && !(e.swapT > g.time) && e.d - last > 0.5) { e.lane = -e.lane; e.swapT = g.time + 0.8; last = e.d; }
             for (const e of line) e.side += ((e.tight ? e.lane * Math.max(0, 0.38 - e.r) : 0) - e.side) * Math.min(1, dt * (e.tight ? 5 : 1.5));
         }
-        function spawn(type, d = 0) {
+        function spawn(type) {
             const f = FOES[type], hp = f.hp * 0.85 * Math.pow(hpScale(g.wave), type === 'boss' ? 0.94 : 1) * middle(g.wave, type) * (has('pocket') ? 1.2 : 1);
-            const e = { type, d, hp, max: hp, sp: f.sp * (1 + 0.03 * late(g.wave)) * (has('redmoon') ? 1.2 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0, side: 0, push: 0, phase: rand(0, TAU) };
+            const e = { type, d: 0, hp, max: hp, sp: f.sp * (1 + 0.03 * late(g.wave)) * (has('redmoon') ? 1.2 : 1) * rand(0.95, 1.05), r: f.r, slow: 0, slowT: 0, burn: 0, hit: 0, healT: 1.5, x: 0, y: 0, side: 0, push: 0, phase: rand(0, TAU) };
             // each kind takes turns, since enemies of a kind walk at the same pace
             e.lane = (g.lanes ||= {})[type] = -(g.lanes[type] || 1);
             place(e);
-            g.foes.push(e);
+            g.coming.push(e);
             return e;
         }
 
@@ -1308,14 +1316,14 @@
                 if (st.acid && !(e.acidT > g.time)) { e.acidT = g.time + 0.1; e.hp -= Math.max(0, e.hp) * st.acid * (e.type === 'boss' ? 0.25 : 1); }
                 if (st.kick && !(e.kickT > g.time) && (e.kicks || 0) < 4 && Math.random() < st.kick) {
                     e.kicks = (e.kicks || 0) + 1; e.kickT = g.time + 0.6 + 0.6 * e.kicks;   // four knocks at most, further apart each time
-                    e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.75)); place(e);
+                    e.d = Math.max(g.map.gate, e.d - (e.type === 'boss' ? 0.25 : 0.75)); place(e);
                     if (on('Pinball')) {
                         let from = e; const hit = new Set([e]);
                         for (let i = 0; i < 5; i++) {
                             const o = g.foes.filter(o => !hit.has(o) && near(o, from, 1.8)).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
                             if (!o) break;
                             hit.add(o); bolt(from, o, MODS.luck.c); hurt(o, power(t) * 2.8 * lift('Pinball'), t);
-                            if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.15 : 0.5)); }
+                            if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(g.map.gate, o.d - (o.type === 'boss' ? 0.15 : 0.5)); }
                             from = o;
                         }
                     }
@@ -1323,7 +1331,7 @@
                         ring(e.x, e.y, 1.3 * st.wide, MODS.kick.c);
                         for (const o of g.foes) if (o !== e && near(o, e, 1.3 * st.wide)) {
                             hurt(o, power(t) * 1.5 * lift('Shockwave'), t);
-                            if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.15 : 0.5)); }
+                            if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(g.map.gate, o.d - (o.type === 'boss' ? 0.15 : 0.5)); }
                         }
                     }
                     if (on('Lockdown')) { e.ballT = g.time + (e.type === 'boss' ? 0.3 : 0.7); e.ballBy = t; e.bumped = new Set([e]); }
@@ -1475,12 +1483,12 @@
                 const around = (n, q = c) => live.filter(o => near(o, q, n * Math.min(1.5, g.stats.wide)));
                 const chase = (to, sp) => { c.d += clamp(to - c.d, -sp * dt, sp * dt); };
                 c.pop = Math.max(0, c.pop - dt * 3); c.aim = null;
-                if (c.kind === 'fire') { c.d += c.dir * 5 * dt; if (c.d > len - 0.5) c.dir = -1; else if (c.d < 0.5) c.dir = 1; }
-                else if (c.kind === 'force') { c.d -= 1.5 * dt; if (c.d < 1) c.d = len - 1; }
+                if (c.kind === 'fire') { c.d += c.dir * 5 * dt; if (c.d > len - 0.5) c.dir = -1; else if (c.d < g.map.gate + 0.5) c.dir = 1; }
+                else if (c.kind === 'force') { c.d -= 1.5 * dt; if (c.d < g.map.gate) c.d = len - 1; }
                 else if (c.kind === 'void') { const mid = live.length ? live.map(e => e.d).sort((a, b) => a - b)[live.length >> 1] : len / 2; chase(mid, 2.5); }
                 else if (c.kind === 'death' || c.kind === 'aim') { if (tough) chase(tough.d, 4); }
                 else if (front) chase(front.d, 3);
-                c.d = clamp(c.d, 0.5, len - 0.5); [c.x, c.y] = along(g.map, c.d);
+                c.d = clamp(c.d, g.map.gate, len - 0.5); [c.x, c.y] = along(g.map, c.d);
                 if (!live.length) { c.heat = 0; continue; }
                 if (c.kind === 'void') for (const o of around(1.8)) {
                     o.d += clamp(c.d - o.d, -1, 1) * (o.type === 'boss' ? 0.5 : 1.6) * dt; hurt(o, hit * 0.45 * dt, t);
@@ -1500,7 +1508,7 @@
                 else if (c.kind === 'force') {
                     const got = around(1.4); c.cd = got.length ? 1.4 : 0.1; if (!got.length) continue;
                     c.pop = 1; ring(c.x, c.y, 1.4 * Math.min(1.5, g.stats.wide), col); sound('boom', 0, 200);
-                    for (const o of got) { hurt(o, hit * 0.9, t); if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.25 : 1)); } }
+                    for (const o of got) { hurt(o, hit * 0.9, t); if ((o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(g.map.gate, o.d - (o.type === 'boss' ? 0.25 : 1)); } }
                 }
             }
         }
@@ -1521,7 +1529,7 @@
                         if (on('Wrecking Ball') && g.rollers.length < 30) roll('wreck', { d: z.d + 0.5, x: z.x, y: z.y }, power(z.by) * 2.5 * lift('Wrecking Ball'), z.by);
                         for (const o of g.foes) if (near(o, z, r)) {
                             if (on('Implosion')) hurt(o, power(z.by) * 4 * lift('Implosion'), z.by);
-                            if (on('Wrecking Ball') && (o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(0, o.d - (o.type === 'boss' ? 0.2 : 1)); }
+                            if (on('Wrecking Ball') && (o.kicks || 0) < 4) { o.kicks = (o.kicks || 0) + 1; o.d = Math.max(g.map.gate, o.d - (o.type === 'boss' ? 0.2 : 1)); }
                         }
                     }
                 } else for (const o of g.foes) if (near(o, z, z.r)) { o.hp -= z.dps * dt; o.by = z.by; if (z.kind === 'fire') o.burn = Math.max(o.burn, z.dps * 0.5); if (o.hp <= 0) kill(o, z.by); }
@@ -1550,9 +1558,9 @@
                 }
             }
             const want = on('Tempest') && g.towers.length ? Math.min(3, 1 + Math.floor(levelOf('storm') / 4)) : 0;
-            while (g.clouds.length < want) g.clouds.push({ d: rand(0, g.map.len), dir: 1, cd: 0 });
+            while (g.clouds.length < want) g.clouds.push({ d: rand(g.map.gate, g.map.len), dir: 1, cd: 0 });
             for (const c of g.clouds) {
-                c.d += c.dir * 1.6 * dt; if (c.d > g.map.len - 1) c.dir = -1; else if (c.d < 1) c.dir = 1;
+                c.d += c.dir * 1.6 * dt; if (c.d > g.map.len - 1) c.dir = -1; else if (c.d < g.map.gate + 0.5) c.dir = 1;
                 [c.x, c.y] = along(g.map, c.d);
                 if ((c.cd -= dt) > 0) continue;
                 const hit = g.foes.filter(o => near(o, c, 1.5 * g.stats.wide)).slice(0, 5);
@@ -1569,7 +1577,7 @@
                     if (q.kind === 'ball' && (q.dmg -= was * 0.6) <= 0) q.life = 0;
                 }
             }
-            g.rollers = g.rollers.filter(q => q.life > 0 && q.d > 0);
+            g.rollers = g.rollers.filter(q => q.life > 0 && q.d > g.map.gate);
             if (on('Halo') && !(g.haloT > g.time)) {
                 g.haloT = g.time + 0.5;
                 for (const t of g.towers) for (const o of [...g.foes]) if (near(o, t, g.stats.range * 0.85)) strike(t, o, power(t) * 0.22 * lift('Halo'), { weak: 1, dry: 1 });
@@ -1685,6 +1693,11 @@
             g.shots = g.shots.filter(s => s.life > 0 && s.x > -1.5 && s.y > -1.5 && s.x < COLS + 0.5 && s.y < ROWS + 0.5);
 
             spread(dt);
+            for (const e of g.coming) {
+                e.d += e.sp * HURRY * (1 + clamp(e.push * 0.8, -0.35, 0.35)) * dt; place(e);
+                if (!e.dead && e.d >= g.map.gate) g.foes.push(e);
+            }
+            g.coming = g.coming.filter(e => !e.dead && e.d < g.map.gate);
             for (const e of g.foes.slice()) {
                 if (e.dead) continue;
                 e.hit = Math.max(-0.12, e.hit - dt);
@@ -1704,7 +1717,7 @@
                 }
                 // frozen runs on its own clock, so later hits cannot stretch it
                 if (e.ballT > g.time) {
-                    e.d = Math.max(0, e.d - 3 * dt); place(e);
+                    e.d = Math.max(g.map.gate, e.d - 3 * dt); place(e);
                     for (const o of g.foes) if (!e.bumped.has(o) && near(o, e, 0.4)) { e.bumped.add(o); freeze(o, 1); hurt(o, power(e.ballBy) * 1.2, e.ballBy); }
                     continue;
                 }
@@ -1720,7 +1733,7 @@
             }
             g.foes = g.foes.filter(e => !e.dead);
             if (g.lives <= 0) { g.lives = 0; lose(); return; }
-            if (!g.queue.length && !g.foes.length) endWave();
+            if (!g.queue.length && !g.foes.length && !g.coming.length) endWave();
             else if (g.drafts.length) { after = 'wave'; nextDraft(); }
         }
 
@@ -1793,9 +1806,12 @@
             if (jar && !CALM) ctx.translate(rand(-1, 1) * jar * 14, rand(-1, 1) * jar * 14);
 
             // path
-            const trace = () => { ctx.beginPath(); map.pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x, y), Y(x, y))); };
+            const trace = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x, y), Y(x, y))); };
             ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-            ctx.strokeStyle = '#3F3F3A'; ctx.lineWidth = cell * 0.66; trace(); ctx.stroke();
+            ctx.lineWidth = cell * 0.66;
+            // the entrance is dimmer: towers cannot reach anyone there
+            ctx.strokeStyle = '#2D2D29'; trace(map.pts); ctx.stroke();
+            ctx.lineCap = 'butt'; ctx.strokeStyle = '#3F3F3A'; trace(map.open); ctx.stroke();
             // where the path crosses itself, rails show which way goes over
             ctx.strokeStyle = '#22221F'; ctx.lineWidth = Math.max(2, cell * 0.06); ctx.lineCap = 'butt';
             for (const [x, y, up] of map.bridges) for (const k of [-0.33, 0.33]) {
@@ -1810,8 +1826,14 @@
                 const [ax, ay] = along(map, d), [bx, by] = along(map, d + 0.02), x = X(ax, ay), y = Y(ax, ay), a = Math.atan2(Y(bx, by) - y, X(bx, by) - x), co = Math.cos(a), si = Math.sin(a);
                 // hidden while passing under a bridge, and by the entrance marker
                 if (d < 1 || map.bridges.some(q => q[2] === (Math.abs(si) < 0.5) && Math.hypot(ax - q[0], ay - q[1]) < 0.5)) continue;
+                ctx.globalAlpha = d < map.gate ? 0.45 : 1;
                 ctx.beginPath(); ctx.moveTo(x - co * u + si * u, y - si * u - co * u); ctx.lineTo(x, y); ctx.lineTo(x - co * u - si * u, y - si * u + co * u); ctx.stroke();
             }
+            ctx.globalAlpha = 1;
+            // the gate, where enemies become fair game
+            const [gx, gy] = map.open[0], [tx, ty] = heading(map, map.gate), post = cell * 0.33;
+            ctx.strokeStyle = FOE_COLOR; ctx.lineWidth = Math.max(2, cell * 0.06);
+            ctx.beginPath(); ctx.moveTo(X(gx, gy) - ty * post, Y(gx, gy) + tx * post); ctx.lineTo(X(gx, gy) + ty * post, Y(gx, gy) - tx * post); ctx.stroke();
             // the way in, since paths can start on any side
             const [ix, iy] = along(map, 0.68), way = map.segs[0];
             ctx.fillStyle = FOE_COLOR; poly(X(ix, iy), Y(ix, iy), cell * 0.13, 3, Math.atan2(way.dy, way.dx)); ctx.fill();
@@ -1882,6 +1904,9 @@
                 ctx.globalAlpha = Math.min(1, k * 2); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo((x + bx) / 2, (y + by) / 2 + cell * 0.22 * k, bx, by);
                 ctx.strokeStyle = INK; ctx.lineWidth = Math.max(4, cell * 0.11); ctx.stroke(); ctx.strokeStyle = '#A8DDA9'; ctx.lineWidth = Math.max(2, cell * 0.05); ctx.stroke(); ctx.globalAlpha = 1;
             }
+            ctx.globalAlpha = 0.4;
+            for (const e of g.coming) { const [hx, hy] = heading(g.map, e.d); critter(e.type, X(e.x, e.y), Y(e.x, e.y), e.r * cell * BULK, Math.atan2(hy, hx), FOE_COLOR); }
+            ctx.globalAlpha = 1;
             for (const e of [...g.foes].sort((a, b) => a.y - b.y)) {
                 const j = CALM ? 0 : (e.jolt || 0) * cell * 0.07, x = X(e.x, e.y) + (j && Math.cos(e.joltA) * j), y = Y(e.x, e.y) + (j && Math.sin(e.joltA) * j), r = e.r * cell;
                 if (hexed(e)) {
@@ -2353,9 +2378,9 @@
             for (const k in LEVELS) {
                 const b = document.createElement('button'), q = offer[k], done = best(0, k);
                 b.type = 'button'; b.className = 'mode' + (k === mode ? ' on' : ''); b.setAttribute('aria-pressed', k === mode);
-                const pts = q.pts.map(([x, y]) => (x + 0.5) + ',' + (y + 0.5)).join(' '), last = q.pts[q.pts.length - 1];
+                const line = (pts, dim) => `<polyline points="${pts.map(([x, y]) => (x + 0.5) + ',' + (y + 0.5)).join(' ')}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"${dim}/>`, last = q.pts[q.pts.length - 1];
                 const ex = clamp(last[0], 0, COLS - 1) + 0.5, ey = clamp(last[1], 0, ROWS - 1) + 0.5;
-                b.innerHTML = `<svg viewBox="-0.4 -0.4 8.8 9.8" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round"/><circle cx="${ex}" cy="${ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : { easy: 'Long path', normal: 'Winding path', hard: 'Short path' }[k]}</span>`;
+                b.innerHTML = `<svg viewBox="-0.4 -0.4 8.8 9.8" aria-hidden="true">${line(q.pts, ' opacity="0.4"')}${line(q.open, '')}<circle cx="${ex}" cy="${ey}" r="0.75" fill="#E8845A"/></svg><b>${LEVELS[k]}</b><span>${done ? 'Best: ' + done : { easy: 'Long path', normal: 'Winding path', hard: 'Short path' }[k]}</span>`;
                 b.addEventListener('click', () => { mode = k; save('bridgeTowerMode', k); drawModes(); sound('click'); });
                 wrap.appendChild(b);
             }

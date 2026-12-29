@@ -209,3 +209,15 @@ test('Fuseline fusions, level cap, curses and Overdrive follow the rules', () =>
   assert.match(html, /out\.length === seat && dark\.length/, 'a boss draft must include a cursed relic');
   assert.doesNotMatch(html.match(/function boom\([\s\S]*?\n        \}/)[0], /charge/, 'Overdrive only comes from its upgrade');
 });
+
+// Towers around the entrance once killed nearly everything as it appeared, which left the long
+// Easy and Normal paths unused. Enemies are out of reach until they pass the gate.
+test('Fuseline enemies cannot be trapped at the entrance', () => {
+  const html = readFileSync('games/fuseline.html', 'utf8');
+  const share = (k) => Number(html.match(new RegExp(`const ENTRANCE = \\{[^}]*${k}: ([\\d.]+)`))[1]);
+  assert.ok(share('easy') >= 0.2 && share('normal') >= 0.2 && share('hard') > 0, 'Easy and Normal need a long protected entrance');
+  assert.match(html.match(/function spawn\([\s\S]*?\n        \}/)[0], /g\.coming\.push\(e\)/, 'new enemies start in g.coming');
+  assert.equal(html.match(/g\.foes\.push\(/g).length, 1, 'enemies only join g.foes at the gate');
+  assert.match(html, /e\.d >= g\.map\.gate\) g\.foes\.push\(e\)/);
+  assert.doesNotMatch(html, /\.d = Math\.max\(0, \w\.d - /, 'knockbacks stop at the gate');
+});
